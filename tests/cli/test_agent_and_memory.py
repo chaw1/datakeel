@@ -385,6 +385,7 @@ def test_chat_stream_reset_restores_text_fallback(
         AgentEvent(event="text_delta", text="Partial attempt"),
         AgentEvent(event="text_delta", text=""),
         AgentEvent(event="text_delta", text="Child stream", agent_path="main/child"),
+        AgentEvent(event="planner_stage", stage="plan", text="Planning only"),
         AgentEvent(event="text", text="Recovered answer"),
         AgentEvent(event="text", text="Child stream", agent_path="main/child"),
         AgentEvent(event="done"),
@@ -395,6 +396,7 @@ def test_chat_stream_reset_restores_text_fallback(
     agent.dispatch(db, _parse("agent chat retry"))
     output = capsys.readouterr().out
     assert "Recovered answer" in output
+    assert "Planning only" not in output
     assert output.count("Child stream") == 1
     agent.dispatch(db, _parse("agent list --actor missing"))
     assert "No conversations" in capsys.readouterr().out

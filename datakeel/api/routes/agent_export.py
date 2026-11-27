@@ -13,7 +13,7 @@ from fastapi.responses import PlainTextResponse, Response
 from pydantic import JsonValue
 
 from datakeel.agent import service
-from datakeel.agent.models import AgentEvent, ConversationView
+from datakeel.agent.models import TRANSIENT_EVENTS, AgentEvent, ConversationView
 from datakeel.api.dependencies import DatabaseDependency
 from datakeel.api.identity_access import http_actor
 from datakeel.core.models import BoundaryModel, utcnow
@@ -45,6 +45,9 @@ def export_conversation(
 ) -> Response:
     """Download current authorized evidence without querying private session secrets."""
     conversation = service.get_conversation(db, conversation_id, actor=http_actor(request))
+    conversation = conversation.model_copy(
+        update={"events": [e for e in conversation.events if e.event not in TRANSIENT_EVENTS]}
+    )
     report = ConversationReport(
         conversation=conversation, call_tree=call_tree(db, conversation_id), exported_at=utcnow()
     )
@@ -151,7 +154,7 @@ def _actions_markdown(events: list[AgentEvent]) -> list[str]:
 
 def _event_markdown(event: AgentEvent) -> list[str]:
     lines: list[str] = []
-    if event.text and event.event != "text_delta":
+    if event.text and event.event not in TRANSIENT_EVENTS:
         lines.append(f"Assistant ({event.agent_path}): {event.text}")
     if event.call is not None:
         lines.append(f"Tool call ({event.agent_path}): {event.call.name}; id: {event.call.id}")

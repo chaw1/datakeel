@@ -14,6 +14,7 @@ import { deliveryEn } from "./deliveryEn";
 import { dqEn } from "./dqEn";
 import { evidenceEn } from "./evidenceEn";
 import { graphEn } from "./graphEn";
+import { harnessEn } from "./harnessEn";
 import { importEn } from "./importEn";
 import { kgEn } from "./kgEn";
 import { knowledgeEn } from "./knowledgeEn";
@@ -36,6 +37,7 @@ import { workflowEn } from "./workflowEn";
 import { workspaceEn } from "./workspaceEn";
 
 export const en = {
+  ...harnessEn,
   agentExecutionMode: "Execution mode",
   agentModeAuto: "Auto",
   agentModePlan: "Plan",

@@ -49,3 +49,7 @@ export type MemoryDeletion = components["schemas"]["MemoryDeletion"];
 
 export type VectorQuery = components["schemas"]["VectorQuery"];
 export type VectorQueryResult = components["schemas"]["VectorQueryResult"];
+
+export type AgentOpsSummary = components["schemas"]["AgentOpsSummary"];
+export type EvalReport = components["schemas"]["EvalReport"];
+export type EvalRunDiff = components["schemas"]["EvalRunDiff"];

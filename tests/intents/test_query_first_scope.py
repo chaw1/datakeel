@@ -334,7 +334,7 @@ def test_internal_errors_are_said_plainly_without_the_raw_text(
         message = "secret internal detail"
         raise ValidationError(message)
 
-    monkeypatch.setattr(turns, "plan_turn", broken)
+    monkeypatch.setattr(turns, "plan_turn_stages", broken)
     conversation = create_conversation(db, ConversationCreate())
     script = [ScriptedResponse(agent=AGENT_NAME, content='{"kind": "none"}')]
     events = list(

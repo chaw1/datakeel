@@ -14,6 +14,7 @@ import { deliveryZh } from "./deliveryZh";
 import { dqZh } from "./dqZh";
 import { evidenceZh } from "./evidenceZh";
 import { graphZh } from "./graphZh";
+import { harnessZh } from "./harnessZh";
 import { importZh } from "./importZh";
 import { kgZh } from "./kgZh";
 import { knowledgeZh } from "./knowledgeZh";
@@ -37,6 +38,7 @@ import { workspaceZh } from "./workspaceZh";
 
 import type { MessageKey } from "./en";
 export const zh: Record<MessageKey, string> = {
+  ...harnessZh,
   agentExecutionMode: "执行模式",
   agentModeAuto: "智能",
   agentModePlan: "一句话规划",

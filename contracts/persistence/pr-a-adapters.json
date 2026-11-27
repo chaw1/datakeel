@@ -1,0 +1,12 @@
+{
+  "storage_additions": {
+    "datakeel/storage/harness_ops.py": 159,
+    "datakeel/storage/harness_evaluations.py": 12
+  },
+  "source_limits": {
+    "datakeel/storage/harness_ops.py": 159,
+    "datakeel/storage/harness_evaluations.py": 67
+  },
+  "storage_paths": ["datakeel/storage/harness_ops.py"],
+  "import_exceptions": ["datakeel.storage.harness_ops -> datakeel.ontology.tool_models"]
+}

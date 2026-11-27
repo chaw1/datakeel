@@ -10,7 +10,7 @@ from contextvars import copy_context
 from threading import Lock
 from typing import Protocol
 
-from datakeel.agent.models import AgentEvent
+from datakeel.agent.models import TRANSIENT_EVENTS, AgentEvent
 from datakeel.core.agent_models import Conversation, MessageInput, Provider, ToolCall
 from datakeel.core.models import JsonDocument
 from datakeel.delegation import parallel
@@ -89,7 +89,7 @@ class DelegationExecutor:
         try:
             graph = self.factory(self.db, child.id, lease.token, self.provider)
             for event in graph.run():
-                if event.event != "text_delta":
+                if event.event not in TRANSIENT_EVENTS:
                     events.append(event)
                 self._append(child.id, lease.token, event)
             done = AgentEvent(
@@ -113,7 +113,7 @@ class DelegationExecutor:
         )
 
     def _append(self, child_id: str, token: str, event: AgentEvent) -> None:
-        if event.event != "text_delta":
+        if event.event not in TRANSIENT_EVENTS:
             payload = JsonDocument.model_validate(event.model_dump(mode="json"))
             memory.append(self.db, child_id, token, event=payload)
         with self._emit_lock:

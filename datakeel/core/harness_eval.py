@@ -160,3 +160,31 @@ class EvalReport(BoundaryModel):
     passed_delta: int | None = None
     token_delta: int | None = None
     cost_delta: Decimal | None = None
+
+
+class EvalCaseDiff(BoundaryModel):
+    """Compare one stable case identity without treating absent cases as passes."""
+
+    case_id: str
+    status: Literal["regressed", "fixed", "still_failing", "still_passing", "added", "removed"]
+    previous_passed: bool | None
+    current_passed: bool | None
+    previous_failures: list[str]
+    current_failures: list[str]
+    token_delta: int | None
+    cost_delta: Decimal | None
+
+
+class EvalRunDiff(BoundaryModel):
+    """Compare measured suite totals and deterministic case transitions."""
+
+    current_id: str
+    previous_id: str | None
+    suite_digest_changed: bool
+    passed_delta: int | None
+    token_delta: int | None
+    cost_delta: Decimal | None
+    regressed: list[EvalCaseDiff]
+    fixed: list[EvalCaseDiff]
+    unchanged_failed: list[EvalCaseDiff]
+    cases: list[EvalCaseDiff] = Field(default_factory=list[EvalCaseDiff])

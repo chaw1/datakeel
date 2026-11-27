@@ -15,6 +15,8 @@ from datakeel.core.models import BoundaryModel, new_id
 from datakeel.core.routing_models import ModelRouteDecision, RouteDecision
 from datakeel.ontology.tool_models import ToolOutcome
 
+TRANSIENT_EVENTS = frozenset({"text_delta", "planner_stage"})
+
 
 class AgentEvent(BoundaryModel):
     """Carry an authoritative observation or a transient live text delta."""
@@ -23,6 +25,7 @@ class AgentEvent(BoundaryModel):
     event: Literal[
         "text",
         "text_delta",
+        "planner_stage",
         "tool_call",
         "tool_result",
         "plan",
@@ -32,6 +35,9 @@ class AgentEvent(BoundaryModel):
         "route",
         "intent",
     ]
+    stage: Literal["context", "parse", "resolve", "validate", "plan", "ready"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     text: str | None = None
     call: ToolCall | None = None
     outcome: ToolOutcome | None = None

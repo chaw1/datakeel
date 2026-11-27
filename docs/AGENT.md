@@ -134,3 +134,34 @@ script:
 Each turn may set `new_conversation: true` to retain the isolated database while starting a new root conversation, or `delete_memories: true` to invoke real memory deletion after that turn. Expectations support `memory_count`, `memory_used` and `context_not_contains`. `fixture_kind: injection` builds a separate extracted caption fixture; existing evidence samples remain unchanged. Fake scripts alone may use `{{canary}}` and `{{canary_fragment}}`, expanded from the current request at execution time. These are test fixtures, never persisted secrets. Root turns exclude child calls; token totals include all calls.
 
 每轮可设置 `new_conversation` 新建根会话并复用隔离数据库，或设置 `delete_memories` 在本轮后调用真实删除服务。新增断言可检查条目数、是否取用、上下文禁止内容。注入用独立 caption 样例，不修改既有证据数据。仅 fake 脚本支持运行时替换 canary 占位符；主轮数不含子调用，token 汇总包含全部调用。
+
+
+## Agent operations and evaluation history / 运行概览与评测历史
+
+The Traces page retains its cost and model-call views and adds operational KPIs and golden
+history. `GET /api/harness/ops?conversation_id=...` summarizes all retained evidence, optionally
+scoped to one conversation and its accounted children (including pre-call guard stops). Cache reads
+and writes are subsets of inclusive input tokens; hit rate is reads divided by input (zero for
+empty input). Guard counts combine persisted runtime stops and trace stop/overrun records,
+using the larger count per conversation/reason to avoid counting the same stop twice.
+Loop reasons are `repeated_call`, `ping_pong`, `tool_failures` and `no_progress`; Canary,
+budget, turn limit and approval use `canary_leak`, `budget_exceeded`, `max_turns` and
+`approval_required`. Tool calls include running spans; success/failure counts use stored status,
+failure rate divides failures by all attempts, and mean/nearest-rank p95 use completed spans only.
+
+`GET /api/harness/evaluations?limit=20` returns newest runs first (1–100).
+`GET /api/harness/evaluations/{id}/diff?against=...` compares an explicit run, or the stored
+predecessor when omitted; missing IDs return 404. Cases match by stable ID and sort lexically.
+The `cases` list retains additions, removals and unchanged passes alongside the highlighted
+regressions, fixes and persistent failures. Missing-baseline and absent-case deltas are null;
+monetary deltas retain decimal precision. Suite changes are shown explicitly.
+
+Planner SSE emits transient `planner_stage` observations with `stage` equal to `context`,
+`parse`, `resolve`, `validate`, `plan` or `ready`. Stages are yielded before synchronous work
+so streaming clients can display progress live. Early answers/refusals skip inapplicable stages;
+`intent` and `done` remain authoritative. Neither planner stages nor text deltas enter stored
+conversation events, request replay, exported transcripts or CLI JSON event history.
+
+运行概览按保留的真实记录统计；缓存读取量属于输入词元，不重复加入分母。运行中的工具计入
+调用数，延迟仅统计完成的调用，P95 使用最近秩。评测可以选择任意历史基线；新增、移除用例
+不冒充退步或修复。规划阶段只用于实时显示，不写入会话记录、导出或幂等回放。

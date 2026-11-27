@@ -15,6 +15,7 @@ import type {
 const events: AgentEvent["event"][] = [
   "text",
   "text_delta",
+  "planner_stage",
   "tool_call",
   "tool_result",
   "plan",
@@ -37,6 +38,14 @@ export function parseAgentEvent(data: string): AgentEvent {
     throw new Error("Invalid Agent stream event");
   if ("text" in value && value.text !== null && typeof value.text !== "string")
     throw new Error("Invalid Agent text event");
+  if (
+    "stage" in value &&
+    value.stage !== null &&
+    !["context", "parse", "resolve", "validate", "plan", "ready"].some(
+      (stage) => stage === value.stage,
+    )
+  )
+    throw new Error("Invalid Agent planner stage");
   return value as AgentEvent;
 }
 const providers: ConversationDefaults["provider"][] = [

@@ -3,6 +3,8 @@ import { useState } from "react";
 import { ResourceState } from "../components/ResourceState";
 import { Button, PageHeader, Select, Surface } from "../components/ui";
 import { CostTable } from "../features/traces/CostTable";
+import { EvalHistoryPanel } from "../features/traces/EvalHistoryPanel";
+import { OpsOverview } from "../features/traces/OpsOverview";
 import { TraceList } from "../features/traces/TraceList";
 import { useI18n } from "../i18n/useI18n";
 import { useResource } from "../lib/useResource";
@@ -17,6 +19,7 @@ export function TracesPage({
   onConversation: (id: string) => void;
 }) {
   const { t } = useI18n();
+  const [revision, setRevision] = useState(0);
   const [group, setGroup] = useState<CostSummary["group_by"]>("conversation");
   const conversations = useResource<Conversation[]>("/api/agent/conversations");
   const traces = useResource<ModelCallTrace[]>(
@@ -26,6 +29,7 @@ export function TracesPage({
     `/api/harness/costs?group_by=${group}`,
   );
   function refresh() {
+    setRevision((value) => value + 1);
     conversations.reload();
     traces.reload();
     costs.reload();
@@ -43,6 +47,11 @@ export function TracesPage({
           </Button>
         }
       />
+      <OpsOverview
+        key={`ops:${String(revision)}`}
+        conversationId={conversationId}
+      />
+      <EvalHistoryPanel key={`eval:${String(revision)}`} />
       <Surface as="section" className="cost-summary">
         <div className="card-heading">
           <h2>{t("costSummary")}</h2>

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 
 import { conversation, cost, trace } from "../test/agentFixtures";
+import { ops } from "../test/harnessFixtures";
 
 import { TracesPage } from "./TracesPage";
 
@@ -12,11 +13,15 @@ it("loads selected conversation traces and all three cost grouping dimensions", 
     Promise.resolve(
       new Response(
         JSON.stringify(
-          path.includes("/costs")
-            ? [{ ...cost, group_by: path.split("=")[1] }]
-            : path.includes("/traces")
-              ? [trace]
-              : [conversation],
+          path.includes("/ops")
+            ? ops
+            : path.includes("/evaluations")
+              ? []
+              : path.includes("/costs")
+                ? [{ ...cost, group_by: path.split("=")[1] }]
+                : path.includes("/traces")
+                  ? [trace]
+                  : [conversation],
         ),
       ),
     ),
@@ -56,7 +61,11 @@ it("loads selected conversation traces and all three cost grouping dimensions", 
 it("shows separate empty trace and cost summaries after successful reads", async () => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(() => Promise.resolve(new Response("[]"))),
+    vi.fn((path: string) =>
+      Promise.resolve(
+        new Response(JSON.stringify(path.includes("/ops") ? ops : [])),
+      ),
+    ),
   );
   render(<TracesPage conversationId="" onConversation={vi.fn()} />);
   expect(
@@ -86,7 +95,9 @@ it.each([
           }),
         );
       }
-      return Promise.resolve(new Response("[]"));
+      return Promise.resolve(
+        new Response(JSON.stringify(path.includes("/ops") ? ops : [])),
+      );
     });
     vi.stubGlobal("fetch", fetch);
     render(<TracesPage conversationId="" onConversation={vi.fn()} />);

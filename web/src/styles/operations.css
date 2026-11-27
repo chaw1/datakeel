@@ -224,3 +224,24 @@ button.brand {
     gap: calc(var(--space) * 3.75);
   }
 }
+
+.ops-overview,
+.eval-history {
+  margin-block-end: calc(var(--space) * 6);
+  padding: calc(var(--space) * 5);
+}
+.eval-case {
+  border-inline-start: 2px solid var(--rule);
+  padding-inline-start: calc(var(--space) * 4);
+  margin-block: calc(var(--space) * 4);
+}
+.planner-progress {
+  display: grid;
+  gap: calc(var(--space) * 2);
+  padding: calc(var(--space) * 4);
+  color: var(--muted);
+}
+.planner-progress progress {
+  width: 100%;
+  accent-color: var(--ink);
+}

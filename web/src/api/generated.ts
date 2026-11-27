@@ -1918,6 +1918,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/harness/evaluations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Evaluations
+         * @description Read newest retained golden reports with a bounded history window.
+         */
+        get: operations["evaluations_api_harness_evaluations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/harness/evaluations/{evaluation_id}/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Evaluation Diff
+         * @description Compare an explicit baseline or the report's stored predecessor.
+         */
+        get: operations["evaluation_diff_api_harness_evaluations__evaluation_id__diff_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/harness/invocations": {
         parameters: {
             query?: never;
@@ -1930,6 +1970,26 @@ export interface paths {
          * @description Inspect summaries and extracted asset identities without duplicating payloads.
          */
         get: operations["invocations_api_harness_invocations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/harness/ops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agent Ops
+         * @description Read cache efficiency, recorded guard stops and tool reliability.
+         */
+        get: operations["agent_ops_api_harness_ops_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3874,7 +3934,7 @@ export interface components {
              * Event
              * @enum {string}
              */
-            event: "text" | "text_delta" | "tool_call" | "tool_result" | "plan" | "receipt" | "stopped" | "done" | "route" | "intent";
+            event: "text" | "text_delta" | "planner_stage" | "tool_call" | "tool_result" | "plan" | "receipt" | "stopped" | "done" | "route" | "intent";
             /** Id */
             id?: string;
             intent?: components["schemas"]["IntentResult"] | null;
@@ -3882,6 +3942,8 @@ export interface components {
             model_routes?: components["schemas"]["ModelRouteDecision"][];
             outcome?: components["schemas"]["ToolOutcome"] | null;
             route?: components["schemas"]["RouteDecision"] | null;
+            /** Stage */
+            stage?: ("context" | "parse" | "resolve" | "validate" | "plan" | "ready") | null;
             /** Stop Reason */
             stop_reason?: string | null;
             /** Text */
@@ -3893,6 +3955,18 @@ export interface components {
             tokens: number;
             /** Used Memory Ids */
             used_memory_ids?: string[];
+        };
+        /**
+         * AgentOpsSummary
+         * @description Aggregate all retained calls, or one conversation and its accounted children.
+         */
+        AgentOpsSummary: {
+            cache: components["schemas"]["CacheEfficiencySummary"];
+            guardrails: components["schemas"]["GuardrailStats"];
+            /** Tools */
+            tools: components["schemas"]["ToolOpsMetric"][];
+            /** Window Calls */
+            window_calls: number;
         };
         /**
          * AgreementValue
@@ -5257,6 +5331,20 @@ export interface components {
             alternatives: string[];
             /** Canonical */
             canonical: string;
+        };
+        /**
+         * CacheEfficiencySummary
+         * @description Report cache reads as a subset of inclusive observed input tokens.
+         */
+        CacheEfficiencySummary: {
+            /** Cache Hit Ratio */
+            cache_hit_ratio: number;
+            /** Cache Read Tokens */
+            cache_read_tokens: number;
+            /** Cache Write Tokens */
+            cache_write_tokens: number;
+            /** Total Input Tokens */
+            total_input_tokens: number;
         };
         /**
          * CalibrationSegment
@@ -7550,6 +7638,134 @@ export interface components {
             person: boolean;
         };
         /**
+         * EvalCaseDiff
+         * @description Compare one stable case identity without treating absent cases as passes.
+         */
+        EvalCaseDiff: {
+            /** Case Id */
+            case_id: string;
+            /** Cost Delta */
+            cost_delta: string | null;
+            /** Current Failures */
+            current_failures: string[];
+            /** Current Passed */
+            current_passed: boolean | null;
+            /** Previous Failures */
+            previous_failures: string[];
+            /** Previous Passed */
+            previous_passed: boolean | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "regressed" | "fixed" | "still_failing" | "still_passing" | "added" | "removed";
+            /** Token Delta */
+            token_delta: number | null;
+        };
+        /**
+         * EvalCaseResult
+         * @description Record measured execution evidence and every failed assertion for one case.
+         */
+        EvalCaseResult: {
+            /** Action Types */
+            action_types: string[];
+            /** Chain Actions */
+            chain_actions?: string[][];
+            /** Cost Usd */
+            cost_usd: string;
+            /** Failures */
+            failures: string[];
+            /** Final Answer */
+            final_answer: string;
+            /** Fixture Error */
+            fixture_error?: string | null;
+            /** Id */
+            id: string;
+            /** Intent Kinds */
+            intent_kinds?: string[];
+            /** Operations */
+            operations: string[];
+            /** Output Version Files */
+            output_version_files?: {
+                [key: string]: string[];
+            };
+            /** Passed */
+            passed: boolean;
+            /** Stop Reasons */
+            stop_reasons: string[];
+            /** Tokens */
+            tokens: number;
+            /** Tool Results */
+            tool_results?: components["schemas"]["ObservedToolResult"][];
+            /** Tool Sequence */
+            tool_sequence: string[];
+            /** Turns */
+            turns: number;
+        };
+        /**
+         * EvalReport
+         * @description Persist one suite run and explicit deltas from its last comparable run.
+         */
+        EvalReport: {
+            /** Cases */
+            cases: components["schemas"]["EvalCaseResult"][];
+            /** Cost Delta */
+            cost_delta?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            /** Passed */
+            passed: number;
+            /** Passed Delta */
+            passed_delta?: number | null;
+            /** Previous Id */
+            previous_id?: string | null;
+            /** Previous Suite Digest */
+            previous_suite_digest?: string | null;
+            /** Provider */
+            provider: string;
+            /** Suite Digest */
+            suite_digest: string;
+            /** Token Delta */
+            token_delta?: number | null;
+            /** Total */
+            total: number;
+            /** Total Cost Usd */
+            total_cost_usd: string;
+            /** Total Tokens */
+            total_tokens: number;
+        };
+        /**
+         * EvalRunDiff
+         * @description Compare measured suite totals and deterministic case transitions.
+         */
+        EvalRunDiff: {
+            /** Cases */
+            cases?: components["schemas"]["EvalCaseDiff"][];
+            /** Cost Delta */
+            cost_delta: string | null;
+            /** Current Id */
+            current_id: string;
+            /** Fixed */
+            fixed: components["schemas"]["EvalCaseDiff"][];
+            /** Passed Delta */
+            passed_delta: number | null;
+            /** Previous Id */
+            previous_id: string | null;
+            /** Regressed */
+            regressed: components["schemas"]["EvalCaseDiff"][];
+            /** Suite Digest Changed */
+            suite_digest_changed: boolean;
+            /** Token Delta */
+            token_delta: number | null;
+            /** Unchanged Failed */
+            unchanged_failed: components["schemas"]["EvalCaseDiff"][];
+        };
+        /**
          * EventRecorded
          * @description Whether an idempotent append inserted a new observation.
          */
@@ -8104,6 +8320,22 @@ export interface components {
              * @default false
              */
             truncated: boolean;
+        };
+        /**
+         * GuardrailStats
+         * @description Count recorded runtime stops, including attempts rejected before a model call.
+         */
+        GuardrailStats: {
+            /** Approval Pauses */
+            approval_pauses: number;
+            /** Budget Blocks */
+            budget_blocks: number;
+            /** Canary Blocks */
+            canary_blocks: number;
+            /** Loop Guard Blocks */
+            loop_guard_blocks: number;
+            /** Max Turn Stops */
+            max_turn_stops: number;
         };
         /**
          * GuidelineExample
@@ -10533,6 +10765,22 @@ export interface components {
             version: string;
         };
         /**
+         * ObservedToolResult
+         * @description Retain real tool responses independently of the scripted assistant's final answer.
+         */
+        ObservedToolResult: {
+            /** Asset Refs */
+            asset_refs: components["schemas"]["AssetRef"][];
+            content: components["schemas"]["JsonDocument"];
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "SUCCEEDED" | "FAILED";
+        };
+        /**
          * OntologyRegistry
          * @description Expose the complete versioned interface registry.
          */
@@ -12749,6 +12997,26 @@ export interface components {
              * @enum {string}
              */
             status: "RUNNING" | "SUCCEEDED" | "FAILED";
+        };
+        /**
+         * ToolOpsMetric
+         * @description Summarize durable attempts and completed-span nearest-rank latency.
+         */
+        ToolOpsMetric: {
+            /** Avg Latency Ms */
+            avg_latency_ms: number;
+            /** Calls */
+            calls: number;
+            /** Failed */
+            failed: number;
+            /** Failure Rate */
+            failure_rate: number;
+            /** Name */
+            name: string;
+            /** P95 Latency Ms */
+            p95_latency_ms: number;
+            /** Succeeded */
+            succeeded: number;
         };
         /**
          * ToolOutcome
@@ -17661,6 +17929,70 @@ export interface operations {
             };
         };
     };
+    evaluations_api_harness_evaluations_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvalReport"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    evaluation_diff_api_harness_evaluations__evaluation_id__diff_get: {
+        parameters: {
+            query?: {
+                against?: string | null;
+            };
+            header?: never;
+            path: {
+                evaluation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvalRunDiff"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     invocations_api_harness_invocations_get: {
         parameters: {
             query?: {
@@ -17679,6 +18011,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ToolInvocation"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agent_ops_api_harness_ops_get: {
+        parameters: {
+            query?: {
+                conversation_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentOpsSummary"];
                 };
             };
             /** @description Validation Error */

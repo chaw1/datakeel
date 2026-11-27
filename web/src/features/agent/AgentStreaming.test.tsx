@@ -63,7 +63,8 @@ async function openStream() {
   await user.click(screen.getByRole("button", { name: "Send message" }));
   return {
     async push(event: AgentEvent) {
-      if (event.event !== "text_delta") saved.push(event);
+      if (!["text_delta", "planner_stage"].includes(event.event))
+        saved.push(event);
       await act(async () => {
         writer.enqueue(
           new TextEncoder().encode(
@@ -160,3 +161,34 @@ it("discards a failed attempt's preview before rendering fallback text", async (
   await stream.close();
   expect(screen.getAllByText("Backup answer.")).toHaveLength(1);
 });
+
+it("renders live planner stages and clears them on authoritative completion", async () => {
+  const stream = await openStream();
+  await stream.push(
+    agentEvent("planner_stage", { stage: "context", text: "transient-only" }),
+  );
+  expect(await screen.findByRole("status")).toHaveTextContent(
+    "Loading context",
+  );
+  expect(screen.queryByText("transient-only")).not.toBeInTheDocument();
+  await stream.push(agentEvent("planner_stage", { stage: "validate" }));
+  expect(screen.getByRole("status")).toHaveTextContent("Checking constraints");
+  await stream.push(agentEvent("intent"));
+  expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  await stream.push(agentEvent("done"));
+  await stream.close();
+  expect(screen.queryByText("transient-only")).not.toBeInTheDocument();
+});
+
+it.each(["text", "done", "stopped"] as const)(
+  "clears planner progress on %s",
+  async (event) => {
+    const stream = await openStream();
+    await stream.push(agentEvent("planner_stage", { stage: "plan" }));
+    expect(await screen.findByRole("progressbar")).toBeVisible();
+    await stream.push(agentEvent(event));
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    if (event !== "done") await stream.push(agentEvent("done"));
+    await stream.close();
+  },
+);

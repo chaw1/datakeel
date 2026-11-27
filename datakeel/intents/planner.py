@@ -6,7 +6,7 @@
 Plans await human confirmation; reads use the audited tool boundary and speaker access.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Generator
 from typing import Literal
 
 from pydantic import Field, JsonValue
@@ -34,6 +34,7 @@ from datakeel.intents.model_parse import (
 )
 from datakeel.intents.outcomes import PlannerFailure, call_model, failed, no_fit
 from datakeel.intents.partial import with_skipped
+from datakeel.intents.progress import PlannerStage, answer_reads, finish_progress
 from datakeel.intents.public_text import public_result
 from datakeel.intents.readonly import read_only
 from datakeel.intents.recipes import match_recipe, recipe_covers
@@ -52,7 +53,6 @@ UNREADABLE = (DatakeelError, ModelValidationError, ValueError)
 READ_SCORE = 2.5
 READ_MARGIN = 1.5
 REPLY_LIMIT = 40
-READ_LIMIT = 3
 CONTAINER_OUTPUTS = ("dataset_id", "version_id", "project_id", "package_id", "label_set_id")
 
 
@@ -239,13 +239,11 @@ def _model_draft(
     language = language_of(turn.text)
     draft, content = _parsed(complete, request, response, language)
     draft, content = _repaired(turn, draft, catalog, complete, (request, content))
-    # A "none" naming the one registered action that does it is checked as that action.
     draft = read_only(fitted(draft, ranked), turn.text, ranked)  # "定稿了吗?" is a read
     state = page_state(turn.context, turn.focus, turn.actor, draft.language, words)
     problems = draft_problems(db, draft, state, catalog)
     if not problems:
         return draft
-    # One repair round for broken rules; whatever is still broken becomes a question.
     hints = [problem.hint for problem in problems]
     try:
         fixed = parse_response(
@@ -312,7 +310,6 @@ def _draft(
     if merged is not None and turn.pending is not None:
         return merged, turn.pending.parser, turn.pending.request
     recipe = match_recipe(turn.text)
-    # With a model available, a recipe only answers when it uses everything that was said.
     if recipe is not None and (not model or recipe_covers(turn.text)):
         return recipe, "rules", turn.text
     if model and complete is not None:
@@ -329,7 +326,6 @@ def _no_plan(draft: IntentDraft | None, turn: PlannerTurn, *, asked: bool) -> In
         )
     if not asked:
         return None
-    # A model was asked: every sentence ends with an answer, never in silence.
     language = draft.language if draft is not None else language_of(turn.text)
     return no_fit(draft, turn.text, language)
 
@@ -341,16 +337,26 @@ def plan_turn(
     complete: Complete | None = None,
     access: ModelAccess | None = None,
 ) -> IntentResult | None:
-    """Return a checked result, or None when the free conversation should answer instead.
+    """Return the same checked result as the streaming planner, without progress events."""
+    return finish_progress(plan_turn_stages(db, turn, complete=complete, access=access))
 
-    Every word of the result passes the outgoing check: no internal names reach a person.
-    """
+
+def plan_turn_stages(
+    db: Database,
+    turn: PlannerTurn,
+    *,
+    complete: Complete | None = None,
+    access: ModelAccess | None = None,
+) -> Generator[PlannerStage, None, IntentResult | None]:
+    """Yield before synchronous work so transports can flush progress as it executes."""
+    yield "context"
     catalog = build_catalog(db, turn.context.project_id)
-    result = _planned(db, turn, catalog, complete, access or ModelAccess())
-    if result is None:
-        return None
-    language = result.chain.language if result.chain else language_of(turn.text)
-    return public_result(result, language, catalog)
+    result = yield from _planned(db, turn, catalog, complete, access or ModelAccess())
+    if result is not None:
+        language = result.chain.language if result.chain else language_of(turn.text)
+        result = public_result(result, language, catalog)
+    yield "ready"
+    return result
 
 
 def _planned(
@@ -359,42 +365,36 @@ def _planned(
     catalog: EntityCatalog,
     complete: Complete | None,
     granted: ModelAccess,
-) -> IntentResult | None:
+) -> Generator[PlannerStage, None, IntentResult | None]:
+    yield "parse"
     try:
         draft, parser, request = _draft(db, turn, catalog, complete, granted)
     except PlannerFailure as failure:
         return failed(turn.text, failure.reason, language_of(turn.text))
     if draft is None or draft.question or draft.kind == "none" or not draft.steps:
         return _no_plan(draft, turn, asked=granted.allowed and complete is not None)
+    yield "resolve"
     words = f"{request} {turn.text}" if request != turn.text else turn.text
     language = draft.language
     state = page_state(turn.context, turn.focus, turn.actor, language, words)
     tool = ToolCallContext(actor=turn.actor, session_id=turn.conversation_id)
+    yield "validate"
     resolver = Resolver(db, catalog, state, tool)
     reads = [step for step in draft.steps if step.action in PARAMETER_MODELS]
     writes = draft.model_copy(update={"steps": [s for s in draft.steps if s not in reads]})
     if draft.kind == "answer" and not reads:
         # An answer naming no registered read still ends with an answer, never silence.
         return _no_plan(draft, turn, asked=granted.allowed and complete is not None)
+    yield "plan"
     if not writes.steps:
-        result = with_skipped(_answered(resolver, draft, reads, request), draft.skipped, language)
+        result = with_skipped(
+            answer_reads(resolver, draft, reads, request), draft.skipped, language
+        )
     else:
         origin = (parser, granted.model if parser == "model" else None)
         result = resolver.plan(writes, request, turn.conversation_id, origin)
         if reads and result.kind == "plan":
             # A question asked beside the change is answered too, never dropped.
-            extra = _answered(resolver, draft, reads, request)
+            extra = answer_reads(resolver, draft, reads, request)
             result = result.model_copy(update={"text": f"{result.text} {extra.text}"})
     return result.model_copy(update={"parser": parser})
-
-
-def _answered(
-    resolver: Resolver, draft: IntentDraft, reads: list[DraftStep], request: str
-) -> IntentResult:
-    """Every read the sentence asks (up to three), answered in turn."""
-    results = [resolver.answer(draft, step, request) for step in reads[:READ_LIMIT]]
-    first = next((item for item in results if item.kind == "answer"), results[0])
-    if len(results) == 1:
-        return first
-    text = " ".join(item.text for item in results)
-    return first.model_copy(update={"text": text})

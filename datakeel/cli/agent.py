@@ -10,7 +10,7 @@ from typing import Literal
 from pydantic import TypeAdapter
 from rich.console import Console
 
-from datakeel.agent.models import AgentEvent, ConversationView
+from datakeel.agent.models import TRANSIENT_EVENTS, AgentEvent, ConversationView
 from datakeel.cli.parsers import CommandGroup
 from datakeel.core.agent_models import ConversationCreate, MessageInput, Provider, ResumeInput
 from datakeel.core.models import BoundaryModel, new_id
@@ -225,7 +225,7 @@ def _report_turn(
         turn = _Turn(
             conversation_id=conversation_id,
             mode=mode,
-            events=[event for event in events if event.event != "text_delta"],
+            events=[event for event in events if event.event not in TRANSIENT_EVENTS],
         )
         console.print(turn.model_dump_json(indent=2))
         return

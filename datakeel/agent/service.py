@@ -8,7 +8,7 @@ from contextlib import closing
 
 from datakeel.agent.factory import provider_session
 from datakeel.agent.memory import close_interrupted, conversation_view, conversation_views
-from datakeel.agent.models import AgentEvent, ConversationView
+from datakeel.agent.models import TRANSIENT_EVENTS, AgentEvent, ConversationView
 from datakeel.agent.providers import FakeProvider
 from datakeel.core.agent_models import (
     ConversationCreate,
@@ -118,7 +118,7 @@ def _respond(
             completed = False
             try:
                 for event in events:
-                    if event.event != "text_delta":
+                    if event.event not in TRANSIENT_EVENTS:
                         memory.append(
                             db,
                             session_id,
@@ -152,14 +152,17 @@ def _response_events(
                 offline = isinstance(chosen, FakeProvider)
                 route = route_message(db, conversation, chosen, offline_classifier=offline)
             graph.workflow_confirmation_required = route is not None and route.requires_confirmation
-            planned = (
-                planner_events(db, conversation, chosen, request.context, token, mode=request.mode)
-                if isinstance(request, MessageInput)
+            planned = False
+            if (
+                isinstance(request, MessageInput)
                 and route is not None
                 and route.workflow_id is None
-                else None
-            )
-            yield from events if planned is None else planned
+            ):
+                planned = yield from planner_events(
+                    db, conversation, chosen, request.context, token, mode=request.mode
+                )
+            if not planned:
+                yield from events
             if route is not None and route.workflow_id is not None:
                 yield AgentEvent(event="route", route=route)
     except ValidationError as error:

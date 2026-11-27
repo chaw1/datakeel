@@ -426,6 +426,8 @@ ignore_imports =
 
 # One-sentence chains order existing controlled actions; drafting reads typed sources.
     datakeel.agent.service -> datakeel.intents.turns
+# Ops consumes the same frozen invocation contract as the existing tool audit store.
+    datakeel.storage.harness_ops -> datakeel.ontology.tool_models
     datakeel.api.routes.intents -> datakeel.intents.chains
     datakeel.intents.turns -> datakeel.agent.demo
     datakeel.intents.turns -> datakeel.agent.models

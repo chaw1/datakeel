@@ -1,7 +1,7 @@
 # Copyright 2026 Datakeel contributors
 # SPDX-License-Identifier: Apache-2.0
 
-"""Apply only the separately inventoried fake-vector schema and adapter increment."""
+"""Apply separately inventoried schema and finite domain-adapter increments."""
 
 import hashlib
 from pathlib import Path
@@ -9,6 +9,7 @@ from pathlib import Path
 from datakeel.core.models import BoundaryModel
 
 EXTENSION = Path("contracts/persistence/we-e2-extension.json")
+ADAPTER_EXTENSION = Path("contracts/persistence/pr-a-adapters.json")
 VECTOR_CANONICAL = Path("datakeel/persistence/vector_tables.json")
 
 
@@ -23,9 +24,31 @@ class SchemaExtension(BoundaryModel):
     legacy_row_imports: dict[str, dict[str, list[str]]]
 
 
+class AdapterExtension(BoundaryModel):
+    """Bound the read-only harness adapters without granting any schema or Row exemptions."""
+
+    storage_additions: dict[str, int]
+    source_limits: dict[str, int]
+    storage_paths: tuple[str, ...]
+    import_exceptions: tuple[str, ...]
+
+
+def adapter_extension() -> AdapterExtension:
+    """Read the independent PR-A adapter inventory; preserve the frozen E2 artifact."""
+    return AdapterExtension.model_validate_json(ADAPTER_EXTENSION.read_bytes())
+
+
 def extension() -> SchemaExtension:
-    """Read the explicit E2 increment independently from runtime contributions."""
-    return SchemaExtension.model_validate_json(EXTENSION.read_bytes())
+    """Read separately inventoried increments independently from runtime contributions."""
+    vector = SchemaExtension.model_validate_json(EXTENSION.read_bytes())
+    adapters = adapter_extension()
+    return vector.model_copy(
+        update={
+            "storage_additions": {**vector.storage_additions, **adapters.storage_additions},
+            "storage_paths": (*vector.storage_paths, *adapters.storage_paths),
+            "import_exceptions": (*vector.import_exceptions, *adapters.import_exceptions),
+        }
+    )
 
 
 def allowances(increment: SchemaExtension) -> dict[str, int]:
@@ -47,4 +70,8 @@ def canonical_violations(increment: SchemaExtension) -> list[str]:
         != increment.vector_canonical_sha256
     ):
         return ["Frozen vector table-owner artifact changed"]
-    return []
+    return [
+        f"Adapter source exceeds its inventoried limit: {path}"
+        for path, limit in adapter_extension().source_limits.items()
+        if len(Path(path).read_text().splitlines()) > limit
+    ]

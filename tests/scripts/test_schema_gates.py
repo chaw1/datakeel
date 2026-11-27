@@ -164,3 +164,30 @@ def test_vector_composition_row_allowance_is_file_scoped(
     path.parent.mkdir(parents=True)
     path.write_text("from datakeel.storage.vector_rows import VectorAccountRow\n")
     assert len(check_boundaries.violations()) == 1
+
+
+def test_harness_adapter_inventory_cannot_exempt_schema_or_exceed_source_limit(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The adapter increment is finite and cannot authorize unrelated schema growth."""
+    from scripts import schema_extensions  # noqa: PLC0415  # Exercise the independent inventory.
+
+    increment = schema_extensions.extension()
+    adapters = schema_extensions.adapter_extension()
+    assert set(adapters.storage_paths) == {"datakeel/storage/harness_ops.py"}
+    assert not any("harness" in path for path in increment.schema_additions)
+    assert not any("harness_ops" in path for path in increment.legacy_row_imports)
+    source = tmp_path / "oversized.py"
+    source.write_text("pass\n" * 2)
+    monkeypatch.setattr(
+        schema_extensions,
+        "adapter_extension",
+        lambda: adapters.model_copy(
+            update={"source_limits": {str(source): 1}},
+        ),
+    )
+    assert any(
+        "Adapter source exceeds" in problem
+        for problem in schema_extensions.canonical_violations(increment)
+    )

@@ -4,6 +4,7 @@ import { useI18n } from "../../i18n/useI18n";
 
 import { AgentMemoryUsage } from "./AgentMemoryUsage";
 import { AgentSteps } from "./AgentSteps";
+import { PlannerProgressBar } from "./PlannerProgressBar";
 
 import type { PageContext } from "../../api/intents";
 import type { AgentEvent, Conversation } from "../../api/types";
@@ -63,7 +64,11 @@ export function ConversationTranscript({
   onEscalateAgent,
 }: {
   conversation: Conversation;
-  live: { content: string; events: AgentEvent[] };
+  live: {
+    content: string;
+    events: AgentEvent[];
+    plannerStage?: AgentEvent["stage"];
+  };
   busy: boolean;
   context?: PageContext;
   onResolved: () => void;
@@ -76,7 +81,12 @@ export function ConversationTranscript({
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (panel.current) panel.current.scrollTop = panel.current.scrollHeight;
-  }, [conversation.events.length, live.events, live.content]);
+  }, [
+    conversation.events.length,
+    live.events,
+    live.content,
+    live.plannerStage,
+  ]);
   const running = busy ? runningTools(live.events) : new Set<string>();
   const users = conversation.messages
     .filter((message) => message.role === "user")
@@ -84,6 +94,7 @@ export function ConversationTranscript({
   if (live.content) users.push(live.content);
   const groups: AgentEvent[][] = [[]];
   for (const event of [...conversation.events, ...live.events]) {
+    if (event.event === "planner_stage") continue;
     const root = !event.agent_path || event.agent_path === "main";
     // A resume starts with its receipt; it does not append another user message.
     if (
@@ -162,7 +173,10 @@ export function ConversationTranscript({
           />
         </section>
       ))}
-      {busy && (
+      {busy && live.plannerStage && (
+        <PlannerProgressBar stage={live.plannerStage} />
+      )}
+      {busy && !live.plannerStage && (
         <p role="status" className="agent-streaming">
           {t("streamText")}
         </p>

@@ -182,3 +182,31 @@ it("loads the generated call-tree response on demand", async () => {
     expect.objectContaining({ method: "GET" }),
   );
 });
+
+it("accepts planner stages and rejects invalid optional stage values", () => {
+  for (const stage of [
+    "context",
+    "parse",
+    "resolve",
+    "validate",
+    "plan",
+    "ready",
+    null,
+  ]) {
+    expect(
+      parseAgentEvent(
+        JSON.stringify({ event: "planner_stage", id: "stage", stage }),
+      ).stage,
+    ).toBe(stage);
+  }
+  expect(
+    parseAgentEvent('{"event":"planner_stage","id":"legacy"}').stage,
+  ).toBeUndefined();
+  for (const stage of ["unknown", 1, {}, false]) {
+    expect(() =>
+      parseAgentEvent(
+        JSON.stringify({ event: "planner_stage", id: "bad", stage }),
+      ),
+    ).toThrow("Invalid Agent planner stage");
+  }
+});

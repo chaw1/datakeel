@@ -147,3 +147,43 @@ class CostSummary(BoundaryModel):
     cost_usd: Decimal
     unknown_calls: int = Field(default=0, ge=0)
     unknown_cost_usd: Decimal = Field(default=Decimal(0), ge=0, allow_inf_nan=False)
+
+
+class ToolOpsMetric(BoundaryModel):
+    """Summarize durable attempts and completed-span nearest-rank latency."""
+
+    name: str
+    calls: int
+    succeeded: int
+    failed: int
+    failure_rate: float
+    avg_latency_ms: float
+    p95_latency_ms: float
+
+
+class GuardrailStats(BoundaryModel):
+    """Count recorded runtime stops, including attempts rejected before a model call."""
+
+    loop_guard_blocks: int
+    canary_blocks: int
+    budget_blocks: int
+    max_turn_stops: int
+    approval_pauses: int
+
+
+class CacheEfficiencySummary(BoundaryModel):
+    """Report cache reads as a subset of inclusive observed input tokens."""
+
+    total_input_tokens: int
+    cache_read_tokens: int
+    cache_write_tokens: int
+    cache_hit_ratio: float
+
+
+class AgentOpsSummary(BoundaryModel):
+    """Aggregate all retained calls, or one conversation and its accounted children."""
+
+    window_calls: int
+    cache: CacheEfficiencySummary
+    guardrails: GuardrailStats
+    tools: list[ToolOpsMetric]

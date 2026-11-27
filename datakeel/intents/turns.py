@@ -9,6 +9,7 @@ when its next scripted response is addressed to the ``intent_planner`` agent, so
 scripts keep their exact behaviour.
 """
 
+from collections.abc import Generator
 from typing import Literal
 
 from pydantic import Field
@@ -24,7 +25,8 @@ from datakeel.intents.drafts import language_of
 from datakeel.intents.model_calls import PlannerCalls
 from datakeel.intents.model_parse import AGENT_NAME
 from datakeel.intents.outcomes import internal_error, unsupported
-from datakeel.intents.planner import ModelAccess, PlannerTurn, conversation_focus, plan_turn
+from datakeel.intents.planner import ModelAccess, PlannerTurn, conversation_focus, plan_turn_stages
+from datakeel.intents.progress import PlannerStage
 from datakeel.storage import conversation_store as memory
 from datakeel.storage.database import Database
 from datakeel.storage.identity_sessions import session_actor
@@ -102,11 +104,11 @@ def planner_events(
     context: PageContext | None,
     token: str,
     mode: Literal["auto", "plan", "agent"] = "auto",
-) -> list[AgentEvent] | None:
-    """Plan, answer, ask or refuse; None leaves the turn to the free conversation."""
+) -> Generator[AgentEvent, None, bool]:
+    """Stream planning; False leaves the turn to the free conversation."""
     selected = planner_mode(provider, context, mode)
     if selected == "off":
-        return None
+        return False
     text = next(item.content for item in reversed(conversation.messages) if item.role == "user")
     turn = PlannerTurn(
         text=text,
@@ -116,14 +118,15 @@ def planner_events(
         pending=pending_question(conversation),
         focus=conversation_focus(db, conversation.id),
     )
-    # The offline demo keeps its own disclosed vocabulary for questions; only recipes apply.
     rules_only = (None, ModelAccess(read_rules=False))
     calls, access = (
         _access(db, conversation, provider, turn, token) if selected == "model" else rules_only
     )
     head = provider.script[0] if isinstance(provider, FakeProvider) and provider.script else None
     try:
-        result = plan_turn(db, turn, complete=calls.complete if calls else None, access=access)
+        result = yield from _stage_events(
+            plan_turn_stages(db, turn, complete=calls.complete if calls else None, access=access)
+        )
     except DatakeelError:
         result = internal_error(text, language_of(text)) if selected == "model" else None
     if result is None and selected == "model":
@@ -138,7 +141,7 @@ def planner_events(
         # The rules answered without the model; drop the scripted planner response unused.
         provider.script.pop(0)
     if result is None:
-        return None
+        return False
     memory.append(
         db,
         conversation.id,
@@ -146,12 +149,22 @@ def planner_events(
         message=ChatMessage(role="assistant", content=result.text),
         model_call=bool(calls and calls.account.attempts),
     )
-    return [
-        AgentEvent(
-            event="intent",
-            intent=result,
-            text=result.text,
-            agent_name=AGENT_NAME,
-            used_memory_ids=calls.used_memory_ids if calls else [],
-        )
-    ]
+    yield AgentEvent(
+        event="intent",
+        intent=result,
+        text=result.text,
+        agent_name=AGENT_NAME,
+        used_memory_ids=calls.used_memory_ids if calls else [],
+    )
+    return True
+
+
+def _stage_events(
+    stages: Generator[PlannerStage, None, IntentResult | None],
+) -> Generator[AgentEvent, None, IntentResult | None]:
+    while True:
+        try:
+            stage = next(stages)
+        except StopIteration as finished:
+            return finished.value
+        yield AgentEvent(event="planner_stage", stage=stage, agent_name=AGENT_NAME)

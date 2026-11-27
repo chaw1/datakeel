@@ -62,6 +62,12 @@ the vector inventory digest and lists each added storage path, transitional Row 
 exception and finite source-line increment. The original baseline and 99-table oracle remain
 byte-identical; there is no discovery or blanket storage/schema exemption.
 
+`contracts/persistence/pr-a-adapters.json` separately inventories the read-only harness Ops
+adapter, the evaluation lookup increment and their single frozen tool-contract import edge.
+Its per-file source limits are enforced in addition to aggregate ratchets. It introduces no
+DDL, tables, legacy Row edges or schema-slice allowance; both original frozen artifacts remain
+unchanged.
+
 `contracts/persistence/we-e2-ddl.json` retains the 99-table DDL compiled from the preceding
 main revision and the exact three-table/lease increment for SQLite and PostgreSQL. Tests compare
 all tables, indexes and constraints against that fixture and exercise an existing SQLite shard

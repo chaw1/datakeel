@@ -17,6 +17,7 @@ type LiveTurn = {
   content: string;
   events: AgentEvent[];
   running: boolean;
+  plannerStage: AgentEvent["stage"];
   error: string;
 };
 const blank: LiveTurn = {
@@ -24,9 +25,11 @@ const blank: LiveTurn = {
   content: "",
   events: [],
   running: false,
+  plannerStage: null,
   error: "",
 };
 function appendEvent(events: AgentEvent[], event: AgentEvent): AgentEvent[] {
+  if (event.event === "planner_stage") return events;
   const path = event.agent_path || "main";
   const preview = (item: AgentEvent) =>
     item.event === "text_delta" && (item.agent_path || "main") === path;
@@ -102,7 +105,10 @@ export function useConversation(id: string) {
       if (!current()) return;
       setLive((previous) => ({
         ...previous,
-        events: previous.events.filter((event) => event.event !== "text_delta"),
+        events: previous.events.filter(
+          (event) => !["text_delta", "planner_stage"].includes(event.event),
+        ),
+        plannerStage: null,
         running: false,
         error: failure || String(error),
       }));
@@ -117,13 +123,19 @@ export function useConversation(id: string) {
     const current = () =>
       operation.current === sequence && !request.signal.aborted;
     const content = "content" in body ? body.content : "";
-    setLive({ id, content, events: [], running: true, error: "" });
+    setLive({ ...blank, id, content, running: true });
     let failure = "";
     const onEvent = (event: AgentEvent) => {
       if (current())
         setLive((previous) => ({
           ...previous,
           events: appendEvent(previous.events, event),
+          plannerStage:
+            event.event === "planner_stage"
+              ? event.stage
+              : ["intent", "text", "done", "stopped"].includes(event.event)
+                ? null
+                : previous.plannerStage,
         }));
     };
     try {
@@ -160,7 +172,10 @@ export function useConversation(id: string) {
     const sequence = ++operation.current;
     setLive((current) => ({
       ...current,
-      events: current.events.filter((event) => event.event !== "text_delta"),
+      events: current.events.filter(
+        (event) => !["text_delta", "planner_stage"].includes(event.event),
+      ),
+      plannerStage: null,
       running: false,
     }));
     await refresh(sequence);
