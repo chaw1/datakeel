@@ -5,19 +5,20 @@
 
 from collections.abc import Iterator
 from operator import attrgetter
-from typing import TYPE_CHECKING, Literal, cast
+from typing import TYPE_CHECKING, cast
 
 import httpx
 from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
-from pydantic import Field, JsonValue
+from pydantic import JsonValue
 from pydantic import ValidationError as ModelValidationError
 
+from datakeel.agent.delegation_executor import DelegationExecutor
 from datakeel.agent.dispatch import ToolDispatcher
 from datakeel.agent.guards import PING_WINDOW, REPEAT_LIMIT, LoopGuard
 from datakeel.agent.metering import ModelMeter
-from datakeel.agent.models import AgentEvent
+from datakeel.agent.models import AgentEvent, stopped_event
 from datakeel.agent.recovery import execute_approved
 from datakeel.core.agent_models import (
     ChatMessage,
@@ -29,14 +30,13 @@ from datakeel.core.agent_models import (
 )
 from datakeel.core.canary import CanaryStreamBuffer, response_leaks
 from datakeel.core.errors import BudgetError, ConflictError, DatakeelError, ValidationError
-from datakeel.core.models import BoundaryModel
+from datakeel.core.runtime_models import GraphState
 from datakeel.delegation.parallel import ParallelDelegationInput
 from datakeel.delegation.policy import ancestor_leak, conversation_canaries
 from datakeel.ontology.functions import PARAMETER_MODELS
 from datakeel.ontology.tool_models import ToolOutcome
 from datakeel.runtime import DURABILITY
 from datakeel.runtime.chat import complete
-from datakeel.runtime.delegation_graph import DelegationExecutor
 from datakeel.runtime.saver import SQLAlchemySaver
 from datakeel.runtime.tracing import tracing_disabled
 from datakeel.storage import conversation_store as memory
@@ -46,26 +46,6 @@ from datakeel.storage.database import Database
 
 if TYPE_CHECKING:
     from langchain_core.runnables import RunnableConfig
-
-
-class GraphState(BoundaryModel):
-    """Checkpoint only IDs, JSON strings and primitive counters, never credentials or objects."""
-
-    turn: int = 0
-    calls: list[str] = Field(default_factory=list[str])
-    events: list[str] = Field(default_factory=list[str])
-    used_memory_ids: list[str] = Field(default_factory=list[str])
-    guard: str = ""
-    plan_id: str = ""
-    pending_call: str = ""
-    response_has_plan: bool = False
-    response_has_tool_result: bool = False
-    next_node: Literal["model", "tools", "approval_gate", "__end__"] = "model"
-
-
-def _stopped(reason: str, detail: str = "") -> AgentEvent:
-    text = f"Stopped: {reason}. {detail}".strip()
-    return AgentEvent(event="stopped", stop_reason=reason, text=text)
 
 
 def approval_gate(state: GraphState) -> dict[str, str]:
@@ -160,7 +140,7 @@ class AgentGraph:
                         emitted_ids.add(item.id)
                         yield self._stamp(item)
             if self.graph.get_state(self.config).interrupts:
-                yield self._stamp(_stopped("approval_required"))
+                yield self._stamp(stopped_event("approval_required"))
 
     def _stamp(self, event: AgentEvent) -> AgentEvent:
         if event.agent_path != "main":
@@ -223,10 +203,12 @@ class AgentGraph:
                 has_tool_result=state.response_has_tool_result,
             )
         except BudgetError:
-            return self._stop(self._remember(state, meter), "budget_exceeded")
+            return self._stop(state.remember(meter.used_memory_ids), "budget_exceeded")
         except (DatakeelError, httpx.HTTPError, ModelValidationError, ValueError) as error:
-            return self._stop(self._remember(state, meter), "provider_error", type(error).__name__)
-        state = self._remember(state, meter)
+            return self._stop(
+                state.remember(meter.used_memory_ids), "provider_error", type(error).__name__
+            )
+        state = state.remember(meter.used_memory_ids)
         if response_leaks(get_canary(self.db, self.conversation_id), response) or ancestor_leak(
             self.db, self.conversation, response
         ):
@@ -249,11 +231,6 @@ class AgentGraph:
             reason = self.guard.observe_empty()
             return self._stop(state, reason) if reason else self._continue(state)
         return state
-
-    @staticmethod
-    def _remember(state: GraphState, meter: ModelMeter) -> GraphState:
-        identifiers = list(dict.fromkeys([*state.used_memory_ids, *meter.used_memory_ids]))
-        return state.model_copy(update={"used_memory_ids": identifiers})
 
     def _delegation_state(self, dispatcher: ToolDispatcher) -> ParallelDelegationInput:
         visible = {tool.name for tool in dispatcher.catalog.core} | dispatcher.catalog.loaded.keys()
@@ -359,12 +336,10 @@ class AgentGraph:
         result = self._tools(state)
         events = map(AgentEvent.model_validate_json, result.events)
         identifiers = [identifier for event in events for identifier in event.used_memory_ids]
-        return result.model_copy(
-            update={"used_memory_ids": list(dict.fromkeys([*result.used_memory_ids, *identifiers]))}
-        ).model_dump(mode="json")
+        return result.remember(identifiers).model_dump(mode="json")
 
     def _stop(self, state: GraphState, reason: str, detail: str = "") -> GraphState:
-        events = [*state.events, _stopped(reason, detail).model_dump_json()]
+        events = [*state.events, stopped_event(reason, detail).model_dump_json()]
         return state.model_copy(
             update={"events": events, "guard": self.guard.snapshot(), "next_node": END}
         )

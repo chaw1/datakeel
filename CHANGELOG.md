@@ -11,6 +11,7 @@ All notable changes are documented here using the Keep a Changelog format.
 
 ### Changed
 
+- Split conversation exports, offline demo providers, HTTP transport helpers and primitive graph state into focused modules while preserving existing HTTP, CLI and runtime behavior and compatibility imports.
 - Switch canonical documentation and website URLs to `https://datakeel.jiawis.com/` across `.github/workflows/pages.yml` (custom `CNAME` for `chaw1/datakeel`), `README.md`, `README.zh.md`, `pyproject.toml`, `server.json`, `CITATION.cff`, and `scripts/docs_site/`.
 
 ## [0.27.1] - 2026-11-23

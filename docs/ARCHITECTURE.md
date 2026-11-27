@@ -143,7 +143,7 @@ Tool discovery keeps complete schemas in the transcript for recovery and audit. 
 
 ## 10. Delegation / 委派
 
-`delegation/` owns frozen YAML definitions, scope/depth/batch policy, tool-call replay and call-tree projections. `runtime/delegation_graph.py` only wires serial independent graph instances. Children have separate conversation IDs, histories, response leases, canaries and checkpoint threads; parent/root IDs and parent tool-call IDs retain ancestry. Versioned upgrades own changes to existing databases; startup never adds nullable/defaulted columns. Root session lists hide children.
+`delegation/` owns frozen YAML definitions, scope/depth/batch policy, tool-call replay and call-tree projections. `agent/delegation_executor.py` wires independent child graphs through a framework-free callback; `runtime/graph.py` supplies the graph factory. Children have separate conversation IDs, histories, response leases, canaries and checkpoint threads; parent/root IDs and parent tool-call IDs retain ancestry. Versioned upgrades own changes to existing databases; startup never adds nullable/defaulted columns. Root session lists hide children.
 
 `delegation/` 管定义、权限、深度与数量限制、幂等结果和调用树；runtime 只接图。子会话具备独立历史和 checkpoint，预算预留与结算统一归根会话；trace 保留实际子会话及父工具调用 ID。子调用不增加主轮数；已完成委派重放不增 trace 或预算。越权调用留审计，嵌套权限只能收窄；不可逆动作在定义加载时拒绝，主会话继续遵循签批边界。
 

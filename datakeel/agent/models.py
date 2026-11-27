@@ -57,3 +57,9 @@ class ConversationView(BoundaryModel):
     events: list[AgentEvent]
     turns: int
     pending_plans: list[ActionPlan] = Field(default_factory=list[ActionPlan])
+
+
+def stopped_event(reason: str, detail: str = "") -> AgentEvent:
+    """Construct the established stop notification without runtime framework dependencies."""
+    text = f"Stopped: {reason}. {detail}".strip()
+    return AgentEvent(event="stopped", stop_reason=reason, text=text)

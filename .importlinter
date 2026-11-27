@@ -129,7 +129,7 @@ ignore_imports =
     datakeel.memory.tools -> datakeel.storage.tool_invocations
     datakeel.storage.memory_store -> datakeel.memory.consolidation
     datakeel.storage.memory_store -> datakeel.memory.retrieval
-    datakeel.runtime.delegation_graph -> datakeel.agent.models
+    datakeel.runtime.graph -> datakeel.agent.delegation_executor
 # Delegation validates tool policy and projects child conversations through typed stores.
     datakeel.delegation.loader -> datakeel.ontology.functions
     datakeel.delegation.models -> datakeel.ontology.tool_models
@@ -176,6 +176,11 @@ ignore_imports =
 # HTTP exposes typed conversations/traces; application helpers meter calls for graph execution.
     datakeel.api.routes.agent -> datakeel.agent.service
     datakeel.api.routes.agent -> datakeel.agent.models
+    datakeel.api.routes.agent_export -> datakeel.agent.models
+    datakeel.api.routes.agent_export -> datakeel.agent.service
+# Compatibility shims retain the offline providers in the application harness.
+    datakeel.agent.demo -> datakeel.harness.demo_provider
+    datakeel.agent.evidence_demo -> datakeel.harness.evidence_demo
     datakeel.api.routes.harness -> datakeel.harness.service
     datakeel.harness.execution -> datakeel.agent.service
     datakeel.harness.execution -> datakeel.agent.providers

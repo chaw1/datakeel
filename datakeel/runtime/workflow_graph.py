@@ -16,7 +16,8 @@ from pydantic import ValidationError as ModelValidationError
 from datakeel.agent.recovery import execute_approved
 from datakeel.core.agent_models import ResumeInput
 from datakeel.core.errors import DatakeelError, ExecutionError, ValidationError
-from datakeel.core.models import BoundaryModel, JsonDocument, utcnow
+from datakeel.core.models import JsonDocument, utcnow
+from datakeel.core.runtime_models import WorkflowState
 from datakeel.core.workflow_models import WorkflowEvent, WorkflowRun, WorkflowStep
 from datakeel.runtime import DURABILITY
 from datakeel.runtime.saver import SQLAlchemySaver
@@ -38,14 +39,6 @@ from datakeel.workflows.models import (
 
 if TYPE_CHECKING:
     from langchain_core.runnables import RunnableConfig
-
-
-class WorkflowState(BoundaryModel):
-    """Persist only primitive routing identifiers, never credentials or business objects."""
-
-    step_id: str = ""
-    plan_id: str = ""
-    next_node: str = "__end__"
 
 
 def approval_gate(state: WorkflowState) -> dict[str, str]:

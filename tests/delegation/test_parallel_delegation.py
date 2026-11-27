@@ -277,7 +277,7 @@ def test_submitted_sibling_canary_stop_takes_priority_over_budget(
             ),
         )
 
-    monkeypatch.setattr("datakeel.runtime.delegation_graph.delegate", finished)
+    monkeypatch.setattr("datakeel.agent.delegation_executor.delegate", finished)
     batch, unused = _batch(), ModelResponse(content="Must not run")
     provider = FakeProvider([search(), batch, unused])
     monkeypatch.setattr(provider, "parallel_safe", True, raising=False)

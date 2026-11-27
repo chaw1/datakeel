@@ -1,0 +1,83 @@
+{
+  "conversation": {
+    "id": "contract\"session",
+    "actor": "local",
+    "config": {
+      "dataset_id": null,
+      "provider": "fake",
+      "model": "fake-demo",
+      "dry_run": false,
+      "budget": {
+        "conversation_tokens": 100000,
+        "daily_tokens": 1000000,
+        "conversation_usd": "1",
+        "daily_usd": "10"
+      },
+      "max_turns": 12,
+      "max_output_tokens": 1024
+    },
+    "created_at": "2026-01-01T00:00:00Z",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Inspect [REDACTED]",
+        "tool_calls": [],
+        "tool_call_id": null,
+        "name": null
+      }
+    ],
+    "events": [
+      {
+        "id": "export-event",
+        "event": "tool_call",
+        "text": null,
+        "call": {
+          "id": "export-call",
+          "name": "inspect_metadata",
+          "arguments": {
+            "api_key": "[SECRET]",
+            "note": "<generated>|sample\\line\nnext"
+          }
+        },
+        "outcome": null,
+        "stop_reason": null,
+        "route": null,
+        "model_routes": [],
+        "agent_path": "main",
+        "agent_name": "main",
+        "conversation_id": null,
+        "tokens": 0,
+        "used_memory_ids": [],
+        "intent": null
+      }
+    ],
+    "turns": 0,
+    "pending_plans": []
+  },
+  "call_tree": {
+    "nodes": [
+      {
+        "id": "contract\"session",
+        "parent_id": null,
+        "root_id": "contract\"session",
+        "agent_name": "main",
+        "agent_path": "main",
+        "depth": 0,
+        "parent_tool_call_id": null,
+        "tokens": 0,
+        "tools": [],
+        "cost_usd": "0",
+        "model_calls": 0,
+        "tool_elapsed_ms": 0.0,
+        "failed_tools": 0
+      }
+    ],
+    "traces": [],
+    "total_tokens": 0,
+    "total_cost_usd": "0",
+    "total_tool_calls": 0,
+    "total_tool_elapsed_ms": 0.0,
+    "models": []
+  },
+  "exported_at": "2026-01-01T00:00:00Z"
+}
