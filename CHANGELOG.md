@@ -6,6 +6,8 @@ All notable changes are documented here using the Keep a Changelog format.
 
 ### Added
 
+- Declarative user specialist/workflow overlays in `$DATAKEEL_HOME/{agents,workflows}`, optional specialist instructions, and offline `datakeel agent validate` with per-file JSON diagnostics. Read-only `parallel_tools` steps preserve request context, bounded concurrency and deterministic outputs; the bilingual `release-readiness` workflow gathers quality/report/evidence and branches at score 80.
+
 - Authoritative approval-rejection replanning with reason/guidance feedback, paired tool outcomes, audited denial checks and Agent/Copilot recovery controls; page-aware bilingual Copilot suggestions; bounded Anthropic prompt-cache breakpoints and deterministic, gateway-safe OpenAI cache keys.
 
 - Agent Ops cache/guardrail/tool reliability dashboard, typed evaluation history and case-level golden diffs, and live bilingual Planner stage progress. Planner progress and text deltas remain transient across persistence, exports, CLI and replay.

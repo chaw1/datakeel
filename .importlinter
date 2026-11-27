@@ -150,6 +150,8 @@ ignore_imports =
     datakeel.workflows.schemas -> datakeel.evidence.query_models
     datakeel.workflows.schemas -> datakeel.ontology.functions
     datakeel.workflows.schemas -> datakeel.ontology.models
+    # Offline contract reports validate specialist files with the existing registry loader.
+    datakeel.workflows.contracts -> datakeel.delegation.loader
 # Workflow adapters enter the persistent graph and reuse signed action receipts.
     datakeel.api.app -> datakeel.runtime.workflow_service
     datakeel.api.routes.workflow_runs -> datakeel.runtime.workflow_service

@@ -31,6 +31,7 @@ from datakeel.workflows.models import (
     ApprovalStep,
     BranchStep,
     OutputStep,
+    ParallelToolsStep,
     Step,
     ToolStep,
     WaitStep,
@@ -191,10 +192,14 @@ class WorkflowGraph:
             return {"step_id": step.id, "next_node": target}
 
     def _evaluate(
-        self, run: WorkflowRun, step: ToolStep | WaitStep | BranchStep | OutputStep
+        self,
+        run: WorkflowRun,
+        step: ToolStep | ParallelToolsStep | WaitStep | BranchStep | OutputStep,
     ) -> tuple[str, JsonValue]:
         if isinstance(step, ToolStep):
             return f"step__{step.next}", execution.execute_tool(self.db, run, step)
+        if isinstance(step, ParallelToolsStep):
+            return f"step__{step.next}", execution.execute_parallel_tools(self.db, run, step).root
         if isinstance(step, WaitStep):
             return f"step__{step.next}", execution.wait_for_task(self.db, run, step, self.hooks)
         if isinstance(step, BranchStep):

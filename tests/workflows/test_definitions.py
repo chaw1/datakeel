@@ -69,6 +69,7 @@ def test_builtins_load_and_metric_change_preserves_correct_order() -> None:
         "dataset-health",
         "low-quality-cleanup",
         "metric-change",
+        "release-readiness",
     ]
     metric = get_workflow("metric-change")
     assert [step.id for step in metric.steps] == [

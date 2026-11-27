@@ -1,0 +1,77 @@
+id: release-readiness
+name: 发布就绪检查 / Release readiness
+description: >-
+  只读检查已导入数据集的发布就绪状态，并汇总质量、报告和证据；不运行预处理或发布动作。
+  Check release readiness of an imported dataset using read-only quality, report and
+  evidence queries. A score of at least 80 passes this quality threshold; no release is published.
+inputs:
+  dataset_id:
+    type: string
+    description: Already imported dataset identifier / 已导入的数据集 ID
+triggers:
+  concepts:
+    entities:
+    - 发布就绪|交付就绪|release-readiness|release readiness|delivery readiness
+    actions:
+    - 发布就绪检查|交付就绪检查|release-readiness|release readiness|delivery readiness
+  keywords:
+  - - 发布就绪检查|交付就绪检查|release-readiness|release readiness|delivery readiness
+  classification_keywords:
+  - 发布就绪检查|交付就绪检查|release-readiness|release readiness|delivery readiness
+  excluded_keywords:
+  - 不要|别做|先别|do not|don't|hold off
+  - 解释|是什么|what is|explain
+  - 历史|上次|history|previous|last run
+  threshold: 1
+  margin: 1
+entry: audit
+steps:
+- id: audit
+  title:
+    zh: 并发检查质量、报告与证据
+    en: Check quality, report and evidence concurrently
+  type: parallel_tools
+  calls:
+  - key: quality
+    tool: get_quality
+    arguments:
+      dataset_id: ${inputs.dataset_id}
+  - key: report
+    tool: get_report
+    arguments:
+      dataset_id: ${inputs.dataset_id}
+  - key: evidence
+    tool: query_evidence
+    arguments:
+      dataset_id: ${inputs.dataset_id}
+  next: threshold
+- id: threshold
+  title:
+    zh: 检查发布质量门槛
+    en: Check release quality threshold
+  type: branch
+  ref: ${steps.audit.quality.data.total}
+  op: gte
+  value: 80
+  then: ready
+  otherwise: blocked
+- id: ready
+  title:
+    zh: 质量达到发布门槛
+    en: Release quality threshold passed
+  type: output
+  value:
+    conclusion: ready_for_release
+    total: ${steps.audit.quality.data.total}
+    report: ${steps.audit.report.data.body}
+    evidence_total: ${steps.audit.evidence.data.total}
+- id: blocked
+  title:
+    zh: 质量未达到发布门槛
+    en: Release quality threshold blocked
+  type: output
+  value:
+    conclusion: blocked_quality_threshold
+    total: ${steps.audit.quality.data.total}
+    report: ${steps.audit.report.data.body}
+    evidence_total: ${steps.audit.evidence.data.total}

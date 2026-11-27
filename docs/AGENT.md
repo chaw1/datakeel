@@ -223,3 +223,80 @@ authorization increment is enumerated in `contracts/persistence/pr-b-adapters.js
 schema inventories, ratchets, row ownership and `/resume` policy remain unchanged. The local
 handoff is this section plus the final check results in the task conversation; no deployment or
 remote publication is part of this change.
+
+## Declarative extensions and release readiness / 声明式扩展与发布就绪
+
+Datakeel merges bundled specialists with `$DATAKEEL_HOME/agents/*.yaml` and bundled workflows
+with `$DATAKEEL_HOME/workflows/*.yaml`. `DATAKEEL_HOME` defaults to `.datakeel`. The directories
+are optional. A user specialist with the same `name`, or workflow with the same `id`, replaces
+the bundled definition; new identities are added. Lists are sorted by identity. User files are
+read afresh on each lookup, including after a home switch. Duplicate identities within one
+directory fail validation. Existing runs retain their frozen workflow definition.
+
+用户文件按身份覆盖内置定义；同一目录不能重复声明身份。每次查找重新读取用户文件，已启动的
+工作流继续使用启动时冻结的定义。拒绝文件及扩展目录符号链接、越出目录的路径、额外字段和
+不合法的工具或参数。Specialist 仍限四轮且不得调用不可逆动作。
+
+```yaml
+# $DATAKEEL_HOME/agents/release-reviewer.yaml
+name: release-reviewer
+description: Review release evidence / 审查发布证据
+tools: [get_quality, get_report, query_evidence]
+max_turns: 4
+instructions: Summarize the measured quality score and cite the available evidence.
+```
+
+Optional `instructions` (at most 4000 characters) follow the description in the child system
+prompt. Omitting the field preserves the existing prompt and serialized definition.
+
+Validate contracts before starting a service; this command needs no database or model provider:
+
+```sh
+uv run datakeel agent validate
+uv run datakeel agent validate --json
+uv run datakeel agent validate --path ./extensions --kind auto
+uv run datakeel agent validate --path ./workflow.yaml --kind workflow
+```
+
+Without `--path`, validation checks every bundled and user file, including overridden bundled
+files. `--kind auto|agent|workflow` limits default discovery, or selects the schema for an explicit
+target. Auto detects each target file independently. Text errors name `file:field: reason`;
+`--json` returns `items` with source/kind/path/identity/valid/errors and overall `valid`.
+Any invalid contract exits with code 1; an empty or missing explicit target also fails.
+
+工作流 `parallel_tools` 步骤声明 1–8 个 `{key, tool, arguments}` 调用和一个 `next`。
+`key` 在该步内唯一，只允许注册的只读函数，禁止可逆写动作、不可逆动作及签批/执行工具。
+参数和引用按普通工具步校验；只能读取每条到达路径都已完成的前序步骤。
+
+```yaml
+- id: audit
+  type: parallel_tools
+  calls:
+  - key: quality
+    tool: get_quality
+    arguments: {dataset_id: '${inputs.dataset_id}'}
+  - key: report
+    tool: get_report
+    arguments: {dataset_id: '${inputs.dataset_id}'}
+  next: threshold
+```
+
+Concurrency is capped by `DATAKEEL_DELEGATION_MAX_PARALLEL` (default 3). Each worker receives
+its own copied request context and stable run/step/key invocation identity. Output keys retain
+declaration order regardless of completion order. `${steps.audit.quality.data.total}` reads the
+same payload shape as a serial tool. All branches finish before the step advances; any failure
+fails the step with the failed keys and details, without running downstream steps.
+
+`release-readiness` / 发布就绪检查 concurrently reads `get_quality`, `get_report` and
+`query_evidence` for the supplied `dataset_id`. At `quality.data.total >= 80`, the structured
+output's `conclusion` is `ready_for_release`; otherwise it is `blocked_quality_threshold`.
+Both paths include `total`, report body `report` and `evidence_total`. This is a quality-threshold
+assessment using current stored facts; it does not run preprocessing or publish a release.
+
+```sh
+uv run datakeel workflow run release-readiness --input dataset_id=DATASET_ID
+```
+
+PR-C handoff is this section plus the final validation results in the task conversation.
+Validation uses generated local data and fake providers. No dependency, frozen settings,
+storage schema, deployment or remote publication changes are required.

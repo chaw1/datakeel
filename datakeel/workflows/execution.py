@@ -4,20 +4,32 @@
 """Execute typed workflow steps through the existing controlled tool and task boundaries."""
 
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from time import monotonic, sleep
 
 from pydantic import JsonValue
 
-from datakeel.core.errors import ExecutionError, ValidationError
+from datakeel.core.errors import DatakeelError, ExecutionError, ValidationError
 from datakeel.core.models import BoundaryModel, JsonDocument
+from datakeel.core.settings import get_settings
 from datakeel.core.workflow_models import WorkflowRun
 from datakeel.ontology.tool_models import ToolCallContext, ToolOutcome
 from datakeel.ontology.tooling import invoke_tool
 from datakeel.persistence.task_queries import query_task
 from datakeel.storage.database import Database
 from datakeel.storage.identity_sessions import session_actor
-from datakeel.workflows.models import ApprovalStep, BranchStep, OutputStep, ToolStep, WaitStep
+from datakeel.workflows.models import (
+    ApprovalStep,
+    BranchStep,
+    OutputStep,
+    ParallelToolCall,
+    ParallelToolsStep,
+    ToolStep,
+    WaitStep,
+)
 from datakeel.workflows.resolver import compare, resolve
+from datakeel.workflows.schemas import parallel_tool_errors
 
 
 class WorkflowHooks(BoundaryModel):
@@ -83,6 +95,52 @@ def execute_tool(db: Database, run: WorkflowRun, step: ToolStep) -> JsonValue:
     if execution.status == "FAILED" or execution.run is None:
         raise ExecutionError(execution.error or "Workflow action failed")
     return JsonDocument.model_validate(execution.run.model_dump(mode="json")).root
+
+
+def _parallel_read(
+    db: Database, run: WorkflowRun, step_id: str, call: ParallelToolCall
+) -> JsonDocument:
+    try:
+        arguments = JsonDocument.model_validate(resolve_value(run, call.arguments.root))
+        outcome = invoke_tool(
+            db, call.tool, arguments, _context(db, run.id), call_id=f"{step_id}.{call.key}"
+        )
+    except Exception as error:
+        msg = f"{call.key}: {error}"
+        raise ExecutionError(msg) from error
+    if outcome.status == "FAILED":
+        msg = f"{call.key}: {outcome.error or call.tool}"
+        raise ExecutionError(msg)
+    return outcome.content
+
+
+def execute_parallel_tools(db: Database, run: WorkflowRun, step: ParallelToolsStep) -> JsonDocument:
+    """Join context-preserving read branches in declaration order and report every failure."""
+    errors = parallel_tool_errors(step)
+    if errors:
+        raise ValidationError("; ".join(errors))
+    workers = min(len(step.calls), get_settings().delegation_max_parallel)
+    payload: dict[str, JsonValue] = {}
+    with ThreadPoolExecutor(max_workers=workers) as executor:
+        futures = [
+            executor.submit(
+                copy_context().run,
+                _parallel_read,
+                db,
+                run,
+                step.id,
+                call,
+            )
+            for call in step.calls
+        ]
+        for call, future in zip(step.calls, futures, strict=True):
+            try:
+                payload[call.key] = future.result().root
+            except DatakeelError as error:
+                errors.append(str(error))
+    if errors:
+        raise ExecutionError("Parallel tool branches failed: " + "; ".join(errors))
+    return JsonDocument(payload)
 
 
 def wait_for_task(

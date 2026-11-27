@@ -11,6 +11,7 @@ from pydantic import TypeAdapter
 from rich.console import Console
 
 from datakeel.agent.models import TRANSIENT_EVENTS, AgentEvent, ConversationView
+from datakeel.cli import agent_validate
 from datakeel.cli.parsers import CommandGroup
 from datakeel.core.agent_models import ConversationCreate, MessageInput, Provider, ResumeInput
 from datakeel.core.models import BoundaryModel, new_id
@@ -44,6 +45,7 @@ def register_parser(commands: CommandGroup) -> None:
     """Register specialist discovery, history, telemetry and conversation commands."""
     group = commands.add_parser("agent")
     subcommands = group.add_subparsers(dest="agent_command", required=True)
+    agent_validate.register_parser(subcommands)
     for name in ("specialists", "list", "tree", "chat", "resume"):
         sub = subcommands.add_parser(name)
         sub.add_argument("--json", action="store_true", dest="json_output")
@@ -239,7 +241,9 @@ def _report_turn(
 def dispatch(db: Database, args: argparse.Namespace, provider: Provider | None = None) -> None:
     """Use native services and an optional provider for deterministic offline conversations."""
     console = Console(markup=False, highlight=False, soft_wrap=True)
-    if args.agent_command == "specialists":
+    if args.agent_command == "validate":
+        agent_validate.dispatch(args)
+    elif args.agent_command == "specialists":
         _specialists(args, console)
     elif args.agent_command == "list":
         _list(db, args, console)

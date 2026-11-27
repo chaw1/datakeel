@@ -18,6 +18,7 @@ uv run datakeel workflow validate contracts/workflows/dataset-health.yaml
 | ID | Definition / 定义 |
 | --- | --- |
 | `dataset-health` | Process an imported dataset, wait for the worker, inspect quality/report/evidence, then branch at score 80. / 处理已导入的数据集，等待 worker，读取质量、报告与证据，以 80 分为界给出结论。 |
+| `release-readiness` | Concurrent read-only quality/report/evidence checks, then release quality readiness at score 80. / 并发只读检查质量、报告与证据，以 80 分判断发布质量是否就绪。 |
 | `metric-change` | Read the current definition and answer, inspect impact, apply a reversible override, then ask the same question and compare rows. / 先读当前定义和改前答案，查看影响面，再自动执行可逆修改，重问同一问题并比较 rows。 |
 | `low-quality-cleanup` | Find low-quality files, quarantine them, pause for deletion approval, then inspect quality. An empty selection ends without an action. / 查找低质文件并自动隔离，删除前暂停签批，随后复查质量；没有命中时直接结束。 |
 
@@ -81,6 +82,7 @@ Every step may declare `title: {zh: 中文标题, en: English title}`. Both tran
 | `type` | Fields / 字段 | Behavior / 行为 |
 | --- | --- | --- |
 | `tool` | `id`, `tool`, `arguments`, `next` | Call a registered read, or prepare and automatically execute a reversible action. / 调用已注册只读函数，或准备并自动执行可逆动作。 |
+| `parallel_tools` | `id`, `calls`, `next` | Join 1–8 read-only `{key, tool, arguments}` calls with unique keys. Use `${steps.audit.quality.data.total}` for nested results. / 并发执行只读调用，按声明顺序保留结果；详见 [Agent extensions](AGENT.md#declarative-extensions-and-release-readiness--声明式扩展与发布就绪)。 |
 | `wait` | `id`, `task_id`, `next`, optional `timeout_seconds`, `poll_interval` | Poll one task until completion or failure. Defaults: 60 seconds and 0.25 seconds; maxima: 3600 and 60. Both must be positive. / 轮询一个任务直到完成或失败；超时默认 60 秒、间隔默认 0.25 秒，上限分别为 3600 和 60 秒，均须为正数。 |
 | `branch` | `id`, `ref`, `op`, `value`, `then`, `otherwise` | Compare one complete reference and select an explicit edge. / 对完整引用进行比较，选择已声明的后继边。 |
 | `approval` | `id`, `action`, `arguments`, `next` | Only an irreversible controlled action is allowed. Preparation, approval pause and execution remain separate. / 仅用于不可逆受控动作；准备、暂停等签批、执行相互分离。 |

@@ -10,13 +10,14 @@ from datakeel.workflows.models import (
     ApprovalStep,
     BranchStep,
     OutputStep,
+    ParallelToolsStep,
     Step,
     ToolStep,
     WaitStep,
     WorkflowDefinition,
 )
 from datakeel.workflows.resolver import REFERENCE, expression_errors, references
-from datakeel.workflows.schemas import argument_errors, output_has_path
+from datakeel.workflows.schemas import argument_errors, output_has_path, parallel_tool_errors
 
 
 def successors(step: Step) -> list[str]:
@@ -27,6 +28,8 @@ def successors(step: Step) -> list[str]:
 
 
 def _values(step: Step) -> JsonValue:
+    if isinstance(step, ParallelToolsStep):
+        return [call.arguments.root for call in step.calls]
     if isinstance(step, ToolStep | ApprovalStep):
         return step.arguments.root
     if isinstance(step, WaitStep):
@@ -108,6 +111,8 @@ def _reference_errors(definition: WorkflowDefinition, step: Step) -> list[str]:
 
 
 def _step_errors(step: Step) -> list[str]:
+    if isinstance(step, ParallelToolsStep):
+        return parallel_tool_errors(step)
     if isinstance(step, BranchStep):
         return [] if REFERENCE.fullmatch(step.ref) else ["branch ref must be a complete reference"]
     if not isinstance(step, ToolStep | ApprovalStep):

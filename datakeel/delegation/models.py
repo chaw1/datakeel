@@ -19,6 +19,9 @@ class AgentDefinition(BoundaryModel):
     description: str = Field(min_length=1, max_length=2000)
     tools: list[str] = Field(min_length=1)
     max_turns: int = Field(default=4, ge=1, le=4)
+    instructions: str | None = Field(
+        default=None, max_length=4000, exclude_if=lambda value: value is None
+    )
 
 
 class DelegateParams(BoundaryModel):

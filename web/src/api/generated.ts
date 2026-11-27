@@ -3922,6 +3922,8 @@ export interface components {
         AgentDefinition: {
             /** Description */
             description: string;
+            /** Instructions */
+            instructions?: string | null;
             /**
              * Max Turns
              * @default 4
@@ -11040,6 +11042,35 @@ export interface components {
             version_id?: string | null;
         };
         /**
+         * ParallelToolCall
+         * @description Bind a read-only tool invocation to its output key within a parallel step.
+         */
+        ParallelToolCall: {
+            arguments: components["schemas"]["JsonDocument"];
+            /** Key */
+            key: string;
+            /** Tool */
+            tool: string;
+        };
+        /**
+         * ParallelToolsStep
+         * @description Run a bounded batch of independent registered reads before taking one edge.
+         */
+        ParallelToolsStep: {
+            /** Calls */
+            calls: components["schemas"]["ParallelToolCall"][];
+            /** Id */
+            id: string;
+            /** Next */
+            next: string;
+            title?: components["schemas"]["WorkflowStepTitle"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "parallel_tools";
+        };
+        /**
          * PassThrough
          * @description Who answers for a model draft submitted without a person, by which model and bar.
          */
@@ -14433,7 +14464,7 @@ export interface components {
             /** Name */
             name: string;
             /** Steps */
-            steps: (components["schemas"]["ToolStep"] | components["schemas"]["ApprovalStep"] | components["schemas"]["WaitStep"] | components["schemas"]["BranchStep"] | components["schemas"]["OutputStep"])[];
+            steps: (components["schemas"]["ToolStep"] | components["schemas"]["ApprovalStep"] | components["schemas"]["ParallelToolsStep"] | components["schemas"]["WaitStep"] | components["schemas"]["BranchStep"] | components["schemas"]["OutputStep"])[];
             triggers: components["schemas"]["WorkflowTriggers"];
         };
         /**

@@ -49,7 +49,14 @@ def _child(
         Conversation(
             id=new_id(),
             config=parent.config.model_copy(update={"max_turns": definition.max_turns}),
-            messages=[ChatMessage(role="system", content=definition.description)],
+            messages=[
+                ChatMessage(
+                    role="system",
+                    content="\n\n".join(
+                        part for part in (definition.description, definition.instructions) if part
+                    ),
+                )
+            ],
             parent_conversation_id=parent.id,
             root_conversation_id=parent.root_conversation_id or parent.id,
             agent_name=definition.name,

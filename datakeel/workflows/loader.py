@@ -11,6 +11,7 @@ from pydantic import ValidationError as ModelValidationError
 
 from datakeel.core.errors import NotFoundError, ValidationError
 from datakeel.core.models import JsonDocument
+from datakeel.core.settings import get_settings
 from datakeel.workflows.models import WorkflowDefinition, WorkflowInput
 from datakeel.workflows.validation import validate_definition
 
@@ -24,7 +25,10 @@ def workflows_path() -> Path:
 
 def _read(path: Path) -> tuple[WorkflowDefinition | None, list[str]]:
     try:
+        check_contract_path(path, path.parent)
         return WorkflowDefinition.model_validate(yaml.safe_load(path.read_text())), []
+    except ValidationError as error:
+        return None, [str(error)]
     except ModelValidationError as error:
         return None, [
             f"{path.name}:{'.'.join(map(str, item['loc']))}: {item['msg']}"
@@ -32,6 +36,17 @@ def _read(path: Path) -> tuple[WorkflowDefinition | None, list[str]]:
         ]
     except (OSError, yaml.YAMLError) as error:
         return None, [f"{path.name}:document: {error}"]
+
+
+def check_contract_path(path: Path, directory: Path) -> None:
+    """Reject symlink contracts and resolved escapes before reading any contract bytes."""
+    if (
+        path.is_symlink()
+        or directory.is_symlink()
+        or not path.resolve().is_relative_to(directory.resolve())
+    ):
+        msg = f"{path}:document: symlinks and paths outside the contract directory are forbidden"
+        raise ValidationError(msg)
 
 
 def _type_matches(spec: WorkflowInput, value: JsonValue) -> bool:
@@ -91,8 +106,23 @@ def load_workflow(path: Path) -> WorkflowDefinition:
 
 
 def list_workflows(path: Path | None = None) -> list[WorkflowDefinition]:
-    """List all bundled workflows in stable filename order."""
-    return [load_workflow(item) for item in sorted((path or workflows_path()).glob("*.yaml"))]
+    """Merge fresh user overlays over bundled definitions, ordered by workflow identity."""
+    directories = (
+        [path] if path is not None else [workflows_path(), get_settings().home / "workflows"]
+    )
+    merged: dict[str, WorkflowDefinition] = {}
+    for directory in directories:
+        check_contract_path(directory, directory)
+        identities: set[str] = set()
+        for item in sorted(directory.glob("*.yaml")):
+            check_contract_path(item, directory)
+            definition = load_workflow(item)
+            if definition.id in identities:
+                msg = f"{item.name}:id: duplicate workflow {definition.id}"
+                raise ValidationError(msg)
+            identities.add(definition.id)
+            merged[definition.id] = definition
+    return [merged[identity] for identity in sorted(merged)]
 
 
 def get_workflow(identity: str) -> WorkflowDefinition:

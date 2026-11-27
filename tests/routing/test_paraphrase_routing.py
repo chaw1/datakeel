@@ -87,13 +87,17 @@ def _assert_unverifiable(message: str) -> None:
     decision = keyword_route(message, workflows)
     assert decision.reason == "workflow_question", message
     assert all(item.score == 0 for item in decision.candidates)
-    forced = decision.model_copy(
-        update={
-            "branch": "classifier",
-            "candidates": [item.model_copy(update={"score": 0.5}) for item in decision.candidates],
-        }
-    )
     for workflow in workflows:
+        # Keep each forced choice inside the classifier's three-candidate bound.
+        forced = decision.model_copy(
+            update={
+                "branch": "classifier",
+                "candidates": [
+                    item.model_copy(update={"score": 1 if item.workflow_id == workflow.id else 0.5})
+                    for item in decision.candidates
+                ],
+            }
+        )
         result = classified_route(forced, workflow.id, message, workflows)
         assert result.workflow_id is None, (message, workflow.id)
         assert result.verification_passed is False

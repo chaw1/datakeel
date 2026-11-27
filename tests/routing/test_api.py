@@ -46,7 +46,20 @@ def test_route_api_when_messages_finish_persists_candidates_branch_and_dataset(
         assert decision["branch"] == "keyword"
         assert decision["inputs"] == {"dataset_id": dataset.id}
         assert decision["score"] == 1
-        assert len(decision["candidates"]) == 3
+        assert {item["workflow_id"] for item in decision["candidates"]} == {
+            "dataset-health",
+            "low-quality-cleanup",
+            "metric-change",
+            "release-readiness",
+        }
+        assert (
+            next(
+                item["score"]
+                for item in decision["candidates"]
+                if item["workflow_id"] == "release-readiness"
+            )
+            == 0
+        )
         assert streamed[-1].model_routes[0].pinned is True
         assert events(client.post(f"{url}/messages", json=request)) == streamed
         assert len(client.get(f"{url}/routes").json()) == 1

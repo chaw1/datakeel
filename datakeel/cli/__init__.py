@@ -194,8 +194,13 @@ def main() -> None:
             db.engine.dispose()
         Console().print(f"{count} spans")
         return
-    if args.command in {"routing", "eval-route"}:
-        routing.dispatch(args)
+    if args.command in {"routing", "eval-route"} or (
+        args.command == "agent" and args.agent_command == "validate"
+    ):
+        if args.command == "agent":
+            agent.agent_validate.dispatch(args)
+        else:
+            routing.dispatch(args)
         return
     load_config()
     if args.command == "workflow":

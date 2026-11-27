@@ -60,6 +60,7 @@ def test_definitions_and_missing_requests_preserve_typed_errors(
         "dataset-health",
         "metric-change",
         "low-quality-cleanup",
+        "release-readiness",
     }
     assert client.get("/api/workflows/dataset-health").json()["inputs"]["dataset_id"]["required"]
     assert client.get("/api/workflows/unknown").status_code == 404

@@ -15,7 +15,7 @@ from datakeel.evidence.query_models import EvidenceQueryResult
 from datakeel.ontology.functions import PARAMETER_MODELS
 from datakeel.ontology.models import FrozenManifest, FunctionResult
 from datakeel.quality.models import QualityView, ReportView
-from datakeel.workflows.models import ApprovalStep, Step, ToolStep
+from datakeel.workflows.models import ApprovalStep, ParallelToolsStep, Step, ToolStep
 from datakeel.workflows.resolver import FUNCTIONS, REFERENCE
 
 OUTPUT_MODELS: dict[str, type[BaseModel]] = {
@@ -74,11 +74,39 @@ def argument_errors(name: str, arguments: JsonDocument) -> list[str]:
     return []
 
 
+def parallel_tool_errors(step: ParallelToolsStep) -> list[str]:
+    """Require unique branch keys and schema-validated registered read functions only."""
+    errors = (
+        []
+        if len({call.key for call in step.calls}) == len(step.calls)
+        else ["calls: duplicate key"]
+    )
+    for index, call in enumerate(step.calls):
+        prefix = f"calls.{index}[{call.key}]"
+        if call.tool not in PARAMETER_MODELS:
+            errors.append(f"{prefix}.tool: parallel_tools requires a registered read-only function")
+        else:
+            errors.extend(
+                f"{prefix}.{error}" for error in argument_errors(call.tool, call.arguments)
+            )
+    return errors
+
+
 def output_has_path(step: Step, path: list[str]) -> bool:
-    """Check known read and action output properties without inventing dynamic schemas."""
-    if not path or not isinstance(step, ToolStep | ApprovalStep):
+    """Check branch keys and known output fields without inventing dynamic schemas."""
+    if not path:
         return True
-    name = step.tool if isinstance(step, ToolStep) else step.action
+    if isinstance(step, ParallelToolsStep):
+        call = next((call for call in step.calls if call.key == path[0]), None)
+        return call is not None and _tool_has_path(call.tool, path[1:])
+    if isinstance(step, ToolStep | ApprovalStep):
+        return _tool_has_path(step.tool if isinstance(step, ToolStep) else step.action, path)
+    return True
+
+
+def _tool_has_path(name: str, path: list[str]) -> bool:
+    if not path:
+        return True
     model: type[BaseModel] = ActionRun if name in PARAMETER_TYPES else FunctionResult
     if name in OUTPUT_MODELS and path[0] == "data":
         model = OUTPUT_MODELS[name]

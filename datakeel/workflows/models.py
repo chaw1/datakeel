@@ -107,6 +107,24 @@ class ApprovalStep(BoundaryModel):
     next: Identity
 
 
+class ParallelToolCall(BoundaryModel):
+    """Bind a read-only tool invocation to its output key within a parallel step."""
+
+    key: Identity
+    tool: str
+    arguments: JsonDocument
+
+
+class ParallelToolsStep(BoundaryModel):
+    """Run a bounded batch of independent registered reads before taking one edge."""
+
+    id: Identity
+    title: WorkflowStepTitle | None = None
+    type: Literal["parallel_tools"]
+    calls: list[ParallelToolCall] = Field(min_length=1, max_length=8)
+    next: Identity
+
+
 class WaitStep(BoundaryModel):
     """Poll one queued task with an explicit bounded deadline."""
 
@@ -142,7 +160,8 @@ class OutputStep(BoundaryModel):
 
 
 Step = Annotated[
-    ToolStep | ApprovalStep | WaitStep | BranchStep | OutputStep, Field(discriminator="type")
+    ToolStep | ApprovalStep | ParallelToolsStep | WaitStep | BranchStep | OutputStep,
+    Field(discriminator="type"),
 ]
 
 
