@@ -19,6 +19,7 @@ type Props = {
   onReply?: (content: string) => void;
   onEscalateAgent?: (content: string) => void;
   onResume?: (planId: string) => void;
+  onReplan?: (planId: string, guidance: string) => Promise<void>;
   resume?: { eventId: string; planId: string };
 };
 export function AgentSteps({ events, path = "main", ...props }: Props) {
@@ -42,6 +43,7 @@ export function AgentSteps({ events, path = "main", ...props }: Props) {
               onReply={props.onReply}
               onEscalateAgent={props.onEscalateAgent}
               onResume={props.onResume}
+              onReplan={props.onReplan}
               resumePlanId={
                 props.resume && props.resume.eventId === event.id
                   ? props.resume.planId

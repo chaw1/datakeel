@@ -15,10 +15,11 @@ from datakeel.core.agent_models import (
     ConversationDefaults,
     MessageInput,
     Provider,
+    RejectReplanInput,
     ResumeInput,
 )
-from datakeel.core.errors import ValidationError
-from datakeel.core.models import JsonDocument
+from datakeel.core.errors import NotFoundError, ValidationError
+from datakeel.core.models import JsonDocument, new_id
 from datakeel.core.settings import get_settings
 from datakeel.dataset_store.dataset_service import get_dataset
 from datakeel.delegation.loader import list_agents
@@ -27,6 +28,7 @@ from datakeel.routing.config import load_config, openai_host, route_problem
 from datakeel.routing.service import model_decisions, route_message
 from datakeel.runtime.graph import AgentGraph
 from datakeel.storage import conversation_store as memory
+from datakeel.storage.conversation_authorization import authorize_rejected_replan
 from datakeel.storage.conversation_lock import response_lock
 from datakeel.storage.conversation_resume import abandoned_token, begin_resume
 from datakeel.storage.data_asset_context import read_agent_histories, require_agent_history
@@ -92,14 +94,31 @@ def resume_conversation(
     yield from _respond(db, conversation_id, request, provider, actor)
 
 
+def replan_rejected_conversation(
+    db: Database,
+    conversation_id: str,
+    request: RejectReplanInput,
+    *,
+    provider: Provider | None = None,
+    actor: str | None = None,
+) -> Iterator[AgentEvent]:
+    """Serialize rejected replanning with every other response on this conversation."""
+    yield from _respond(db, conversation_id, request, provider, actor)
+
+
 def _respond(
     db: Database,
     session_id: str,
-    request: MessageInput | ResumeInput,
+    request: MessageInput | ResumeInput | RejectReplanInput,
     provider: Provider | None,
     actor: str | None,
 ) -> Iterator[AgentEvent]:
     with response_lock(db, session_id):
+        if isinstance(request, RejectReplanInput):
+            try:
+                memory.get(db, session_id)
+            except NotFoundError:
+                authorize_rejected_replan(db, session_id, request.plan_id, "")
         if actor is not None:
             require_session_actor(db, session_id, actor)
         if token := abandoned_token(db, session_id):
@@ -108,7 +127,13 @@ def _respond(
         lease = (
             memory.begin(db, session_id, request)
             if isinstance(request, MessageInput)
-            else begin_resume(db, session_id, request)
+            else begin_resume(
+                db,
+                session_id,
+                request
+                if isinstance(request, ResumeInput)
+                else ResumeInput(plan_id=request.plan_id, idempotency_key=new_id()),
+            )
         )
         with closing(_response_events(db, session_id, lease.token, provider, request)) as events:
             if lease.replay is not None:
@@ -139,11 +164,17 @@ def _response_events(
     conversation_id: str,
     token: str,
     provider: Provider | None,
-    request: MessageInput | ResumeInput,
+    request: MessageInput | ResumeInput | RejectReplanInput,
 ) -> Generator[AgentEvent]:
     conversation = memory.get(db, conversation_id)
     graph = AgentGraph(db, conversation_id, token, provider)
-    events = graph.resume(request) if isinstance(request, ResumeInput) else graph.run()
+    events = (
+        graph.resume(request)
+        if isinstance(request, ResumeInput)
+        else graph.replan_rejected(request)
+        if isinstance(request, RejectReplanInput)
+        else graph.run()
+    )
     route = None
     try:
         with provider_session(conversation.config, provider) as chosen:

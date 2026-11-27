@@ -250,6 +250,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agent/conversations/{conversation_id}/reject-replan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Replan
+         * @description Start a fresh planning turn with the authoritative human rejection reason.
+         */
+        post: operations["reject_replan_api_agent_conversations__conversation_id__reject_replan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agent/conversations/{conversation_id}/resume": {
         parameters: {
             query?: never;
@@ -6142,7 +6162,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "RESUME_DENIED" | "RESUME_AUTHORIZED" | "INTERRUPT_INVALIDATED" | "CANARY_LEAK" | "DELEGATION_DENIED";
+            kind: "REJECTED_REPLAN_DENIED" | "REJECTED_REPLAN" | "RESUME_DENIED" | "RESUME_AUTHORIZED" | "INTERRUPT_INVALIDATED" | "CANARY_LEAK" | "DELEGATION_DENIED";
             /** Plan Id */
             plan_id: string;
             /** Reason */
@@ -6273,6 +6293,10 @@ export interface components {
             messages: components["schemas"]["ChatMessage"][];
             /** Pending Plans */
             pending_plans?: components["schemas"]["ActionPlan"][];
+            /** Rejection Reasons */
+            rejection_reasons?: {
+                [key: string]: string;
+            };
             /** Turns */
             turns: number;
         };
@@ -11594,6 +11618,19 @@ export interface components {
             release_id?: string | null;
         };
         /**
+         * RejectReplanInput
+         * @description Request fresh planning using a rejection read exclusively from durable approval.
+         */
+        RejectReplanInput: {
+            /**
+             * Guidance
+             * @default
+             */
+            guidance: string;
+            /** Plan Id */
+            plan_id: string;
+        };
+        /**
          * RelationType
          * @description Constrain a directed relation to declared endpoint categories.
          */
@@ -14948,6 +14985,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["MessageInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_replan_api_agent_conversations__conversation_id__reject_replan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectReplanInput"];
             };
         };
         responses: {

@@ -23,6 +23,7 @@ from datakeel.core.agent_models import (
     ConversationDefaults,
     MessageInput,
     Provider,
+    RejectReplanInput,
     ResumeInput,
 )
 from datakeel.core.routing_models import RouteDecision
@@ -197,3 +198,30 @@ def routes(conversation_id: str, db: DatabaseDependency, request: Request) -> li
         for event in service.get_conversation(db, conversation_id, actor=http_actor(request)).events
         if event.route is not None
     ]
+
+
+@router.post(
+    "/{conversation_id}/reject-replan",
+    response_model=AgentEvent,
+    response_class=EventStreamResponse,
+)
+def reject_replan(
+    conversation_id: str,
+    body: RejectReplanInput,
+    db: DatabaseDependency,
+    provider: ProviderDependency,
+    request: Request,
+) -> EventStreamResponse:
+    """Start a fresh planning turn with the authoritative human rejection reason."""
+    stream = cast(
+        "Generator[AgentEvent, None, None]",
+        service.replan_rejected_conversation(
+            db, conversation_id, body, provider=provider, actor=http_actor(request)
+        ),
+    )
+    first = next(stream, None)
+    return EventStreamResponse(
+        _encode(stream, first),
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        background=BackgroundTask(stream.close),
+    )

@@ -62,6 +62,9 @@ class ConversationView(BoundaryModel):
     messages: list[ChatMessage]
     events: list[AgentEvent]
     turns: int
+    rejection_reasons: dict[str, str] = Field(
+        default_factory=dict[str, str], exclude_if=lambda value: not value
+    )
     pending_plans: list[ActionPlan] = Field(default_factory=list[ActionPlan])
 
 

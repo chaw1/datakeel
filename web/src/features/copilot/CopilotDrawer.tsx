@@ -1,23 +1,28 @@
 import { useEffect, useState } from "react";
 
 import { exportConversationUrl } from "../../api/agent";
+import { readRoute } from "../../app/routing";
 import { Icon } from "../../components/Icon";
 import { useI18n } from "../../i18n/useI18n";
 import { AgentCallTree } from "../agent/AgentCallTree";
 import { agentHref } from "../agent/agentLink";
 import { ConversationTranscript } from "../agent/ConversationTranscript";
 import { MessageComposer } from "../agent/MessageComposer";
+import { RejectedPlanBar } from "../agent/RejectedPlanBar";
 
 import { CopilotContextBar } from "./CopilotContextBar";
+import { CopilotQuickPrompts } from "./CopilotQuickPrompts";
 import { useCopilotSession } from "./useCopilotSession";
 
 import type { CopilotContextSummary } from "./pageContext";
 import type { ExecutionMode } from "../../api/types";
 import type { LineageTarget } from "../../app/navigation";
+import type { Route } from "../../app/routing";
 
 /** Global right-side proofreading copilot drawer anchored inside the workspace shell. */
 export function CopilotDrawer({
   open,
+  route = readRoute(),
   summary,
   draftPrompt,
   onClearDraft,
@@ -28,6 +33,7 @@ export function CopilotDrawer({
   onDataChanged,
 }: {
   open: boolean;
+  route?: Route;
   summary: CopilotContextSummary;
   draftPrompt: string;
   onClearDraft: () => void;
@@ -170,6 +176,10 @@ export function CopilotDrawer({
             }}
             onOpenReceipt={onOpenReceipt}
             onReply={handleSend}
+            onReplan={async (planId, guidance) => {
+              await session.rejectAndReplan(planId, guidance);
+              onDataChanged();
+            }}
             onResume={(planId) => {
               void session.resume(planId).then(onDataChanged);
             }}
@@ -181,29 +191,26 @@ export function CopilotDrawer({
           <div className="copilot-empty">
             <p className="copilot-empty-title">{t("copilotEmptyTitle")}</p>
             <p className="muted small">{t("copilotEmptyHint")}</p>
-            <div className="copilot-starters">
-              <button
-                type="button"
-                className="button subtle small"
-                disabled={session.busy}
-                onClick={() => {
-                  handleSend(t("copilotPromptInspect"));
-                }}
-              >
-                {t("copilotPromptInspect")}
-              </button>
-              <button
-                type="button"
-                className="button subtle small"
-                disabled={session.busy}
-                onClick={() => {
-                  handleSend(t("copilotPromptApprovals"));
-                }}
-              >
-                {t("copilotPromptApprovals")}
-              </button>
-            </div>
           </div>
+        )}
+        {!session.conversation?.messages.length && (
+          <CopilotQuickPrompts
+            route={route}
+            summary={summary}
+            busy={session.busy}
+            onSend={handleSend}
+          />
+        )}
+        {session.conversation && (
+          <RejectedPlanBar
+            key={session.conversation.id}
+            conversation={session.conversation}
+            busy={session.busy}
+            onReplan={async (planId, guidance) => {
+              await session.rejectAndReplan(planId, guidance);
+              onDataChanged();
+            }}
+          />
         )}
       </div>
       <footer className="copilot-footer">

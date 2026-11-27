@@ -3,12 +3,12 @@ import { post } from "./client";
 import type { components } from "./generated";
 import type { ActionPlan, ActionRun } from "./types";
 
-export function decidePlan(plan: ActionPlan, approve: boolean) {
+export function decidePlan(plan: ActionPlan, approve: boolean, reason = "") {
   const body: components["schemas"]["ApprovalDecision"] = {
     approve,
     plan_digest: plan.plan_digest,
     actor: "local",
-    reason: "",
+    reason,
   };
   return post<ActionPlan>(
     `/api/approvals/${encodeURIComponent(plan.id)}`,

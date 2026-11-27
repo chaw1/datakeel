@@ -126,6 +126,13 @@ class ResumeInput(BoundaryModel):
     idempotency_key: str = Field(min_length=1, max_length=200)
 
 
+class RejectReplanInput(BoundaryModel):
+    """Request fresh planning using a rejection read exclusively from durable approval."""
+
+    plan_id: str = Field(min_length=1, max_length=200)
+    guidance: str = Field(default="", max_length=2000)
+
+
 class ConversationAudit(BoundaryModel):
     """Expose durable recovery decisions independently of disposable graph checkpoints."""
 
@@ -133,6 +140,8 @@ class ConversationAudit(BoundaryModel):
     conversation_id: str
     plan_id: str
     kind: Literal[
+        "REJECTED_REPLAN_DENIED",
+        "REJECTED_REPLAN",
         "RESUME_DENIED",
         "RESUME_AUTHORIZED",
         "INTERRUPT_INVALIDATED",

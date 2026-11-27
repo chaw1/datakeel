@@ -25,7 +25,7 @@ from datakeel.core.agent_models import (
 from datakeel.core.errors import ValidationError
 from datakeel.core.harness_models import TokenUsage
 from datakeel.core.models import JsonDocument
-from datakeel.core.settings import Settings
+from datakeel.core.provider_settings import ProviderSettings as Settings
 from datakeel.harness.service import list_traces
 from datakeel.runtime.chat_provider import model_provider
 
@@ -214,6 +214,7 @@ def test_anthropic_when_tool_roundtrip_uses_messages_blocks_and_inclusive_usage(
             ConversationCreate(provider="anthropic"),
             Settings.model_validate(
                 {
+                    "prompt_caching": False,
                     "anthropic_api_key": "fixture-key",
                     "anthropic_base_url": "https://fixture.invalid",
                 }

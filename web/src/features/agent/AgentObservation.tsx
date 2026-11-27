@@ -4,6 +4,7 @@ import { PlanCard } from "../actions/PlanCard";
 
 import { AgentRouting } from "./AgentRouting";
 import { IntentCard } from "./IntentCard";
+import { RejectedPlanBar } from "./RejectedPlanBar";
 
 import type { PageContext } from "../../api/intents";
 import type { AgentEvent } from "../../api/types";
@@ -34,12 +35,14 @@ export function AgentObservation({
   onReply,
   onEscalateAgent,
   onResume,
+  onReplan,
   resumePlanId,
 }: {
   receiptVisible?: boolean;
   onReply?: (content: string) => void;
   onEscalateAgent?: (content: string) => void;
   onResume?: (planId: string) => void;
+  onReplan?: (planId: string, guidance: string) => Promise<void>;
   resumePlanId?: string;
   event: AgentEvent;
   dryRun: boolean;
@@ -114,6 +117,13 @@ export function AgentObservation({
           onInvalidated={onResolved}
           onOpenReceipt={onOpenReceipt}
         />
+        {!dryRun && event.outcome.plan.status === "PREPARED" && onReplan && (
+          <RejectedPlanBar
+            plan={event.outcome.plan}
+            busy={busy}
+            onReplan={onReplan}
+          />
+        )}
         {dryRun && <p className="muted small">{t("dryRunPlansOnly")}</p>}
         {receiptVisible && event.outcome.run && (
           <ActionReceipt

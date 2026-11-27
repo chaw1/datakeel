@@ -1,0 +1,12 @@
+{
+  "storage_additions": {
+    "datakeel/storage/approval_evidence.py": 1,
+    "datakeel/storage/conversation_authorization.py": 75
+  },
+  "source_limits": {
+    "datakeel/storage/approval_evidence.py": 30,
+    "datakeel/storage/conversation_authorization.py": 186
+  },
+  "storage_paths": [],
+  "import_exceptions": []
+}

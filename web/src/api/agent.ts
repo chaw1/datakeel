@@ -10,6 +10,7 @@ import type {
   ConversationDefaults,
   MessageInput,
   ResumeInput,
+  RejectReplanInput,
 } from "./types";
 
 const events: AgentEvent["event"][] = [
@@ -114,8 +115,8 @@ export async function createConversation(
 }
 async function streamTurn(
   id: string,
-  endpoint: "messages" | "resume",
-  body: MessageInput | ResumeInput,
+  endpoint: "messages" | "resume" | "reject-replan",
+  body: MessageInput | ResumeInput | RejectReplanInput,
   onEvent: (event: AgentEvent) => void,
   signal: AbortSignal,
 ): Promise<void> {
@@ -181,4 +182,18 @@ export function exportConversationUrl(
   format: "markdown" | "json" = "markdown",
 ): string {
   return `/api/agent/conversations/${encodeURIComponent(id)}/export?format=${format}`;
+}
+
+export function rejectAndReplanStream(
+  conversationId: string,
+  body: RejectReplanInput,
+  handlers: { onEvent: (event: AgentEvent) => void; signal: AbortSignal },
+): Promise<void> {
+  return streamTurn(
+    conversationId,
+    "reject-replan",
+    body,
+    handlers.onEvent,
+    handlers.signal,
+  );
 }

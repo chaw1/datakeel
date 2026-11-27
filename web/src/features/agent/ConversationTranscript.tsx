@@ -61,6 +61,7 @@ export function ConversationTranscript({
   onOpenReceipt,
   onReply,
   onResume,
+  onReplan,
   onEscalateAgent,
 }: {
   conversation: Conversation;
@@ -75,6 +76,7 @@ export function ConversationTranscript({
   onOpenReceipt: (target: LineageTarget) => void;
   onReply?: (content: string) => void;
   onResume?: (planId: string) => void;
+  onReplan?: (planId: string, guidance: string) => Promise<void>;
   onEscalateAgent?: (content: string) => void;
 }) {
   const { t } = useI18n();
@@ -153,6 +155,7 @@ export function ConversationTranscript({
             onOpenReceipt={onOpenReceipt}
             onReply={onReply}
             onResume={onResume}
+            onReplan={index === latest ? onReplan : undefined}
             onEscalateAgent={onEscalateAgent}
             resume={index === latest ? resume : undefined}
             visibleReceipts={

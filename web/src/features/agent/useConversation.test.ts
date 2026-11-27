@@ -1,7 +1,11 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
-import { streamMessage, streamResume } from "../../api/agent";
+import {
+  streamMessage,
+  streamResume,
+  rejectAndReplanStream,
+} from "../../api/agent";
 import { get } from "../../api/client";
 import { agentEvent, conversation } from "../../test/agentFixtures";
 
@@ -10,6 +14,7 @@ import { useConversation } from "./useConversation";
 vi.mock("../../api/agent", () => ({
   streamMessage: vi.fn(),
   streamResume: vi.fn(),
+  rejectAndReplanStream: vi.fn(),
 }));
 vi.mock("../../api/client", () => ({ get: vi.fn() }));
 
@@ -25,6 +30,7 @@ beforeEach(() => {
   vi.mocked(get).mockReset().mockResolvedValue(conversation);
   vi.mocked(streamMessage).mockReset().mockResolvedValue(undefined);
   vi.mocked(streamResume).mockReset().mockResolvedValue(undefined);
+  vi.mocked(rejectAndReplanStream).mockReset().mockResolvedValue(undefined);
 });
 
 it("sends explicit modes and prevents overlapping requests before the next render", async () => {
@@ -240,4 +246,23 @@ it("keeps an initial snapshot from duplicating the active streamed turn", async 
   });
   expect(result.current.value).toEqual(saved);
   expect(result.current.live.events).toHaveLength(0);
+});
+
+it("replans a rejection through the dedicated stream and refreshes the authoritative view", async () => {
+  const { result } = renderHook(() => useConversation(conversation.id));
+  await waitFor(() => {
+    expect(result.current.value).toEqual(conversation);
+  });
+  await act(() =>
+    result.current.rejectAndReplan("plan-1", "Preserve originals"),
+  );
+  const [id, body, handlers] = vi.mocked(rejectAndReplanStream).mock.calls[0];
+  expect(id).toBe(conversation.id);
+  expect(body).toEqual({ plan_id: "plan-1", guidance: "Preserve originals" });
+  expect(handlers.signal).toBeInstanceOf(AbortSignal);
+  expect(typeof handlers.onEvent).toBe("function");
+  expect(streamResume).not.toHaveBeenCalled();
+  expect(streamMessage).not.toHaveBeenCalled();
+  expect(get).toHaveBeenCalledTimes(2);
+  expect(result.current.live.running).toBe(false);
 });

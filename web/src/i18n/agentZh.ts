@@ -1,7 +1,9 @@
 import { intentZh } from "./intentZh";
+import { replanZh } from "./replanZh";
 
 import type { agentEn } from "./agentEn";
 export const agentZh: Record<keyof typeof agentEn, string> = {
+  ...replanZh,
   memorySearch: "搜索记忆",
   memoryEdit: "编辑记忆",
   memoryEditContent: "编辑记忆内容",

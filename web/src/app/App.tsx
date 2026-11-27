@@ -187,6 +187,7 @@ export default function App() {
         </main>
       </div>
       <CopilotDrawer
+        route={route}
         open={copilotOpen}
         summary={copilotContext}
         draftPrompt={copilotPrompt}

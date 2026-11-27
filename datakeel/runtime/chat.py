@@ -31,6 +31,8 @@ from pydantic import JsonValue, PrivateAttr
 from datakeel.core.agent_models import ChatMessage, ModelRequest, ModelResponse, Provider, ToolCall
 from datakeel.core.errors import ProviderError, ValidationError
 from datakeel.core.harness_models import TokenUsage
+from datakeel.http.provider_transport import prompt_cache_key, stable_messages
+from datakeel.runtime.prompt_cache import cached_system, native_tools
 from datakeel.runtime.tracing import tracing_disabled
 
 
@@ -144,21 +146,30 @@ class ScriptedChatModel(BaseChatModel):
 
 
 def _invoke(
-    model: BaseChatModel, request: ModelRequest, on_text_delta: Callable[[str], None] | None = None
+    model: BaseChatModel,
+    request: ModelRequest,
+    on_text_delta: Callable[[str], None] | None = None,
+    *,
+    prompt_caching: bool = False,
+    cache_key: bool = False,
 ) -> ModelResponse:
-    tools = [
-        {"type": "function", "function": tool.model_dump(mode="json")} for tool in request.tools
-    ]
+    request = stable_messages(request)
+    anthropic_cache = prompt_caching and isinstance(model, ChatAnthropic)
+    tools = native_tools(request, anthropic_cache=anthropic_cache)
     options: dict[str, JsonValue] = {}
     if request.temperature is not None:
         options["temperature"] = request.temperature
     if request.json_output and isinstance(model, ChatOpenAI):
         # OpenAI-compatible endpoints (DeepSeek, Bailian) then return one JSON object only.
         options["response_format"] = {"type": "json_object"}
+    if cache_key and isinstance(model, ChatOpenAI):
+        options["prompt_cache_key"] = prompt_cache_key(request)
     with tracing_disabled():
         runnable = model.bind_tools(tools) if tools else model
         bound = runnable.bind(**options) if options else runnable
         messages = [_message(item) for item in request.messages]
+        if anthropic_cache:
+            messages = cached_system(messages, request)
         callback = None if request.json_output else on_text_delta
         if (request.json_output and isinstance(model, ChatOpenAI)) or (
             isinstance(model, (ChatOpenAI, ChatAnthropic)) and callback is not None
@@ -199,16 +210,25 @@ class ChatProvider:
 
     parallel_safe: bool = True
 
-    def __init__(self, model: BaseChatModel) -> None:
+    def __init__(
+        self, model: BaseChatModel, *, prompt_caching: bool = True, cache_key: bool = False
+    ) -> None:
         """Accept an already configured model with explicit transport ownership."""
         self.model = model
+        self.prompt_caching, self.cache_key = prompt_caching, cache_key
 
     def complete(
         self, request: ModelRequest, *, on_text_delta: Callable[[str], None] | None = None
     ) -> ModelResponse:
         """Translate vendor failures without retrying or inventing successful usage."""
         try:
-            return _invoke(self.model, request, on_text_delta)
+            return _invoke(
+                self.model,
+                request,
+                on_text_delta,
+                prompt_caching=self.prompt_caching,
+                cache_key=self.cache_key,
+            )
         except (OpenAITimeoutError, AnthropicTimeoutError) as error:
             reason = "timeout"
             raise ProviderError(reason) from error

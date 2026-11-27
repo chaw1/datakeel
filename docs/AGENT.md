@@ -165,3 +165,61 @@ conversation events, request replay, exported transcripts or CLI JSON event hist
 运行概览按保留的真实记录统计；缓存读取量属于输入词元，不重复加入分母。运行中的工具计入
 调用数，延迟仅统计完成的调用，P95 使用最近秩。评测可以选择任意历史基线；新增、移除用例
 不冒充退步或修复。规划阶段只用于实时显示，不写入会话记录、导出或幂等回放。
+
+## Rejected approval replanning and page suggestions
+
+`POST /api/agent/conversations/{id}/reject-replan` accepts `{plan_id, guidance?}`.
+The server holds the same response lock as messages/resume, verifies the checkpoint's pending
+plan and conversation ownership, and reads `REJECTED` plus the reason from the authoritative
+approval record. Caller guidance cannot supply approval authority. Every rejected authorization
+writes `REJECTED_REPLAN_DENIED`; successful replanning writes `REJECTED_REPLAN`.
+Unknown conversation IDs use the hidden, tool-disabled `__rejected_replan_denials__` audit
+conversation (including the requested ID in the reason), satisfying the existing audit foreign
+key without changing DDL. Ordinary session lists omit this internal child; valid sessions retain
+their own audit rows. The existing
+`/resume` authorization still requires an authoritative `APPROVED` record, so rejection never
+allows execution.
+
+The interrupted tool receives a `FAILED` outcome with `approval_rejected: <database reason>`.
+Preparation already stores a complete tool exchange; in that case feedback is an additional
+assistant/tool pair with a fresh correlation ID, preserving both the old exchange and strict
+provider pairing. An unanswered interrupted call instead receives its own matching result.
+A user message records the plan identity, database reason and optional guidance. Only the old
+LangGraph thread is cleared; transcripts, approval, traces and audit remain. A new planning
+turn then streams through the existing SSE protocol. Repeated requests after checkpoint removal
+are denied rather than executing or replaying the rejected action.
+
+Conversation views expose `rejection_reasons` keyed by plan ID, independently of frozen plan
+parameters/digests. Agent and Copilot show reason/guidance recovery controls for the latest rejected
+pause and a reason-required **Reject & Replan** shortcut on pending plan cards. Historical
+rejections after subsequent root activity are hidden. Copilot's empty thread offers three bilingual
+page/object suggestions, including dataset/object IDs and explicit execution modes; navigation
+refreshes suggestions without creating a conversation.
+
+## Provider prompt caching
+
+`core/provider_settings.ProviderSettings` inherits the frozen base `Settings`. The provider
+adapter preserves explicit base values and loads the two new environment switches through this
+typed successor. `core/settings.py` is part of V1's 19-file checksum closure and remains byte-for-byte
+unchanged; no historical checksum or migration baseline is re-signed. Maintenance snapshots keep
+the frozen base settings; cache switches are runtime environment configuration.
+
+`DATAKEEL_PROMPT_CACHING=true` (default) marks the stable Anthropic system prefix and the final
+native tool declaration with `cache_control: {type: ephemeral}`. The installed Anthropic tool
+binder accepts this native `input_schema` format; OpenAI tool wrappers would drop the marker.
+There are at most two breakpoints, below the provider's four-breakpoint limit. Canary, memory,
+history and workspace segments do not receive cache markers. Disabling caching removes markers.
+
+Native tools use deterministic name order and recursively sorted object keys. Stable system
+messages precede volatile content. Official HTTPS `api.openai.com` requests may carry a
+`prompt_cache_key` derived from the agent identity and SHA-256 of stable system/native tool input.
+Custom OpenAI-compatible endpoints omit it unless `DATAKEEL_OPENAI_PROMPT_CACHE_KEY=true`.
+Disabling prompt caching omits the key everywhere. Existing JSON response format and reasoning
+options remain intact. Normalized SDK cache reads/creation counts populate the existing cache
+usage fields without adding them again to inclusive input usage. No external dependency is added.
+
+PR-B validation uses generated local assets and mocked SDK transports. The finite storage read/
+authorization increment is enumerated in `contracts/persistence/pr-b-adapters.json`; original
+schema inventories, ratchets, row ownership and `/resume` policy remain unchanged. The local
+handoff is this section plus the final check results in the task conversation; no deployment or
+remote publication is part of this change.

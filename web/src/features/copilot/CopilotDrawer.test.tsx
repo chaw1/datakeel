@@ -101,6 +101,7 @@ it("makes zero fetch calls while closed and opens via Ctrl+J without creating a 
 
   const { rerender } = render(
     <CopilotDrawer
+      route={route}
       open={false}
       summary={summary}
       draftPrompt=""
@@ -118,6 +119,7 @@ it("makes zero fetch calls while closed and opens via Ctrl+J without creating a 
 
   rerender(
     <CopilotDrawer
+      route={route}
       open
       summary={summary}
       draftPrompt=""
@@ -134,6 +136,7 @@ it("makes zero fetch calls while closed and opens via Ctrl+J without creating a 
   ).toBeVisible();
   expect(screen.getByText("Sensor Logs")).toBeVisible();
   expect(screen.getByText("proj-9")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Inspect dataset" })).toBeVisible();
   expect(fetchSpy).not.toHaveBeenCalled();
 });
 
@@ -184,6 +187,7 @@ it("creates on send, respects context, and lazily reveals exportable session tel
 
   render(
     <CopilotDrawer
+      route={route}
       open
       summary={summary}
       draftPrompt=""

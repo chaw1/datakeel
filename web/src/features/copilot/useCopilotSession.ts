@@ -111,6 +111,7 @@ export function useCopilotSession({
     resetSession,
     reload: session.reload,
     resume: session.resume,
+    rejectAndReplan: session.rejectAndReplan,
     stop: session.stop,
   };
 }

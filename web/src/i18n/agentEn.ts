@@ -1,6 +1,8 @@
 import { intentEn } from "./intentEn";
+import { replanEn } from "./replanEn";
 
 export const agentEn = {
+  ...replanEn,
   memorySearch: "Search memories",
   memoryEdit: "Edit memory",
   memoryEditContent: "Edit memory content",

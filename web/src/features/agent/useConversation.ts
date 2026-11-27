@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 
-import { streamMessage, streamResume } from "../../api/agent";
+import {
+  streamMessage,
+  streamResume,
+  rejectAndReplanStream,
+} from "../../api/agent";
 import { get } from "../../api/client";
 
 import type { PageContext } from "../../api/intents";
@@ -10,6 +14,7 @@ import type {
   ExecutionMode,
   MessageInput,
   ResumeInput,
+  RejectReplanInput,
 } from "../../api/types";
 
 type LiveTurn = {
@@ -114,7 +119,7 @@ export function useConversation(id: string) {
       }));
     }
   }
-  async function run(body: MessageInput | ResumeInput) {
+  async function run(body: MessageInput | ResumeInput | RejectReplanInput) {
     if (!id || controller.current) return;
     const request = new AbortController();
     const sequence = ++operation.current;
@@ -141,6 +146,11 @@ export function useConversation(id: string) {
     try {
       if ("content" in body)
         await streamMessage(id, body, onEvent, request.signal);
+      else if ("guidance" in body)
+        await rejectAndReplanStream(id, body, {
+          onEvent,
+          signal: request.signal,
+        });
       else await streamResume(id, body, onEvent, request.signal);
     } catch (error) {
       if (!current()) return;
@@ -187,6 +197,8 @@ export function useConversation(id: string) {
     live: live.id === id ? live : blank,
     send,
     resume,
+    rejectAndReplan: (planId: string, guidance = "") =>
+      run({ plan_id: planId, guidance }),
     stop,
     reload: () => {
       setLive((current) => (current.running ? current : blank));

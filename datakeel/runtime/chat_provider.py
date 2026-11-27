@@ -16,8 +16,14 @@ from pydantic import Field, JsonValue
 
 from datakeel.core.agent_models import ConversationCreate
 from datakeel.core.errors import ValidationError
+from datakeel.core.provider_settings import provider_settings
 from datakeel.core.settings import Settings
-from datakeel.http.provider_transport import _base_url, _openai_parameters, _Transport
+from datakeel.http.provider_transport import (
+    _base_url,
+    _openai_parameters,
+    _Transport,
+    use_openai_cache_key,
+)
 from datakeel.runtime.chat import ChatProvider
 
 
@@ -37,6 +43,7 @@ def model_provider(
     request_parameters: Mapping[str, JsonValue] | None = None,
 ) -> Generator[ChatProvider]:
     """Use the owned HTTP client for all synchronous SDK requests and disable retries."""
+    settings = provider_settings(settings)
     key = settings.openai_api_key if config.provider == "openai" else settings.anthropic_api_key
     if key is None:
         msg = f"No API key configured for {config.provider}"
@@ -67,4 +74,8 @@ def model_provider(
             if config.provider == "openai"
             else _AnthropicModel.model_validate({**options, "transport": transport})
         )
-        yield ChatProvider(model)
+        yield ChatProvider(
+            model,
+            prompt_caching=settings.prompt_caching,
+            cache_key=config.provider == "openai" and use_openai_cache_key(config, settings),
+        )

@@ -13,6 +13,7 @@ from datakeel.core.models import BoundaryModel
 class ApprovalEvidence(BoundaryModel):
     """Project only the durable approval and execution facts needed by recovery policy."""
 
+    reason: str = ""
     status: str
     actor: str
     plan_digest: str

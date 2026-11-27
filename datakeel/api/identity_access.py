@@ -82,6 +82,7 @@ READ_OR_CONTROLLED_ROUTES = frozenset(
         ("POST", "/api/agent/conversations"),
         ("POST", "/api/agent/conversations/{conversation_id}/messages"),
         ("POST", "/api/agent/conversations/{conversation_id}/resume"),
+        ("POST", "/api/agent/conversations/{conversation_id}/reject-replan"),
         ("POST", "/api/workflows/{workflow_id}/runs"),
         ("POST", "/api/workflows/runs/{run_id}/resume"),
         ("POST", "/api/actions/{action_type}/prepare"),

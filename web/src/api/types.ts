@@ -32,6 +32,7 @@ export type ConversationDefaults =
 export type MessageInput = Omit<components["schemas"]["MessageInput"], "mode"> &
   Partial<Pick<components["schemas"]["MessageInput"], "mode">>;
 export type ExecutionMode = NonNullable<MessageInput["mode"]>;
+export type RejectReplanInput = components["schemas"]["RejectReplanInput"];
 export type ResumeInput = components["schemas"]["ResumeInput"];
 export type CallTree = components["schemas"]["CallTree"];
 export type ModelCallTrace = components["schemas"]["ModelCallTrace"];

@@ -14,6 +14,7 @@ from datakeel.core.models import JsonDocument
 from datakeel.dataset_store.dataset_service import list_datasets
 from datakeel.ontology.tool_models import ToolOutcome
 from datakeel.storage import conversation_store
+from datakeel.storage.conversation_authorization import rejection_reasons
 from datakeel.storage.database import Database
 from datakeel.storage.intent_chains import get_chains_by_ids
 
@@ -35,6 +36,7 @@ def conversation_views(
     chains = get_chains_by_ids(
         db, [e.intent.chain.id for e in events if include_chains and e.intent and e.intent.chain]
     )
+    reasons = _rejected_reasons(db, histories, plans) if include_chains else {}
     views: list[ConversationView] = []
     for conversation, history in zip(conversations, histories, strict=True):
         for index in range(len(history)):
@@ -66,6 +68,9 @@ def conversation_views(
                 messages=conversation.messages,
                 events=history,
                 turns=conversation.turns,
+                rejection_reasons={
+                    plan.id: reasons[plan.id] for plan in pending.values() if plan.id in reasons
+                },
                 pending_plans=[
                     plan for plan in pending.values() if plan.status in {"PREPARED", "APPROVED"}
                 ],
@@ -140,3 +145,30 @@ def close_interrupted(db: Database, conversation_id: str, token: str) -> None:
             token,
             event=JsonDocument.model_validate(event.model_dump(mode="json")),
         )
+
+
+def _paused_plan_id(history: list[AgentEvent]) -> str:
+    root = [event for event in history if event.agent_path == "main"]
+    pause = next((event for event in reversed(root) if event.event == "stopped"), None)
+    if pause is None or pause.stop_reason != "approval_required":
+        return ""
+    index = root.index(pause)
+    if any(event.event not in {"done", "route"} for event in root[index + 1 :]):
+        return ""
+    outcome = next(
+        (event.outcome for event in reversed(root[:index]) if event.event == "plan"), None
+    )
+    return outcome.plan.id if outcome is not None and outcome.plan is not None else ""
+
+
+def _rejected_reasons(
+    db: Database, histories: list[list[AgentEvent]], plans: dict[str, ActionPlan]
+) -> dict[str, str]:
+    rejected = [
+        plan_id
+        for history in histories
+        if (plan_id := _paused_plan_id(history))
+        and (plan := plans.get(plan_id)) is not None
+        and plan.status == "REJECTED"
+    ]
+    return rejection_reasons(db, rejected)

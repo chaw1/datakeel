@@ -15,6 +15,7 @@ import { contextFromQuery } from "../features/agent/agentLink";
 import { ConversationSidebar } from "../features/agent/ConversationSidebar";
 import { ConversationTranscript } from "../features/agent/ConversationTranscript";
 import { MessageComposer } from "../features/agent/MessageComposer";
+import { RejectedPlanBar } from "../features/agent/RejectedPlanBar";
 import { useConversation } from "../features/agent/useConversation";
 import { money } from "../features/traces/format";
 import { useI18n } from "../i18n/useI18n";
@@ -233,6 +234,11 @@ export function AgentPage({
                 onResolved={resolved}
                 onOpenReceipt={onOpenReceipt}
                 onReply={say}
+                onReplan={async (planId, guidance) => {
+                  await session.rejectAndReplan(planId, guidance);
+                  conversations.reload();
+                  onDataChanged();
+                }}
                 onResume={(planId) => {
                   void session.resume(planId).then(() => {
                     conversations.reload();
@@ -241,6 +247,16 @@ export function AgentPage({
                 }}
                 onEscalateAgent={(request) => {
                   say(request, "agent");
+                }}
+              />
+              <RejectedPlanBar
+                key={id}
+                conversation={session.value}
+                busy={session.live.running}
+                onReplan={async (planId, guidance) => {
+                  await session.rejectAndReplan(planId, guidance);
+                  conversations.reload();
+                  onDataChanged();
                 }}
               />
               {session.live.error && (

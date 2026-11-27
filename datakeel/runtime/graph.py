@@ -25,11 +25,13 @@ from datakeel.core.agent_models import (
     ModelRequest,
     ModelResponse,
     Provider,
+    RejectReplanInput,
     ResumeInput,
     ToolCall,
 )
 from datakeel.core.canary import CanaryStreamBuffer, response_leaks
 from datakeel.core.errors import BudgetError, ConflictError, DatakeelError, ValidationError
+from datakeel.core.models import new_id
 from datakeel.core.runtime_models import GraphState
 from datakeel.delegation.parallel import ParallelDelegationInput
 from datakeel.delegation.policy import ancestor_leak, conversation_canaries
@@ -40,7 +42,11 @@ from datakeel.runtime.chat import complete
 from datakeel.runtime.saver import SQLAlchemySaver
 from datakeel.runtime.tracing import tracing_disabled
 from datakeel.storage import conversation_store as memory
-from datakeel.storage.conversation_authorization import authorize_resume, record_audit
+from datakeel.storage.conversation_authorization import (
+    authorize_rejected_replan,
+    authorize_resume,
+    record_audit,
+)
 from datakeel.storage.conversation_secrets import get_canary
 from datakeel.storage.database import Database
 
@@ -118,6 +124,46 @@ class AgentGraph:
         values = {item.id: plan_id for item in snapshot.interrupts if item.value == plan_id}
         command: Command[str] | None = Command(resume=values) if values else None
         return self._stream(command)
+
+    def replan_rejected(self, request: RejectReplanInput) -> Iterator[AgentEvent]:
+        """Close the rejected exchange with DB feedback and discard only its checkpoint."""
+        _, reason = authorize_rejected_replan(
+            self.db, self.conversation_id, request.plan_id, self.pending_plan()
+        )
+        state = GraphState.model_validate(self.graph.get_state(self.config).values)
+        call = ToolCall.model_validate_json(state.pending_call)
+        messages = memory.get(self.db, self.conversation_id).messages
+        if any(message.tool_call_id == call.id for message in messages):
+            # Prepared outcomes already close calls; feedback needs its own complete pair.
+            call = call.model_copy(update={"id": new_id()})
+            memory.append(
+                self.db,
+                self.conversation_id,
+                self.token,
+                message=ChatMessage(role="assistant", tool_calls=[call]),
+            )
+        outcome = ToolOutcome(name=call.name, status="FAILED", error=f"approval_rejected: {reason}")
+        memory.append(
+            self.db,
+            self.conversation_id,
+            self.token,
+            message=ChatMessage(
+                role="tool", name=call.name, tool_call_id=call.id, content=outcome.model_dump_json()
+            ),
+        )
+        text = (
+            f"Replan rejected plan {request.plan_id}. Authoritative rejection reason: {reason}. "
+            f"Additional user guidance: {request.guidance}"
+        )
+        memory.append(
+            self.db,
+            self.conversation_id,
+            self.token,
+            message=ChatMessage(role="user", content=text),
+        )
+        record_audit(self.db, self.conversation_id, request.plan_id, "REJECTED_REPLAN", reason)
+        self.saver.delete_thread(self.conversation_id)
+        return self._stream(cast("GraphState", GraphState().model_dump()))
 
     def _stream(self, value: GraphState | Command[str] | None) -> Iterator[AgentEvent]:
         emitted_ids: set[str] = set()

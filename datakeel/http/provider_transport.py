@@ -3,14 +3,19 @@
 
 """Bridge HTTP clients and resolve provider endpoints without model frameworks."""
 
+import hashlib
+import json
 from collections.abc import Iterator, Mapping
+from urllib.parse import urlsplit
 
 import httpx
 import httpx2
 from pydantic import JsonValue
 
-from datakeel.core.agent_models import ConversationCreate
+from datakeel.core.agent_models import ConversationCreate, ModelRequest
 from datakeel.core.errors import ValidationError
+from datakeel.core.models import JsonDocument
+from datakeel.core.provider_settings import ProviderSettings
 from datakeel.core.settings import Settings
 
 __all__ = ["_Stream", "_Transport", "_base_url", "_openai_parameters"]
@@ -84,3 +89,46 @@ def _openai_parameters(parameters: Mapping[str, JsonValue]) -> dict[str, object]
     if extra:
         options["extra_body"] = extra
     return options
+
+
+def stable_messages(request: ModelRequest) -> ModelRequest:
+    """Move stable system instructions before volatile segments without reordering history."""
+    volatile = {segment.text for segment in request.segments if segment.kind == "volatile"}
+    stable = [
+        m
+        for m in request.messages
+        if m.role == "system" and m.content and m.content not in volatile and m.name != "canary"
+    ]
+    return request.model_copy(
+        update={"messages": [*stable, *(m for m in request.messages if m not in stable)]}
+    )
+
+
+def canonical_tools(request: ModelRequest) -> list[JsonDocument]:
+    """Sort declarations by name and all object keys, retaining array/schema semantics."""
+    return [
+        JsonDocument.model_validate_json(json.dumps(tool.model_dump(mode="json"), sort_keys=True))
+        for tool in sorted(request.tools, key=lambda tool: tool.name)
+    ]
+
+
+def prompt_cache_key(request: ModelRequest) -> str:
+    """Hash the agent identity, stable system prefix and canonical native declarations."""
+    volatile = {segment.text for segment in request.segments if segment.kind == "volatile"}
+    prefix = [
+        m.content
+        for m in request.messages
+        if m.role == "system" and m.content not in volatile and m.name != "canary"
+    ]
+    payload = json.dumps(
+        [request.agent_name, prefix, [tool.root for tool in canonical_tools(request)]],
+        sort_keys=True,
+    )
+    return "datakeel-" + hashlib.sha256(payload.encode()).hexdigest()[:32]
+
+
+def use_openai_cache_key(config: ConversationCreate, settings: ProviderSettings) -> bool:
+    """Keep unknown body fields away from third-party gateways unless explicitly opted in."""
+    endpoint = urlsplit(_base_url(config, settings))
+    official = endpoint.scheme == "https" and endpoint.netloc == "api.openai.com"
+    return settings.prompt_caching and (settings.openai_prompt_cache_key or official)

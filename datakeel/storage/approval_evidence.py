@@ -21,6 +21,7 @@ def read_approval(session: Session, plan_id: str) -> ApprovalEvidence | None:
         .order_by(ActionRunRow.created_at.desc())
     )
     return ApprovalEvidence(
+        reason=approval.reason,
         status=approval.status,
         actor=approval.actor,
         plan_digest=approval.plan_digest,
