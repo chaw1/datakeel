@@ -4,6 +4,7 @@ import { ResourceState } from "../components/ResourceState";
 import { Button, Input, PageHeader, Select } from "../components/ui";
 import { MemoryForm } from "../features/memory/MemoryForm";
 import { MemoryList } from "../features/memory/MemoryList";
+import { RetentionInspector } from "../features/memory/RetentionInspector";
 import { useI18n } from "../i18n/useI18n";
 import { useResource } from "../lib/useResource";
 
@@ -74,6 +75,7 @@ export function MemoryPage({ datasets }: { datasets: Dataset[] }) {
           )}
         </section>
       </div>
+      <RetentionInspector />
     </>
   );
 }

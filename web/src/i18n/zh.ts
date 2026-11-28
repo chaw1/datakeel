@@ -16,7 +16,7 @@ import { evidenceZh } from "./evidenceZh";
 import { graphZh } from "./graphZh";
 import { importZh } from "./importZh";
 import { kgZh } from "./kgZh";
-import { knowledgeZh } from "./knowledgeZh";
+import { knowledgeLabZh } from "./knowledgeLabZh";
 import { llmDataZh } from "./llmDataZh";
 import { mediaZh } from "./mediaZh";
 import { metadataZh } from "./metadataZh";
@@ -80,7 +80,7 @@ export const zh: Record<MessageKey, string> = {
   ...deliveryZh,
   ...mediaZh,
   ...kgZh,
-  ...knowledgeZh,
+  ...knowledgeLabZh,
   ...metricRollbackZh,
   ...approvalsMetricZh,
   ...graphZh,

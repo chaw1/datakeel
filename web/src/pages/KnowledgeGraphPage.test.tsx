@@ -194,3 +194,19 @@ it("shows an actionable failure without a false empty successful table", async (
   ).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
 });
+
+it("opens the knowledge lab with no imported dataset or graph reads", () => {
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  render(
+    <KnowledgeGraphPage
+      datasets={[]}
+      datasetId=""
+      onDataChanged={vi.fn()}
+      onOpenReceipt={vi.fn()}
+    />,
+  );
+  expect(screen.getByRole("region", { name: "Knowledge lab" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Verify span" })).toBeEnabled();
+  expect(fetch).not.toHaveBeenCalled();
+});

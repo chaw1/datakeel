@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { PageHeader, Select, Surface } from "../components/ui";
+import { GroundingLabPanel } from "../features/kg/GroundingLabPanel";
 import { KGWorkspace } from "../features/kg/KGWorkspace";
 import { useI18n } from "../i18n/useI18n";
 
@@ -73,6 +74,7 @@ export function KnowledgeGraphPage({
           </a>
         </Surface>
       )}
+      <GroundingLabPanel />
     </div>
   );
 }

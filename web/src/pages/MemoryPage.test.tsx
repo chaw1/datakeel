@@ -142,6 +142,9 @@ it("renders the complete memory controls in Chinese", async () => {
     </I18nProvider>,
   );
   expect(await screen.findByText(memory.content)).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: "FadeMem 记忆留存检查器" }),
+  ).toBeVisible();
   expect(screen.getByRole("textbox", { name: "记忆内容" })).toBeVisible();
   expect(
     screen.getByRole("combobox", { name: "按数据集筛选记忆" }),

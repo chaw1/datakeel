@@ -16,7 +16,7 @@ import { evidenceEn } from "./evidenceEn";
 import { graphEn } from "./graphEn";
 import { importEn } from "./importEn";
 import { kgEn } from "./kgEn";
-import { knowledgeEn } from "./knowledgeEn";
+import { knowledgeLabEn } from "./knowledgeLabEn";
 import { llmDataEn } from "./llmDataEn";
 import { mediaEn } from "./mediaEn";
 import { metadataEn } from "./metadataEn";
@@ -79,7 +79,7 @@ export const en = {
   ...deliveryEn,
   ...mediaEn,
   ...kgEn,
-  ...knowledgeEn,
+  ...knowledgeLabEn,
   ...metricRollbackEn,
   ...approvalsMetricEn,
   ...graphEn,

@@ -1,0 +1,217 @@
+.retention-inspector {
+  display: grid;
+  gap: calc(var(--space) * 5);
+  margin-block: calc(var(--space) * 6);
+  padding: clamp(1rem, 3vw, 2rem);
+}
+.retention-inspector h2,
+.retention-inspector h3,
+.retention-inspector h4 {
+  margin: 0;
+  color: var(--ink);
+}
+.retention-inspector h2 {
+  font-size: var(--font-xl);
+}
+.retention-inspector h3 {
+  font-size: var(--font-lg);
+}
+.retention-inspector p {
+  margin: var(--space) 0 0;
+  font-size: var(--font-sm);
+  line-height: var(--line-body);
+}
+.retention-inspector header p,
+.retention-inspector fieldset p,
+.retention-chart p {
+  color: var(--muted);
+}
+.retention-inspector form,
+.retention-results,
+.retention-chart {
+  display: grid;
+  gap: calc(var(--space) * 3);
+  min-width: 0;
+}
+.retention-inspector fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: calc(var(--space) * 3) 0;
+  border: 0;
+  border-top: var(--border-hairline);
+}
+.retention-inspector legend {
+  color: var(--ink);
+  font-weight: 600;
+  padding-inline-end: calc(var(--space) * 3);
+}
+.retention-examples {
+  display: flex;
+  gap: calc(var(--space) * 2);
+  flex-wrap: wrap;
+  margin-bottom: calc(var(--space) * 3);
+}
+.retention-candidates,
+.retention-controls {
+  display: grid;
+  gap: calc(var(--space) * 3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+.retention-controls {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+}
+.retention-inspector fieldset label {
+  display: grid;
+  gap: var(--space);
+  align-content: start;
+  color: var(--muted);
+  font-size: var(--font-sm);
+}
+.retention-inspector textarea {
+  resize: vertical;
+  min-height: 3rem;
+  width: 100%;
+  border: var(--border-hairline);
+  border-radius: var(--radius-sm);
+  background: var(--sheet);
+  color: var(--ink);
+  padding: calc(var(--space) * 2);
+  font: inherit;
+  line-height: var(--line-body);
+}
+.retention-inspector textarea:focus-visible {
+  outline: 2px solid var(--pencil);
+}
+.retention-inspector form > button {
+  justify-self: start;
+}
+.retention-veto,
+.retention-clear {
+  border-inline-start: 3px solid var(--red);
+  background: var(--red-wash);
+  color: var(--ink);
+  padding: calc(var(--space) * 3);
+}
+.retention-veto mark {
+  background: var(--sheet);
+  color: var(--red);
+  border: var(--border-hairline);
+  padding: 0 var(--space);
+  font-family: var(--font-mono);
+}
+.retention-clear {
+  border-color: var(--ok);
+  background: var(--ok-wash);
+}
+.retention-chart svg {
+  display: block;
+  width: 100%;
+  max-width: 52rem;
+  justify-self: center;
+}
+.retention-chart svg text {
+  font-family: var(--font-mono);
+  font-size: var(--font-sm);
+  fill: var(--muted);
+}
+.ret-grid {
+  stroke: var(--rule);
+}
+.ret-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.ret-ephemeral {
+  stroke: var(--warn);
+  stroke-dasharray: 2 4;
+}
+.ret-standard {
+  stroke: var(--pencil);
+  stroke-dasharray: 8 4;
+}
+.ret-durable {
+  stroke: var(--ok);
+  stroke-dasharray: 8 3 2 3;
+}
+.ret-simulated {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+.ret-guide {
+  stroke: var(--muted);
+  stroke-dasharray: 2 3;
+}
+.ret-dot {
+  fill: var(--ink);
+  stroke: var(--sheet);
+}
+.retention-scrubber {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space) * 3);
+  font-size: var(--font-sm);
+}
+.retention-scrubber input {
+  flex: 1;
+  width: 0;
+  accent-color: var(--pencil);
+}
+.retention-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: calc(var(--space) * 3);
+  margin: 0 0 calc(var(--space) * 3);
+}
+.retention-values > div {
+  padding-inline-start: calc(var(--space) * 2);
+  border-inline-start: 3px solid var(--ink);
+}
+.retention-values .ret-value-ephemeral {
+  border-inline-start: 3px dotted var(--warn);
+}
+.retention-values .ret-value-standard {
+  border-inline-start: 3px dashed var(--pencil);
+}
+.retention-values .ret-value-durable {
+  border-inline-start: 3px double var(--ok);
+}
+.retention-values dt {
+  color: var(--muted);
+  font-size: var(--font-xs);
+}
+.retention-values dd {
+  color: var(--ink);
+  margin: var(--space) 0 0;
+  font-variant-numeric: tabular-nums;
+}
+.retention-chart table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+  font-size: var(--font-sm);
+}
+.retention-chart th,
+.retention-chart td {
+  border-bottom: var(--border-hairline);
+  padding: calc(var(--space) * 2);
+  text-align: start;
+}
+.ret-transition {
+  fill: var(--sheet);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+@media (max-width: 600px) {
+  .retention-chart svg text {
+    font-size: var(--font-xl);
+  }
+  .retention-chart table {
+    table-layout: fixed;
+    overflow-wrap: anywhere;
+  }
+  .retention-chart th,
+  .retention-chart td {
+    padding-inline: var(--space);
+  }
+}
