@@ -1,19 +1,26 @@
 # Copyright 2026 Datakeel contributors
 # SPDX-License-Identifier: Apache-2.0
 
-"""Detect local formats and stage image folders or explicit JSONL/CSV record manifests."""
+"""Detect local formats and stage image folders or projected record manifests."""
 
 import csv
 import hashlib
 import io
 import json
+from collections.abc import Iterable
 from pathlib import Path
 
 from datakeel.core.annotation_models import AnnotationRecord
 from datakeel.core.errors import ValidationError
 from datakeel.core.models import FileItem
 from datakeel.core.training_models import SplitName
-from datakeel.delivery.audit_models import AuditEntry, AuditFormat, AuditImport, AuditRecord
+from datakeel.delivery.audit_models import (
+    AuditEntry,
+    AuditFormat,
+    AuditImport,
+    AuditRecord,
+    validate_local_parquet_path,
+)
 from datakeel.delivery.audit_paths import relative_name, source_text, stage_source
 
 
@@ -85,12 +92,8 @@ def manifest_names(
 def _record_entry(
     record: AuditRecord, identity: str, root: Path, manifest: str, workspace: Path
 ) -> AuditEntry:
-    if (record.path is None) == (record.text is None):
-        message = "Each record requires exactly one of path or text"
-        raise ValidationError(message)
     if record.path is not None:
-        name = relative_name(str(Path(manifest).parent), record.path)
-        entry = stage_image(root, name, workspace)
+        entry = stage_image(root, identity, workspace)
     else:
         text = (record.text or "").encode("utf-8")
         destination = workspace / (hashlib.sha256(identity.encode()).hexdigest() + ".txt")
@@ -103,7 +106,7 @@ def _record_entry(
                 modality="text",
                 sha256=hashlib.sha256(text).hexdigest(),
                 size=len(text),
-                metadata={"empty": not text.strip()},
+                metadata={"empty": not text.strip(), "format": "text"},
             )
         )
     annotations = (
@@ -126,11 +129,35 @@ def _record_entry(
     )
 
 
-def import_records(
-    root: Path, manifests: tuple[str, ...], workspace: Path, format_name: AuditFormat
+def stage_records(
+    root: Path,
+    rows: Iterable[tuple[str, int, AuditRecord]],
+    workspace: Path,
+    format_name: AuditFormat,
 ) -> AuditImport:
-    """Import one text record or referenced image per JSONL/CSV row, preserving declared splits."""
+    """Stage each logical sample once, using shard-relative paths or one-based row identities."""
     entries: list[AuditEntry] = []
+    identities: set[str] = set()
+    for manifest, index, record in rows:
+        if (record.path is None) == (record.text is None):
+            message = "Each record requires exactly one of path or text"
+            raise ValidationError(message)
+        identity = f"{manifest}#{index}"
+        if record.path is not None:
+            if format_name == "parquet":
+                validate_local_parquet_path(record.path)
+            identity = relative_name(str(Path(manifest).parent), record.path)
+        if identity in identities:
+            message = "Dataset manifests reference a sample more than once"
+            raise ValidationError(message)
+        identities.add(identity)
+        entries.append(_record_entry(record, identity, root, manifest, workspace))
+    return AuditImport(format=format_name, entries=tuple(entries))
+
+
+def _manifest_rows(
+    root: Path, manifests: tuple[str, ...], format_name: AuditFormat
+) -> Iterable[tuple[str, int, AuditRecord]]:
     for manifest in manifests:
         text = source_text(root, manifest)
         rows = (
@@ -145,8 +172,12 @@ def import_records(
                 AuditRecord.model_validate_json(line) for line in text.splitlines() if line.strip()
             )
         )
-        entries.extend(
-            _record_entry(record, f"{manifest}#{index}", root, manifest, workspace)
-            for index, record in enumerate(rows, 1)
-        )
-    return AuditImport(format=format_name, entries=tuple(entries))
+        for index, record in enumerate(rows, 1):
+            yield manifest, index, record
+
+
+def import_records(
+    root: Path, manifests: tuple[str, ...], workspace: Path, format_name: AuditFormat
+) -> AuditImport:
+    """Import text or referenced images from local JSONL/CSV manifests."""
+    return stage_records(root, _manifest_rows(root, manifests, format_name), workspace, format_name)

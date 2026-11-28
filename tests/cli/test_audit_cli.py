@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+import importlib
+import importlib.util
 import json
 from typing import TYPE_CHECKING, Any
 
@@ -364,3 +366,224 @@ def test_fail_under_includes_the_exact_threshold(
     code, output = invoke(str(manifest), "--json", "--fail-under", "100")
     assert code == 0
     assert _document(output)["quality"]["total"] == 100
+
+
+requires_arrow = pytest.mark.skipif(
+    importlib.util.find_spec("pyarrow") is None, reason="requires user-installed PyArrow"
+)
+
+
+def _write_parquet(path: Path, data: dict[str, list[object]]) -> None:
+    arrow = importlib.import_module("pyarrow")
+    parquet = importlib.import_module("pyarrow.parquet")
+    # Give null strings their declared type even when every value in one shard is absent.
+    fields = {
+        name: arrow.array(values, type=arrow.string() if name != "unused" else arrow.binary())
+        for name, values in data.items()
+    }
+    parquet.write_table(arrow.table(fields), path)
+
+
+@requires_arrow
+@pytest.mark.parametrize("content", ["text", "path"])
+def test_real_parquet_shards_match_jsonl_native_audit(
+    tmp_path: Path, invoke: Callable[..., tuple[int, str]], content: str, offline_network: None
+) -> None:
+    """Compare all scores, split coverage, direct pairs and gates across equivalent sources."""
+    jsonl_rows: dict[str, str] = {}
+    for shard, partition, label in (("b", "test", None), ("a", "train", "样例")):
+        value = f"{shard}.png" if content == "path" else "重复样本 ☕"
+        if content == "path":
+            _image(tmp_path, value)
+        record = {content: value, "split": partition, "label": label, "group": "共同分组"}
+        jsonl_rows[shard] = json.dumps(record)
+        _write_parquet(
+            tmp_path / f"{shard}.parquet",
+            {
+                "body": [value],
+                "fold": [partition],
+                "tag": [label],
+                "group": ["共同分组"],
+                "unused": [bytes(65536)],
+            },
+        )
+    reference = tmp_path / "reference.jsonl"
+    reference.write_text("\n".join(jsonl_rows[name] for name in sorted(jsonl_rows)))
+    common = ("--json", "--fail-on-leakage", "--format")
+    flags = (f"--{content}-column", "body", "--split-column", "fold", "--label-column", "tag")
+    limits = ("--max-records", "2", "--max-decoded-bytes", "128")
+    args = (str(tmp_path), *common, "parquet", *flags, *limits)
+    code, output = invoke(*args)
+    assert code == 1
+    assert invoke(*args) == (code, output)
+    ref_code, ref_output = invoke(str(reference), *common, "jsonl")
+    assert ref_code == code
+    report = _document(output)
+    assert report["format"] == "parquet"
+    assert report["splits"] == {"train": 1, "test": 1}
+    assert report["gate_failures"] == ["cross_split_leakage"]
+    expected_kinds = {"exact", "group", "image"} if content == "path" else {"exact", "group"}
+    assert {p["kind"] for p in report["leakage"]["pairs"]} == expected_kinds
+    # Convert only the two source coordinates. The native evidence and gates must match.
+    coordinates = {"a.parquet#1": "reference.jsonl#1", "b.parquet#1": "reference.jsonl#2"}
+    for pair in report["leakage"]["pairs"]:
+        for key in ("left_id", "right_id"):
+            pair[key] = coordinates.get(pair[key], pair[key])
+    expected = _document(ref_output)
+    for result in (report, expected):
+        del result["format"], result["leakage"]["version_id"]
+    assert report == expected
+
+
+@requires_arrow
+def test_real_parquet_record_limit_and_multibyte_payload_fail_without_report(
+    tmp_path: Path, invoke: Callable[..., tuple[int, str]]
+) -> None:
+    """A footer over the default cap and one byte beyond a selected limit both fail closed."""
+    path = tmp_path / "input.parquet"
+    report = tmp_path / "audit.md"
+    args = (str(path), "--json", "--format", "parquet", "--report", str(report))
+    _write_parquet(path, {"text": ["x"] * 10001})
+    code, output = invoke(*args)
+    assert code == 2
+    assert set(_document(output)) == {"error"}
+    assert not report.exists()
+    _write_parquet(path, {"text": ["红"], "label": ["é"]})
+    code, output = invoke(*args, "--max-decoded-bytes", "4")
+    assert code == 2
+    assert set(_document(output)) == {"error"}
+    assert not report.exists()
+    assert invoke(*args, "--max-decoded-bytes", "5")[0] == 0
+    assert report.is_file()
+
+
+@requires_arrow
+def test_real_parquet_missing_split_fails_leakage_gate(
+    tmp_path: Path, invoke: Callable[..., tuple[int, str]]
+) -> None:
+    """Keep an unassigned row in the denominator even with train and test represented."""
+    path = tmp_path / "input.parquet"
+    _write_parquet(path, {"text": ["alpha", "bravo", "charlie"], "split": ["train", "test", None]})
+    code, output = invoke(str(path), "--format", "parquet", "--json", "--fail-on-leakage")
+    assert code == 1
+    result = _document(output)
+    assert result["leakage_status"] == "incomplete_splits"
+    assert result["unassigned_count"] == 1
+    assert result["gate_failures"] == ["leakage_check_incomplete"]
+
+
+@requires_arrow
+@pytest.mark.parametrize(
+    "names",
+    [
+        ["a.png", "./a.png"],
+        ["../outside.png"],
+        ["/outside.png"],
+        ["linked.png"],
+        ["links/a.png"],
+        ["https://example.invalid/a.png"],
+        ["s3://example-bucket/a.png"],
+    ],
+)
+def test_real_parquet_rejects_duplicate_or_unsafe_references(
+    tmp_path: Path, invoke: Callable[..., tuple[int, str]], names: list[str], offline_network: None
+) -> None:
+    """Path columns use the same confined, no-follow file opens as native image manifests."""
+    dataset = tmp_path / "dataset"
+    _image(dataset, "a.png")
+    outside = _image(tmp_path, "outside.png")
+    (dataset / "linked.png").symlink_to(outside)
+    (dataset / "links").symlink_to(tmp_path, target_is_directory=True)
+    path = dataset / "input.parquet"
+    _write_parquet(path, {"path": list(names)})
+    code, output = invoke(str(path), "--format", "parquet", "--json")
+    assert code == 2
+    assert set(_document(output)) == {"error"}
+    if len(names) == 2:
+        assert "more than once" in _document(output)["error"]["message"]
+
+
+def test_parquet_rejects_linked_targets_and_remote_locations(
+    tmp_path: Path,
+    invoke: Callable[..., tuple[int, str]],
+    offline_network: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Decline unsafe target spelling, linked targets, linked parents and directory shards."""
+    monkeypatch.setattr(
+        "datakeel.delivery.audit_parquet._load_reader",
+        lambda: pytest.fail("Invalid targets must be rejected before opening Parquet"),
+    )
+    dataset = tmp_path / "dataset"
+    dataset.mkdir()
+    path = dataset / "input.parquet"
+    path.touch()
+    (dataset / "linked.parquet").symlink_to(path)
+    linked = tmp_path / "alias"
+    linked.symlink_to(dataset, target_is_directory=True)
+    for target in (
+        dataset,
+        dataset / "linked.parquet",
+        linked,
+        linked / path.name,
+        "hf://datasets/sample",
+        "https://example.invalid/a.parquet",
+        "//host/data",
+    ):
+        code, output = invoke(str(target), "--format", "parquet", "--json")
+        assert code == 2
+        assert _document(output)["error"]["code"] == "audit_input_error"
+
+
+def test_missing_arrow_only_blocks_parquet_audits(
+    tmp_path: Path, invoke: Callable[..., tuple[int, str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The real CLI reaches native scoring for JSONL with the optional adapter unavailable."""
+    imports: list[str] = []
+    original = importlib.import_module
+
+    def without_arrow(name: str, package: str | None = None) -> object:
+        if name.startswith("pyarrow"):
+            imports.append(name)
+            raise ModuleNotFoundError(name)
+        return original(name, package)
+
+    monkeypatch.setattr(importlib, "import_module", without_arrow)
+    jsonl = tmp_path / "data.jsonl"
+    jsonl.write_text('{"text":"local sample"}')
+    assert invoke(str(jsonl), "--json")[0] == 0
+    assert not imports
+    path = tmp_path / "input.parquet"
+    path.touch()
+    code, output = invoke(str(path), "--json", "--format", "parquet")
+    assert code == 2
+    assert imports
+    assert "pip install pyarrow" in _document(output)["error"]["message"]
+
+
+@requires_arrow
+def test_corrupt_checksummed_page_in_last_shard_aborts_whole_audit(
+    tmp_path: Path, invoke: Callable[..., tuple[int, str]]
+) -> None:
+    """A changed data byte in an otherwise readable shard cannot produce a partial report."""
+    arrow = importlib.import_module("pyarrow")
+    parquet = importlib.import_module("pyarrow.parquet")
+    _write_parquet(tmp_path / "a.parquet", {"text": ["first shard"]})
+    last = tmp_path / "b.parquet"
+    marker = "data page with checksum"
+    parquet.write_table(
+        arrow.table({"text": [marker]}),
+        last,
+        write_page_checksum=True,
+        write_statistics=False,
+        use_dictionary=False,
+        compression="NONE",
+    )
+    payload = last.read_bytes()
+    assert payload.count(marker.encode()) == 1
+    last.write_bytes(payload.replace(marker.encode(), marker.upper().encode()))
+    report = tmp_path / "result.md"
+    code, output = invoke(str(tmp_path), "--format", "parquet", "--json", "--report", str(report))
+    assert code == 2
+    assert set(_document(output)) == {"error"}
+    assert not report.exists()

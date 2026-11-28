@@ -14,6 +14,34 @@ from typing import BinaryIO
 from datakeel.core.errors import ValidationError
 
 
+@contextmanager
+def _open_directory(path: Path) -> Generator[int]:
+    absolute = path.absolute()
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    descriptor = os.open(absolute.anchor, flags)
+    try:
+        for component in absolute.parts[1:]:
+            nested = os.open(component, flags, dir_fd=descriptor)
+            os.close(descriptor)
+            descriptor = nested
+        yield descriptor
+    finally:
+        os.close(descriptor)
+
+
+def parquet_root(target: Path) -> tuple[Path, str | None]:
+    """Select an explicit local target without resolving through a symlinked parent."""
+    target = target.absolute()
+    with _open_directory(target.parent) as directory:
+        mode = os.stat(target.name or ".", dir_fd=directory, follow_symlinks=False).st_mode
+    if stat.S_ISDIR(mode):
+        return target, None
+    if stat.S_ISREG(mode):
+        return target.parent, target.name
+    message = "Parquet target must be a regular file or directory and must not be a symlink"
+    raise ValidationError(message)
+
+
 def audit_root(target: Path) -> tuple[Path, str | None]:
     """Use a directory, or the parent of an explicitly selected manifest, as the read scope."""
     if target.is_symlink():
@@ -45,14 +73,7 @@ def open_source(root: Path, relative: str) -> Generator[BinaryIO]:
     if not parts:
         message = "Expected a dataset file"
         raise ValidationError(message)
-    descriptor = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-    try:
-        for component in parts[:-1]:
-            nested = os.open(
-                component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=descriptor
-            )
-            os.close(descriptor)
-            descriptor = nested
+    with _open_directory(root.joinpath(*parts[:-1])) as descriptor:
         file_descriptor = os.open(
             parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=descriptor
         )
@@ -61,8 +82,6 @@ def open_source(root: Path, relative: str) -> Generator[BinaryIO]:
                 message = "Dataset sources must be regular files"
                 raise ValidationError(message)
             yield stream
-    finally:
-        os.close(descriptor)
 
 
 def source_text(root: Path, relative: str) -> str:
@@ -77,16 +96,25 @@ def stage_source(root: Path, relative: str, destination: Path) -> None:
         shutil.copyfileobj(source, output)
 
 
-def scan_sources(root: Path) -> tuple[str, ...]:
+def scan_sources(root: Path, *, suffix: str | None = None) -> tuple[str, ...]:
     """Enumerate deterministically without following directory links or opening linked files."""
     result: list[str] = []
-    for directory, subdirs, files in root.walk(on_error=_scan_error, follow_symlinks=False):
-        for name in (*subdirs, *files):
-            candidate = directory / name
-            if candidate.is_symlink():
-                message = "Dataset symlinks are not allowed"
-                raise ValidationError(message)
-        result.extend((directory / name).relative_to(root).as_posix() for name in files)
+    pending = [Path()]
+    while pending:
+        relative = pending.pop()
+        with (
+            _open_directory(root / relative) as descriptor,
+            os.scandir(descriptor) as children,
+        ):
+            for child in children:
+                name = relative / child.name
+                if child.is_symlink():
+                    message = "Dataset symlinks are not allowed"
+                    raise ValidationError(message)
+                if child.is_dir(follow_symlinks=False):
+                    pending.append(name)
+                elif suffix is None or name.suffix.lower() == suffix:
+                    result.append(name.as_posix())
     return tuple(sorted(result))
 
 
@@ -102,7 +130,3 @@ def manifest_reference(root: Path, manifest: str, value: str) -> str:
             raise
         with open_source(root, fallback):
             return fallback
-
-
-def _scan_error(error: OSError) -> None:
-    raise error

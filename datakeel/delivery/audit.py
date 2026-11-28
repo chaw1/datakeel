@@ -6,6 +6,7 @@
 import hashlib
 import json
 from collections import Counter
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -19,10 +20,18 @@ from datakeel.delivery.audit_import import (
     import_records,
     manifest_names,
     stage_image,
+    stage_records,
 )
 from datakeel.delivery.audit_inspection import inspect_entries, training_sample
-from datakeel.delivery.audit_models import AuditEntry, AuditImport, AuditRequest, AuditResult
-from datakeel.delivery.audit_paths import audit_root, scan_sources
+from datakeel.delivery.audit_models import (
+    AuditEntry,
+    AuditImport,
+    AuditRequest,
+    AuditResult,
+    ParquetAuditOptions,
+)
+from datakeel.delivery.audit_parquet import iter_parquet_records
+from datakeel.delivery.audit_paths import audit_root, parquet_root, scan_sources
 from datakeel.quality.scoring import score_quality
 from datakeel.storage.database import Database
 from datakeel.training.leakage import leakage_report
@@ -31,6 +40,15 @@ MIN_SPLITS = 2
 
 
 def _import(request: AuditRequest, workspace: Path) -> AuditImport:
+    if request.format == "parquet":
+        root, selected = parquet_root(request.path)
+        files = (selected,) if selected else scan_sources(root, suffix=".parquet")
+        if not files or (selected and Path(selected).suffix.lower() != ".parquet"):
+            message = "Parquet audit requires a .parquet file or a directory of .parquet shards"
+            raise ValidationError(message)
+        options = request.parquet or ParquetAuditOptions()
+        with closing(iter_parquet_records(root, files, options)) as rows:
+            return stage_records(root, rows, workspace, "parquet")
     root, selected = audit_root(request.path)
     files = (
         scan_sources(root)

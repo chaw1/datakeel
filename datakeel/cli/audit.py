@@ -15,7 +15,7 @@ from rich.console import Console
 from datakeel.cli.parsers import CommandGroup
 from datakeel.core.errors import DatakeelError
 from datakeel.delivery.audit import audit_dataset
-from datakeel.delivery.audit_models import AuditRequest, AuditResult
+from datakeel.delivery.audit_models import AuditRequest, AuditResult, ParquetAuditOptions
 from datakeel.persistence import Database
 from datakeel.persistence.canonical import canonical_schema
 from datakeel.persistence.legacy import schema_contributions
@@ -24,14 +24,34 @@ from datakeel.persistence.legacy import schema_contributions
 def register_parser(commands: CommandGroup) -> None:
     """Register audit before application settings, routing and configured storage initialization."""
     command = commands.add_parser("audit")
-    command.add_argument("path", type=Path)
+    command.add_argument("path")
     command.add_argument(
-        "--format", choices=["auto", "images", "coco", "yolo", "jsonl", "csv"], default="auto"
+        "--format",
+        choices=["auto", "images", "coco", "yolo", "jsonl", "csv", "parquet"],
+        default="auto",
     )
     command.add_argument("--json", action="store_true", dest="json_output")
     command.add_argument("--report", type=Path)
     command.add_argument("--fail-under", type=float)
     command.add_argument("--fail-on-leakage", action="store_true")
+    parquet = command.add_argument_group("local Parquet input (--format parquet)")
+    for role in ("text", "path", "split", "label", "group"):
+        parquet.add_argument(
+            f"--{role}-column", metavar="NAME", help=f"use NAME as the {role} column"
+        )
+    parquet.add_argument("--max-records", type=int, help="total record limit (default 10,000)")
+    parquet.add_argument(
+        "--max-decoded-bytes", type=int, help="selected UTF-8 payload limit (default 64 MiB)"
+    )
+
+
+def _parquet_options(args: argparse.Namespace) -> ParquetAuditOptions | None:
+    values = {
+        name: value
+        for name, value in vars(args).items()
+        if name in ParquetAuditOptions.model_fields and value is not None
+    }
+    return ParquetAuditOptions.model_validate(values) if values else None
 
 
 def markdown_report(result: AuditResult) -> str:
@@ -72,6 +92,7 @@ def dispatch(args: argparse.Namespace) -> None:
             format=args.format,
             fail_under=args.fail_under,
             fail_on_leakage=args.fail_on_leakage,
+            parquet=_parquet_options(args),
         )
         with TemporaryDirectory(prefix="datakeel-audit-") as temporary:
             workspace = Path(temporary)

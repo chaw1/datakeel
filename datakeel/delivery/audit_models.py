@@ -3,17 +3,62 @@
 
 """Frozen local audit inputs and deterministic, portable result contracts."""
 
+import re
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import Field
+from pydantic import Field, ValidationInfo, field_validator, model_validator
 
 from datakeel.core.annotation_models import AnnotationRecord
 from datakeel.core.models import BoundaryModel, FileItem
 from datakeel.core.training_models import LeakageReport, SplitName
 from datakeel.quality.models import QualityView
 
-AuditFormat = Literal["auto", "images", "coco", "yolo", "jsonl", "csv"]
+AuditFormat = Literal["auto", "images", "coco", "yolo", "jsonl", "csv", "parquet"]
+
+
+def validate_local_parquet_path(value: str) -> None:
+    """Reject URI and network path syntax before any filesystem access or path normalization."""
+    if (
+        not value
+        or "\x00" in value
+        or "\\" in value
+        or value.startswith("//")
+        or re.match(r"^[a-zA-Z][a-zA-Z0-9+.\-]*:", value)
+    ):
+        message = "Parquet audit requires local paths without URI, drive or network prefixes"
+        raise ValueError(message)
+
+
+class ParquetAuditOptions(BoundaryModel):
+    """Select source columns and bound the total rows and decoded payload across all shards."""
+
+    text_column: str | None = None
+    path_column: str | None = None
+    split_column: str | None = None
+    label_column: str | None = None
+    group_column: str | None = None
+    max_records: int = Field(default=10_000, gt=0, strict=True)
+    max_decoded_bytes: int = Field(default=64 * 1024 * 1024, gt=0, strict=True)
+
+    @model_validator(mode="after")
+    def validate_mapping(self) -> Self:
+        """An explicit source name identifies exactly one role in the audit record."""
+        if self.text_column is not None and self.path_column is not None:
+            message = "Select only one Parquet content column: --text-column or --path-column"
+            raise ValueError(message)
+        names = (
+            self.text_column,
+            self.path_column,
+            self.split_column,
+            self.label_column,
+            self.group_column,
+        )
+        selected = [name for name in names if name is not None]
+        if any(not name.strip() for name in selected) or len(set(selected)) != len(selected):
+            message = "Explicit Parquet column names must be nonblank and unique"
+            raise ValueError(message)
+        return self
 
 
 class AuditEntry(BoundaryModel):
@@ -33,7 +78,7 @@ class AuditImport(BoundaryModel):
 
 
 class AuditRecord(BoundaryModel):
-    """Document the explicit JSONL/CSV vocabulary; reject misspelled input fields."""
+    """Describe a manifest row or projected Parquet record."""
 
     path: str | None = None
     text: str | None = None
@@ -45,10 +90,27 @@ class AuditRecord(BoundaryModel):
 class AuditRequest(BoundaryModel):
     """Select local input and optional CI gates without loading application settings."""
 
-    path: Path
     format: AuditFormat = "auto"
+    path: Path
     fail_under: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
     fail_on_leakage: bool = False
+    parquet: ParquetAuditOptions | None = None
+
+    @field_validator("path", mode="before")
+    @classmethod
+    def validate_target(cls, value: object, info: ValidationInfo) -> object:
+        """Retain the raw target spelling when checking for remote paths."""
+        if info.data.get("format") == "parquet" and isinstance(value, (str, Path)):
+            validate_local_parquet_path(str(value))
+        return value
+
+    @model_validator(mode="after")
+    def validate_options(self) -> Self:
+        """Reject options that would be silently ignored by another format."""
+        if self.parquet is not None and self.format != "parquet":
+            message = "Parquet column and limit options require --format parquet"
+            raise ValueError(message)
+        return self
 
 
 class AuditResult(BoundaryModel):
