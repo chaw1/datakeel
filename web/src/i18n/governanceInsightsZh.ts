@@ -24,7 +24,7 @@ export const governanceInsightsZh: Record<
   govTreeSpanId: "OTLP 追踪 ID / 跨度 ID",
   govTreeActual: "已计费 {cost}",
   govTreeUnknown: "预估 {cost}",
-  govTreeTokens: "计费口径 {count} 个 token",
+  govTreeTokens: "计费口径 {count} 个词元",
   govTreeCount: "{count} 个跨度",
   govTreeDetails: "跨度详情",
   govTreeBranch: "切换 {name} 的子节点",

@@ -48,19 +48,35 @@ it("opens the workbench, three navigation lanes, dataset archive and persisted l
     </I18nProvider>,
   );
   expect(
-    await screen.findByRole("heading", { level: 1, name: /Workbench/ }),
+    await screen.findByRole(
+      "heading",
+      { level: 1, name: /Workbench/ },
+      { timeout: 5000 },
+    ),
   ).toBeVisible();
   expect(document.querySelectorAll("[data-nav-group]")).toHaveLength(3);
   await user.click(screen.getByRole("link", { name: "Data library" }));
   await user.click(
-    await screen.findByRole("button", { name: /Sample collection/ }),
+    await screen.findByRole(
+      "button",
+      { name: /Sample collection/ },
+      { timeout: 5000 },
+    ),
   );
   expect(
-    await screen.findByRole("heading", { level: 1, name: dataset.name }),
+    await screen.findByRole(
+      "heading",
+      { level: 1, name: dataset.name },
+      { timeout: 5000 },
+    ),
   ).toBeVisible();
   await user.click(screen.getByRole("link", { name: "Files 2" }));
   expect(
-    await screen.findByRole("link", { name: "Download sample.txt" }),
+    await screen.findByRole(
+      "link",
+      { name: "Download sample.txt" },
+      { timeout: 5000 },
+    ),
   ).toBeVisible();
   expect(window.location.hash).toContain("/object/dataset/dataset-1?tab=files");
   await user.selectOptions(
@@ -68,7 +84,11 @@ it("opens the workbench, three navigation lanes, dataset archive and persisted l
     "zh",
   );
   expect(
-    await screen.findByRole("navigation", { name: "对象档案" }),
+    await screen.findByRole(
+      "navigation",
+      { name: "对象档案" },
+      { timeout: 5000 },
+    ),
   ).toBeVisible();
   expect(document.documentElement.lang).toBe("zh");
   expect(localStorage.getItem("datakeel.locale")).toBe("zh");

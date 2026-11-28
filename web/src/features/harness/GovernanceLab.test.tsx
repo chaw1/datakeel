@@ -122,7 +122,7 @@ it("arranges unordered spans by parent, follows delegation links and keeps the f
   await user.click(screen.getByRole("button", { name: "Language" }));
   expect(screen.getByRole("heading", { name: "执行追踪树" })).toBeVisible();
   expect(screen.getByText("已脱敏")).toBeVisible();
-  expect(screen.getByText("计费口径 16 个 token")).toBeVisible();
+  expect(screen.getByText("计费口径 16 个词元")).toBeVisible();
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(fetcher).toHaveBeenCalledWith(
     "/api/harness/trace-tree/run%20%231",

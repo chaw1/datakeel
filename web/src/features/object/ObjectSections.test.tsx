@@ -55,6 +55,8 @@ it("retains the complete dataset quality view for dataset objects", () => {
   );
   expect(screen.getByText("83.5", { exact: true })).toBeVisible();
   expect(
-    screen.getByRole("heading", { name: "A clearer picture of your data" }),
+    screen.getByRole("heading", {
+      name: "Five dimensions. One weighted score.",
+    }),
   ).toBeVisible();
 });
