@@ -1,8 +1,10 @@
-import { EmptyState, PageHeader, Surface } from "../components/ui";
+import { Badge, EmptyState, PageHeader, Surface } from "../components/ui";
 import { objectHref } from "../features/object/navigation";
 import { useI18n } from "../i18n/useI18n";
 
 import type { DatasetSummary } from "../app/useDashboard";
+
+import "../features/quality/quality-polish.css";
 
 export function QualityWorkspacePage({
   datasets,
@@ -12,17 +14,20 @@ export function QualityWorkspacePage({
   alertsOnly: boolean;
 }) {
   const { t } = useI18n();
-  const shown = datasets.filter(
-    (dataset) =>
-      !alertsOnly ||
-      (dataset.quality_score != null && dataset.quality_score < 60),
+  const measured = datasets.filter((dataset) => dataset.quality_score != null);
+  const alerts = measured.filter(
+    (dataset) => (dataset.quality_score ?? 100) < 60,
+  );
+  const shown = [...(alertsOnly ? alerts : datasets)].sort(
+    (a, b) => (a.quality_score ?? Infinity) - (b.quality_score ?? Infinity),
   );
   return (
-    <>
+    <div className="quality-workspace">
       <PageHeader
         title={t("qualityDatasets", { count: shown.length })}
+        subtitle={t("polishQualityIntro")}
         actions={
-          <label>
+          <label className="quality-alert-toggle">
             <input
               type="checkbox"
               checked={alertsOnly}
@@ -36,53 +41,126 @@ export function QualityWorkspacePage({
           </label>
         }
       />
-      <Surface className="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>{t("sourceDataset")}</th>
-              <th>{t("qualityScore")}</th>
-              <th>{t("detailsLink")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((dataset) => (
-              <tr key={dataset.id}>
-                <td>{dataset.name}</td>
-                <td>
-                  {dataset.quality_score == null
-                    ? t("scoreNotMeasured")
-                    : dataset.quality_score.toFixed(1)}
-                </td>
-                <td>
-                  <a
-                    className="text-button"
-                    href={objectHref({
-                      kind: "dataset",
-                      id: dataset.id,
-                      tab: "quality",
-                    })}
-                  >
-                    {t("detailsLink")}
-                  </a>
-                </td>
+      <dl className="quality-workspace-summary">
+        {(
+          [
+            ["polishDatasets", datasets.length],
+            ["polishMeasured", measured.length],
+            ["polishAlerts", alerts.length],
+            ["polishUnmeasured", datasets.length - measured.length],
+          ] as const
+        ).map(([label, count]) => (
+          <div key={label}>
+            <dt>{t(label)}</dt>
+            <dd>{count}</dd>
+          </div>
+        ))}
+      </dl>
+      {shown.length > 0 ? (
+        <Surface className="table-scroll quality-workspace-table">
+          <table>
+            <thead>
+              <tr>
+                <th>{t("sourceDataset")}</th>
+                <th>{t("qualityScore")}</th>
+                <th>{t("polishStatus")}</th>
+                <th>{t("detailsLink")}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </Surface>
-      {!shown.length && (
+            </thead>
+            <tbody>
+              {shown.map((dataset) => (
+                <tr key={dataset.id}>
+                  <th scope="row">{dataset.name}</th>
+                  <td>
+                    {dataset.quality_score == null ? (
+                      <span className="muted">{t("scoreNotMeasured")}</span>
+                    ) : (
+                      <div
+                        className="quality-workspace-score"
+                        data-warning={dataset.quality_score < 60}
+                      >
+                        <strong>{dataset.quality_score.toFixed(1)}</strong>
+                        <div
+                          className="quality-workspace-bar"
+                          aria-label={t("polishDimensionScore", {
+                            dimension: dataset.name,
+                          })}
+                        >
+                          <meter
+                            className="quality-native-meter"
+                            min={0}
+                            max={100}
+                            value={Math.max(
+                              0,
+                              Math.min(100, dataset.quality_score),
+                            )}
+                            aria-label={t("polishDimensionScore", {
+                              dimension: dataset.name,
+                            })}
+                          />
+                          <span
+                            style={{
+                              width: `${String(Math.max(0, Math.min(100, dataset.quality_score)))}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </td>
+                  <td>
+                    <Badge
+                      tone={
+                        dataset.quality_score == null
+                          ? "neutral"
+                          : dataset.quality_score < 60
+                            ? "warn"
+                            : "accent"
+                      }
+                    >
+                      {t(
+                        dataset.quality_score == null
+                          ? "polishUnmeasured"
+                          : dataset.quality_score < 60
+                            ? "polishBelowThreshold"
+                            : "polishAboveThreshold",
+                      )}
+                    </Badge>
+                  </td>
+                  <td>
+                    <a
+                      className="text-button"
+                      href={objectHref({
+                        kind: "dataset",
+                        id: dataset.id,
+                        tab: "quality",
+                      })}
+                    >
+                      {t("detailsLink")}
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Surface>
+      ) : (
         <EmptyState
-          title={t("noQualityAlerts")}
+          icon="quality"
+          card
+          title={t(datasets.length ? "noQualityAlerts" : "polishQualityEmpty")}
+          description={t(
+            datasets.length ? "polishNoAlertsHint" : "polishQualityEmptyHint",
+          )}
           action={
-            alertsOnly ? (
-              <a className="text-button" href="#/quality">
-                {t("clearFilter")}
-              </a>
-            ) : undefined
+            <a
+              className="button ui-button"
+              href={alertsOnly && datasets.length ? "#/quality" : "#/datasets"}
+            >
+              {t(alertsOnly && datasets.length ? "clearFilter" : "evAddData")}
+            </a>
           }
         />
       )}
-    </>
+    </div>
   );
 }

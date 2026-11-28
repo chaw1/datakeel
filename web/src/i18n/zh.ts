@@ -27,6 +27,7 @@ import { productionZh } from "./productionZh";
 import { releaseZh } from "./releaseZh";
 import { standardsZh } from "./standardsZh";
 import { trainingZh } from "./trainingZh";
+import { uiPolishZh } from "./uiPolishZh";
 import { uiZh } from "./uiZh";
 import { wbCockpitZh } from "./wbCockpitZh";
 import { wbEditorZh } from "./wbEditorZh";
@@ -38,6 +39,7 @@ import { workspaceZh } from "./workspaceZh";
 
 import type { MessageKey } from "./en";
 export const zh: Record<MessageKey, string> = {
+  ...uiPolishZh,
   ...harnessZh,
   agentExecutionMode: "执行模式",
   agentModeAuto: "智能",
@@ -192,9 +194,7 @@ export const zh: Record<MessageKey, string> = {
   scoresAndIssuesAppearAfterTheDatasetIsAnalyzed:
     "分析完成后，评分与问题将在这里显示。",
   scored: "已评分",
-  aClearerPictureOfYourData: "更清晰地了解你的数据",
   fiveDimensionsOneWeightedScore: "五个维度，一个加权评分。",
-  everyFindingComesWithANextStep: "每个问题都有下一步建议。",
   excluded: "· 未计入",
   nA: "不适用",
   noAnnotationEvidenceRemainingWeightsAreNormalized:

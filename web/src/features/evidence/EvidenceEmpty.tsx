@@ -65,6 +65,15 @@ export function EvidenceEmpty({
               : "evNoExtraction",
         )}
       </h3>
+      <p className="muted">
+        {t(
+          kind === "data"
+            ? "polishNoDataHint"
+            : kind === "filtered"
+              ? "polishFilteredHint"
+              : "polishExtractionHint",
+        )}
+      </p>
       {kind === "filtered" ? (
         <ul>
           {conditions.map(([key, label]) => (

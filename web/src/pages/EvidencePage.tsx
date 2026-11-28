@@ -31,6 +31,7 @@ export function EvidencePage({
         className="evidence-page-heading"
         titleClassName="page-title"
         title={t("evTitle", { count })}
+        subtitle={t("polishEvidenceIntro")}
         actions={
           <label className="dataset-selector">
             {t("evDataset")}
@@ -65,6 +66,7 @@ export function EvidencePage({
       ) : (
         <Surface className="evidence-empty" data-empty-kind="data">
           <h3>{t("evNoData")}</h3>
+          <p>{t("polishNoDataHint")}</p>
           <a className="button ui-button" href="#/datasets">
             {t("evAddData")}
           </a>

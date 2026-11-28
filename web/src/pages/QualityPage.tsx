@@ -24,13 +24,11 @@ export function QualityPage({
     data.quality,
   );
   return (
-    <Surface as="section">
+    <Surface as="section" className="quality-dataset-page">
       <div className="card-heading">
         <div>
           <h2>{t("dataQuality")}</h2>
-          <p>
-            {t("weightedScoresForTheLatestVersionWithFindingsYouCanActOn")}{" "}
-          </p>
+          <p>{t("polishQualityIntro")}</p>
         </div>
         <Badge>{t("fiveDimensions")}</Badge>
       </div>
@@ -53,7 +51,12 @@ export function QualityPage({
       </div>
       <ResourceState {...resource} onRetry={resource.reload} />
       {!resource.loading && !resource.error && (
-        <Quality quality={resource.value} />
+        <Quality
+          key={`${selectedId}:${quarantine}`}
+          quality={resource.value}
+          datasetId={selectedId}
+          files={data.files}
+        />
       )}
     </Surface>
   );

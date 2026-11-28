@@ -28,6 +28,7 @@ import { releaseEn } from "./releaseEn";
 import { standardsEn } from "./standardsEn";
 import { trainingEn } from "./trainingEn";
 import { uiEn } from "./uiEn";
+import { uiPolishEn } from "./uiPolishEn";
 import { wbCockpitEn } from "./wbCockpitEn";
 import { wbEditorEn } from "./wbEditorEn";
 import { wbTeamEn } from "./wbTeamEn";
@@ -37,6 +38,7 @@ import { workflowEn } from "./workflowEn";
 import { workspaceEn } from "./workspaceEn";
 
 export const en = {
+  ...uiPolishEn,
   ...harnessEn,
   agentExecutionMode: "Execution mode",
   agentModeAuto: "Auto",
@@ -194,9 +196,7 @@ export const en = {
   scoresAndIssuesAppearAfterTheDatasetIsAnalyzed:
     "Scores and issues appear after the dataset is analyzed.",
   scored: "Scored",
-  aClearerPictureOfYourData: "A clearer picture of your data",
   fiveDimensionsOneWeightedScore: "Five dimensions. One weighted score.",
-  everyFindingComesWithANextStep: "Every finding comes with a next step.",
   excluded: "· excluded",
   nA: "N/A",
   noAnnotationEvidenceRemainingWeightsAreNormalized:

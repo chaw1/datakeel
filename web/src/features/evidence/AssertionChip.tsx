@@ -1,3 +1,4 @@
+import { TriState } from "../../components/TriState";
 import { useI18n } from "../../i18n/useI18n";
 
 import { assertionConcept, assertionValue, stateLabel } from "./assertions";
@@ -15,6 +16,9 @@ export function AssertionChip({
   const value = assertionValue(assertion);
   return (
     <span className={`assertion-chip ${value || "pair"} ${assertion.status}`}>
+      {value && (
+        <TriState value={value} accepted={assertion.status === "accepted"} />
+      )}
       <strong>{assertion.predicate}</strong>
       <span>{assertionConcept(assertion)}</span>
       <span>

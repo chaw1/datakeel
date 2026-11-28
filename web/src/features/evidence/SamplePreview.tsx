@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { useI18n } from "../../i18n/useI18n";
 
 import type { EvidenceSample } from "../../api/types";
@@ -14,7 +16,8 @@ export function SamplePreview({
   numbers?: string[];
 }) {
   const { t } = useI18n();
-  if (!sample.thumbnail_url)
+  const [failedUrl, setFailedUrl] = useState("");
+  if (!sample.thumbnail_url || failedUrl === sample.thumbnail_url)
     return (
       <div
         className="evidence-image image-unavailable"
@@ -26,7 +29,14 @@ export function SamplePreview({
     );
   return (
     <div className="evidence-image">
-      <img src={sample.thumbnail_url} alt={sample.filename} loading="lazy" />
+      <img
+        src={sample.thumbnail_url}
+        alt={sample.filename}
+        loading="lazy"
+        onError={() => {
+          setFailedUrl(sample.thumbnail_url ?? "");
+        }}
+      />
       {boxes.map((box, index) => (
         <span
           className={`annotation-box${activeId === box.concept ? " is-linked" : ""}`}

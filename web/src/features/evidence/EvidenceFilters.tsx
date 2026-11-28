@@ -1,6 +1,7 @@
 import { Button, Input, Select } from "../../components/ui";
 import { useI18n } from "../../i18n/useI18n";
 
+import { EvidenceFilterPills } from "./EvidenceFilterPills";
 import { exampleFilters, initialFilters } from "./query";
 
 import type { EvidenceFilters as Filters } from "./query";
@@ -172,6 +173,7 @@ export function EvidenceFilters({
           ))}
         </div>
       </details>
+      <EvidenceFilterPills value={value} onChange={onChange} />
     </section>
   );
 }

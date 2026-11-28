@@ -33,6 +33,7 @@ export function AssertionReview({
         <article
           className={`assertion-review-card ${assertion.status}${activeId === assertion.id ? " is-active" : ""}${activeConcept === assertionConcept(assertion) ? " is-linked" : ""}`}
           data-assertion-id={assertion.id}
+          aria-current={activeId === assertion.id ? "true" : undefined}
           data-anchor-id={assertionConcept(assertion) ?? undefined}
           onMouseEnter={() => {
             onHover(assertionConcept(assertion) ?? "");

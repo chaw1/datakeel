@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
 import { decideAssertion, evidencePath } from "../../api/evidence";
-import { lineageHref } from "../../app/lineageNavigation";
 import { Footnotes } from "../../components/Footnotes";
 import { ResourceState } from "../../components/ResourceState";
 import { useI18n } from "../../i18n/useI18n";
@@ -10,9 +9,9 @@ import { useResource } from "../../lib/useResource";
 
 import { AssertionReview } from "./AssertionReview";
 import { assertionConcept } from "./assertions";
-import { CaptionEvidence } from "./CaptionEvidence";
-import { anchors, concepts, evidenceSources, reviewOrder } from "./matrix";
-import { SamplePreview } from "./SamplePreview";
+import { EvidenceInspector } from "./EvidenceInspector";
+import { EvidenceShortcutHud } from "./EvidenceShortcutHud";
+import { concepts, evidenceSources, reviewOrder } from "./matrix";
 
 import type { Assertion, EvidenceSample } from "../../api/types";
 import type { LineageTarget } from "../../app/navigation";
@@ -55,11 +54,6 @@ export function EvidenceDrawer({
   const currentId = current?.id ?? "";
   const activeConcept =
     hovered || (current ? assertionConcept(current) : "") || "";
-  const target: LineageTarget = {
-    datasetId: sample.dataset_id,
-    assetId: sample.asset_ref.asset_id,
-    includeSemantic: true,
-  };
   async function decide(assertion: Assertion, status: Assertion["status"]) {
     if (
       !assertion.id ||
@@ -118,14 +112,15 @@ export function EvidenceDrawer({
         event.target.matches("input, textarea, select, [contenteditable=true]"))
     )
       return;
-    if (event.key === "j" || event.key === "k") {
+    const key = event.key.toLowerCase();
+    if (key === "j" || key === "k") {
       event.preventDefault();
       const next = ordered.at(
         Math.max(
           0,
           Math.min(
             ordered.length - 1,
-            ordered.indexOf(current) + (event.key === "j" ? 1 : -1),
+            ordered.indexOf(current) + (key === "j" ? 1 : -1),
           ),
         ),
       );
@@ -140,9 +135,9 @@ export function EvidenceDrawer({
           .find((element) => element.dataset.assertionId === next.id)
           ?.scrollIntoView({ block: "nearest" });
       }
-    } else if (event.key === "a" || event.key === "r") {
+    } else if (key === "a" || key === "r") {
       event.preventDefault();
-      void decide(current, event.key === "a" ? "accepted" : "rejected");
+      void decide(current, key === "a" ? "accepted" : "rejected");
     }
   }
   return (
@@ -150,6 +145,7 @@ export function EvidenceDrawer({
       className="evidence-drawer"
       ref={dialog}
       aria-label={t("evDetails")}
+      aria-keyshortcuts="j k a r Escape"
       onKeyDownCapture={keyboard}
       onCancel={(event) => {
         event.preventDefault();
@@ -165,7 +161,10 @@ export function EvidenceDrawer({
           ×
         </button>
       </div>
-      <p className="evidence-keyboard">{t("evKeyboard")}</p>
+      <EvidenceShortcutHud
+        current={current ? ordered.indexOf(current) + 1 : 0}
+        total={ordered.length}
+      />
       <ResourceState {...resource} onRetry={resource.reload} />
       {error && (
         <p className="error-banner" role="alert">
@@ -179,72 +178,28 @@ export function EvidenceDrawer({
       )}
       {value && (
         <>
-          <div className="evidence-detail-visual">
-            <SamplePreview
+          <div className="evidence-review-layout">
+            <EvidenceInspector
               sample={value}
-              activeId={activeConcept}
-              numbers={concepts(value)}
+              activeConcept={activeConcept}
+              onHover={setHovered}
+              onOpenGraph={onOpenGraph}
             />
-            <div>
-              <span className="eyebrow">{t("evCaption")}</span>
-              <CaptionEvidence
-                caption={value.caption}
-                spans={value.caption_spans}
-                ranges={anchors(value)}
-                activeId={activeConcept}
-                onActive={setHovered}
+            <div className="evidence-review-column">
+              <AssertionReview
+                assertions={ordered}
+                activeId={currentId}
+                activeConcept={activeConcept}
+                onHover={setHovered}
+                numbers={concepts(value)}
+                busy={busy || resource.loading}
+                onLocate={setActiveId}
+                onDecide={(assertion, status) => {
+                  void decide(assertion, status);
+                }}
               />
-              <p className="small">
-                {t("evQuality")}: {value.quality_score.toFixed(1)}
-              </p>
-              <span className="eyebrow">{t("evVersion")}</span>
-              <code className="evidence-version">{value.source_version}</code>
             </div>
           </div>
-          <a
-            className="button"
-            href={lineageHref(target)}
-            onClick={(event) => {
-              if (
-                event.metaKey ||
-                event.ctrlKey ||
-                event.shiftKey ||
-                event.altKey
-              )
-                return;
-              event.preventDefault();
-              onOpenGraph(target);
-            }}
-          >
-            {t("evViewGraph")}
-          </a>
-          {value.near_duplicates.length > 0 && (
-            <section className="evidence-detail-neighbors">
-              <h3>{t("evNeighbors")}</h3>
-              {value.near_duplicates.map((candidate) => (
-                <p key={candidate.assertion_id}>
-                  <code>{candidate.asset_ref.asset_id}</code>
-                  <br />
-                  {t("evDirectDistance", {
-                    distance: candidate.distance,
-                  })}{" "}
-                  · {candidate.reason}
-                </p>
-              ))}
-            </section>
-          )}
-          <AssertionReview
-            assertions={ordered}
-            activeId={currentId}
-            activeConcept={activeConcept}
-            onHover={setHovered}
-            numbers={concepts(value)}
-            busy={busy || resource.loading}
-            onLocate={setActiveId}
-            onDecide={(assertion, status) => {
-              void decide(assertion, status);
-            }}
-          />
           <Footnotes items={evidenceSources([value])} />
         </>
       )}

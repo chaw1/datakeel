@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { executePlan } from "../../api/actions";
 import { post } from "../../api/client";
 import { getEvidence } from "../../api/evidence";
-import { ResourceState } from "../../components/ResourceState";
 import { Button, Surface } from "../../components/ui";
 import { useI18n } from "../../i18n/useI18n";
 import { useCompositionGuard } from "../../lib/useCompositionGuard";
@@ -13,11 +12,15 @@ import { PlanCard } from "../actions/PlanCard";
 import { EvidenceDrawer } from "./EvidenceDrawer";
 import { EvidenceEmpty } from "./EvidenceEmpty";
 import { EvidenceFilters } from "./EvidenceFilters";
+import { EvidenceOverview } from "./EvidenceOverview";
+import { EvidenceQueryState } from "./EvidenceQueryState";
 import { EvidenceResults } from "./EvidenceResults";
+import { EvidenceSelectionBar } from "./EvidenceSelectionBar";
 import { exactSelection, initialFilters } from "./query";
 import { useEvidenceQuery } from "./useEvidenceQuery";
 import { VectorEvidence } from "./VectorEvidence";
 import "./evidence-compact.css";
+import "./evidence-polish.css";
 
 import type { EvidenceFilters as Filters } from "./query";
 import type {
@@ -156,32 +159,14 @@ export function EvidenceExplorer({
             {t("refreshDataset")}
           </Button>
         </div>
-        <div className="evidence-selection-bar">
-          <strong>{t("evSelected", { count: selected.length })}</strong>
-          <div>
-            {(
-              [
-                ["create_version_from_selection", "evCreateVersion"],
-                ["quarantine_files", "evQuarantine"],
-                ["delete_files", "evDelete"],
-              ] as const
-            ).map(([action, label]) => (
-              <Button
-                variant={action === "delete_files" ? "danger" : "secondary"}
-                key={action}
-                disabled={!selection || busy || resource.loading}
-                onKeyDown={(event) => {
-                  if (isComposing(event.nativeEvent)) event.preventDefault();
-                }}
-                onClick={() => {
-                  void act(action);
-                }}
-              >
-                {t(busy ? "evBusy" : label)}
-              </Button>
-            ))}
-          </div>
-        </div>
+        <EvidenceSelectionBar
+          count={selected.length}
+          disabled={!selection || busy || resource.loading}
+          busy={busy}
+          onAction={(action) => {
+            void act(action);
+          }}
+        />
         {selected.length > 0 && !selection && (
           <p className="error-banner" role="alert">
             {t("evSelectionScope")}
@@ -197,7 +182,7 @@ export function EvidenceExplorer({
             {error}
           </p>
         )}
-        <ResourceState
+        <EvidenceQueryState
           {...resource}
           onRetry={() => {
             setRevision((value) => value + 1);
@@ -205,6 +190,7 @@ export function EvidenceExplorer({
         />
         {result && (
           <>
+            <EvidenceOverview items={result.items} />
             {result.truncated && (
               <p role="status" className="warning-banner">
                 {t("evTruncated")}
