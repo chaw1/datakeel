@@ -4,20 +4,34 @@
 """Keep discovery schemas and large read history compact only at the prompt boundary."""
 
 import json
-from collections import Counter
 from collections.abc import Sequence
+from typing import TypedDict, Unpack
 
 from pydantic import JsonValue, ValidationError
 
 from datakeel.core.agent_models import ChatMessage, ToolDefinition
-from datakeel.core.context_tokens import estimate_tokens
+from datakeel.core.context_projection_models import (
+    ContextCapacityError,
+    ContextProjectionMessage,
+    source_width,
+)
 from datakeel.core.models import JsonDocument
+from datakeel.ontology.context_atoms import project_context, requires_retention, verify_retention
+from datakeel.ontology.history_minimum import PackingSources, minimum_originals, raw_tails
+from datakeel.ontology.history_summary import (
+    history_boundary,
+    render_history,
+    rendered_history_tokens,
+    select_history,
+    soft_history_tokens,
+    summarize_history,
+    visible_message,
+)
 from datakeel.ontology.tool_models import ToolOutcome
 
-_PREVIEW_DEPTH = 2
-_HISTORY_TOPIC_CHARS = 120
-_HISTORY_TOPIC_COUNT = 4
+__all__ = ["DEFERRED_READ_FUNCTIONS", "compact_history", "compact_tool_search", "render_history"]
 
+_PREVIEW_DEPTH = 2
 DEFERRED_READ_FUNCTIONS = frozenset(
     {
         "ask_data",
@@ -85,128 +99,218 @@ def compact_tool_search(
     return message.model_copy(update={"content": outcome.model_dump_json()})
 
 
+class _FoldOptions(TypedDict, total=False):
+    keep_recent_tools: int
+    max_tool_bytes: int
+    keep_recent_messages: int
+    detached_results_with_ids: bool
+
+
 def compact_history(
     messages: Sequence[ChatMessage],
     loaded_tools: Sequence[ToolDefinition],
     *,
-    keep_recent_tools: int = 4,
-    max_tool_bytes: int = 2048,
     max_history_tokens: int | None = None,
-    keep_recent_messages: int = 8,
+    available_history_tokens: int | None = None,
+    facts: JsonDocument | None = None,
+    root_user: bool = True,
+    **folding: Unpack[_FoldOptions],
 ) -> list[ChatMessage]:
-    """Fold older read output without modifying persisted messages or recent tool exchanges."""
-    compacted = [compact_tool_search(message, loaded_tools) for message in messages]
-    candidates = [
-        index
-        for index, message in enumerate(compacted)
-        if message.role == "tool" and message.name != "tool_search"
+    """Build transient history from originals, charging the final enveloped representation.
+
+    max_history_tokens triggers adaptive compaction. An assembler can supply the actual
+    remaining allowance separately, so a feasible required span may exceed that target.
+    """
+    sources = PackingSources(facts=facts, root_user=root_user)
+    current = _current_sources(messages, sources)
+    compacted = _initial_fold(current, loaded_tools, folding)
+    prepare = list[ChatMessage] if _detached(current, max_history_tokens, folding) else _paired
+    if max_history_tokens is None:
+        return prepare([m for m in compacted if visible_message(m)])
+    required = requires_retention(current, facts, root_user=root_user)
+    capacity = (
+        max_history_tokens
+        if not required or available_history_tokens is None
+        else available_history_tokens
+    )
+    charge = rendered_history_tokens if required else soft_history_tokens
+    target = min(max_history_tokens, capacity)
+    complete = prepare(compacted)
+    if charge(complete) <= target:
+        return complete
+    prefix, split = history_boundary(current, folding.get("keep_recent_messages", 8))
+    compacted[split:] = [compact_tool_search(m, loaded_tools) for m in current[split:]]
+    compacted[prefix:split] = [
+        _fold_read(m, 256) if m.role == "tool" else m for m in compacted[prefix:split]
     ]
-    older = candidates[:-keep_recent_tools] if keep_recent_tools > 0 else candidates
-    for index in older:
-        compacted[index] = _fold_read(compacted[index], max_tool_bytes)
-    if max_history_tokens is None or _history_tokens(compacted) <= max_history_tokens:
-        return compacted
-    prefix, split = _history_boundary(messages, keep_recent_messages)
-    # Adaptive compaction protects the original tail, including discovery and large reads.
-    compacted[:prefix], compacted[split:] = messages[:prefix], messages[split:]
-    for index in range(prefix, split):
-        if compacted[index].role == "tool":
-            compacted[index] = _fold_read(compacted[index], 256)
-    if prefix == split or _history_tokens(compacted) <= max_history_tokens:
-        return compacted
-    return [*compacted[:prefix], _history_summary(messages[prefix:split]), *compacted[split:]]
-
-
-def _history_tokens(messages: Sequence[ChatMessage]) -> int:
-    return estimate_tokens(
-        json.dumps([message.model_dump(mode="json") for message in messages], separators=(",", ":"))
-    )
-
-
-def _history_boundary(messages: Sequence[ChatMessage], keep_recent: int) -> tuple[int, int]:
-    prefix = 0
-    while prefix < len(messages) and messages[prefix].role == "system":
-        prefix += 1
-    split = max(prefix, len(messages) - max(0, keep_recent))
-    responses = {
-        message.tool_call_id: index
-        for index, message in enumerate(messages)
-        if message.role == "tool" and message.tool_call_id is not None
-    }
-    # Walk backward so expanding across one exchange also protects any earlier crossing one.
-    for index in range(split - 1, prefix - 1, -1):
-        message = messages[index]
-        if message.role == "assistant" and any(
-            responses.get(call.id, -1) >= split for call in message.tool_calls
-        ):
-            split = index
-    return prefix, split
-
-
-def _history_summary(messages: Sequence[ChatMessage]) -> ChatMessage:
-    tools: Counter[tuple[str, str]] = Counter()
-    plans: set[str] = set()
-    runs: set[str] = set()
-    for message in messages:
-        if message.role != "tool":
-            continue
+    complete = prepare(compacted)
+    if not required:
+        if prefix == split or charge(complete) <= target:
+            return complete
+        summary = summarize_history(current[prefix:split])
+        return prepare([*compacted[:prefix], summary, *compacted[split:]])
+    if charge(complete) > target:
+        boundary = (prefix, split)
         try:
-            content = JsonDocument.model_validate_json(message.content).root
-        except ValidationError:
-            content = {}
-        status = content.get("status")
-        status = str(status) if status in ("SUCCEEDED", "FAILED") else "UNKNOWN"
-        name = message.name or content.get("name")
-        tools[(name if isinstance(name, str) else "unknown", status)] += 1
-        _history_action_ids(content, plans, runs)
-    summary: dict[str, JsonValue] = {
-        "compacted_messages": len(messages),
-        "compacted_turns": sum(message.role == "user" for message in messages),
-        "topics": [*_history_topics(messages)],
-        "tools": [
-            {"name": name, "count": count, "status": status}
-            for (name, status), count in sorted(tools.items())
-        ],
-        "plan_ids": [*sorted(plans)],
-        "run_ids": [*sorted(runs)],
-    }
-    return ChatMessage(
-        role="user",
-        name="history_summary",
-        content=json.dumps(summary, ensure_ascii=False, separators=(",", ":")),
+            packed = _pack(current, compacted, boundary, capacity, sources)
+        except ContextCapacityError:
+            if rendered_history_tokens(complete) > capacity:
+                sources = sources.model_copy(update={"required_only": True})
+                complete = _pack(current, compacted, boundary, capacity, sources)
+        else:
+            complete = packed
+    verify_retention(
+        messages, complete, facts, root_user=root_user, required_only=sources.required_only
+    )
+    return complete
+
+
+def _detached(messages: Sequence[ChatMessage], limit: int | None, folding: _FoldOptions) -> bool:
+    """Recognize standalone results before slicing any conversation into smaller windows."""
+    if all(m.role == "tool" for m in messages):
+        return folding.get("detached_results_with_ids", True) or all(
+            m.tool_call_id is None for m in messages
+        )
+    # Explicit read-folding callers can provide pre-protocol records mixed with text.
+    return (
+        limit is None
+        and bool({"keep_recent_tools", "max_tool_bytes"} & folding.keys())
+        and not any(m.tool_calls for m in messages)
+        and any(m.role == "tool" and m.tool_call_id is None for m in messages)
     )
 
 
-def _history_topics(messages: Sequence[ChatMessage]) -> list[str]:
-    topics: list[str] = []
-    for message in reversed(messages):
-        if message.role != "user":
+def _current_sources(messages: Sequence[ChatMessage], sources: PackingSources) -> list[ChatMessage]:
+    return [
+        project_context(
+            [m], sources.facts, root_user=sources.root_user, subsequent=messages[i + 1 :]
+        ).message()
+        if isinstance(m, ContextProjectionMessage)
+        else _hide_memory_write(m)
+        for i, m in enumerate(messages)
+    ]
+
+
+def _initial_fold(
+    current: list[ChatMessage], loaded_tools: Sequence[ToolDefinition], folding: _FoldOptions
+) -> list[ChatMessage]:
+    compacted = [compact_tool_search(message, loaded_tools) for message in current]
+    candidates = [
+        i for i, m in enumerate(compacted) if m.role == "tool" and m.name != "tool_search"
+    ]
+    keep_recent_tools = folding.get("keep_recent_tools", 4)
+    older = candidates[:-keep_recent_tools] if keep_recent_tools > 0 else candidates
+    for i in older:
+        compacted[i] = _fold_read(compacted[i], folding.get("max_tool_bytes", 2048))
+    return compacted
+
+
+def _hide_memory_write(message: ChatMessage) -> ChatMessage:
+    """Explicit writes carry the memory body in historical assistant arguments."""
+    if not any(
+        call.name == "write_memory" and "content" in call.arguments.root
+        for call in message.tool_calls
+    ):
+        return message
+    calls = [
+        call.model_copy(
+            update={
+                "arguments": JsonDocument(
+                    {k: v for k, v in call.arguments.root.items() if k != "content"}
+                )
+            }
+        )
+        if call.name == "write_memory"
+        else call
+        for call in message.tool_calls
+    ]
+    return message.model_copy(update={"tool_calls": calls})
+
+
+def _paired(messages: Sequence[ChatMessage]) -> list[ChatMessage]:
+    """Pass only complete, contiguous native call/response groups to the provider."""
+    kept: list[int] = []
+    i = 0
+    while i < len(messages):
+        message = messages[i]
+        i += 1
+        if not visible_message(message) or message.role == "tool":
             continue
-        topic = " ".join(message.content.split())
-        if len(topic) > _HISTORY_TOPIC_CHARS:
-            topic = topic[: _HISTORY_TOPIC_CHARS - 3].rstrip() + "..."
-        if topic and topic not in topics:
-            topics.append(topic)
-        if len(topics) == _HISTORY_TOPIC_COUNT:
-            break
-    return list(reversed(topics))
+        if not message.tool_calls:
+            kept.append(i - 1)
+            continue
+        end = i
+        while end < len(messages) and messages[end].role == "tool":
+            end += 1
+        replies = messages[i:end]
+        ids = [call.id for call in message.tool_calls]
+        if len(set(ids)) == len(ids) == len(replies) and set(ids) == {
+            r.tool_call_id for r in replies
+        }:
+            kept.extend(range(i - 1, end))
+        i = end
+    return select_history(messages, kept)
 
 
-def _history_action_ids(value: JsonValue, plans: set[str], runs: set[str]) -> None:
-    if isinstance(value, list):
-        for item in value:
-            _history_action_ids(item, plans, runs)
-    elif isinstance(value, dict):
-        for key, item in value.items():
-            target = plans if key in {"plan", "plan_id", "plan_ids"} else runs
-            if key in {"plan", "plan_id", "plan_ids", "run", "run_id", "run_ids"}:
-                if isinstance(item, str):
-                    target.add(item)
-                elif isinstance(item, dict) and isinstance(identifier := item.get("id"), str):
-                    target.add(identifier)
-                elif isinstance(item, list):
-                    target.update(identifier for identifier in item if isinstance(identifier, str))
-            _history_action_ids(item, plans, runs)
+def _join(
+    pinned: list[ChatMessage], projection: list[ContextProjectionMessage], tail: list[ChatMessage]
+) -> list[ChatMessage]:
+    history = [*pinned, *projection, *tail]
+    if projection and not projection[0].projection.atoms:
+        # No witness must be rendered. Attach the omitted width to the adjoining message.
+        return select_history(history, [i for i in range(len(history)) if i != len(pinned)])
+    return history
+
+
+def _pack(
+    current: list[ChatMessage],
+    folded: list[ChatMessage],
+    boundary: tuple[int, int],
+    capacity: int,
+    sources: PackingSources,
+) -> list[ChatMessage]:
+    # Keep the freshest complete suffix. Move its oldest exchange into the projection only
+    # if folding observations still cannot fund the protected suffix at the hard limit.
+    prefix, split = boundary
+    pinned = _paired(current[:prefix])
+    offset = sum(map(source_width, current[:prefix]))
+    remainder = list(current[prefix:split])
+    while True:
+        tail = folded[split:]
+        required = project_context(
+            remainder,
+            sources.facts,
+            offset=offset,
+            root_user=sources.root_user,
+            subsequent=tail,
+            required_only=sources.required_only,
+        )
+        projection = [required.message()] if remainder else []
+        history = _join(pinned, projection, _paired(tail))
+        if rendered_history_tokens(history) <= capacity:
+            return history
+        lean = [_fold_read(m, 256) if m.role == "tool" else m for m in tail]
+        history = _join(pinned, projection, _paired(lean))
+        cost = rendered_history_tokens(history)
+        if cost <= capacity:
+            return history
+        if tail and tail[0].role in {"system", "user"}:
+            for retained in raw_tails(tail, sources, offset + required.source_count):
+                minimum = _join(pinned, projection, retained)
+                cost = rendered_history_tokens(minimum)
+                if cost <= capacity:
+                    return minimum
+        if not tail or tail[0].images or tail[0].role == "system":
+            if sources.required_only:
+                return minimum_originals(current, sources, capacity, cost)
+            raise ContextCapacityError(cost, capacity)
+        end = split + 1
+        while end < len(current) and current[end].role == "tool":
+            end += 1
+        remainder = (
+            current[prefix:end] if sources.required_only else [*projection, *current[split:end]]
+        )
+        split = end
 
 
 def _fold_read(message: ChatMessage, max_tool_bytes: int) -> ChatMessage:
@@ -217,7 +321,11 @@ def _fold_read(message: ChatMessage, max_tool_bytes: int) -> ChatMessage:
         outcome = ToolOutcome.model_validate_json(message.content)
     except ValidationError:
         return message
-    if outcome.plan is not None or outcome.run is not None:
+    if (
+        outcome.plan is not None
+        or outcome.run is not None
+        or outcome.content.root.get("folded") is True
+    ):
         return message
     summary: dict[str, JsonValue] = {
         "folded": True,

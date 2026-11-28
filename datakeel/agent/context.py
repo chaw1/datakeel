@@ -1,22 +1,13 @@
 # Copyright 2026 Datakeel contributors
 # SPDX-License-Identifier: Apache-2.0
 
-"""Stable-prefix context assembly and reconciled token attribution."""
+"""Stable Agent instructions and the public context assembly entry point."""
 
-import json
-
-from datakeel.core.agent_models import (
-    ChatMessage,
-    ContextSegment,
-    Conversation,
-    ModelRequest,
-    ToolDefinition,
-)
+from datakeel.core.agent_models import ChatMessage, Conversation, ModelRequest, ToolDefinition
 from datakeel.core.canary import canary_instruction
 from datakeel.core.context_tokens import allocate_tokens, estimate_tokens
-from datakeel.core.envelopes import envelope
 from datakeel.core.models import JsonDocument
-from datakeel.ontology.tool_history import compact_history
+from datakeel.ontology.context_prompt import render_prompt
 
 __all__ = ["allocate_tokens", "assemble", "estimate_tokens"]
 
@@ -39,59 +30,10 @@ def assemble(
     canary: str = "",
     memory_text: str = "",
 ) -> ModelRequest:
-    """Place immutable instructions and core schemas before changing history and facts."""
-    budget = conversation.config.budget
-    limit = max(4096, budget.conversation_tokens // 2) if budget else None
-    history = compact_history(conversation.messages, loaded_tools, max_history_tokens=limit)
-    history = [envelope(m) for m in history]
-    secret = canary_instruction(canary) if canary else ""
-    parts = [
-        ("instructions", "stable", INSTRUCTIONS),
-        ("core_tools", "stable", _schemas(core_tools)),
-        ("canary", "volatile", secret),
-        ("discovered_tools", "volatile", _schemas(loaded_tools) if loaded_tools else ""),
-        ("memory", "volatile", memory_text),
-        (
-            "history",
-            "volatile",
-            json.dumps([m.model_dump(mode="json") for m in history], separators=(",", ":"))
-            if history
-            else "",
-        ),
-        ("workspace", "volatile", facts.model_dump_json() if facts.root else ""),
-    ]
-    segments = [
-        ContextSegment.model_validate(
-            {"name": name, "kind": kind, "text": text, "tokens": estimate_tokens(text) + 16}
-        )
-        for name, kind, text in parts
-        if text
-    ]
-    visual_tokens = sum(image.tokens for message in history for image in message.images)
-    if visual_tokens:
-        segments.append(
-            ContextSegment(name="vision", kind="volatile", text="", tokens=visual_tokens)
-        )
-    return ModelRequest(
-        model=conversation.config.model,
-        messages=[
-            ChatMessage(role="system", content=INSTRUCTIONS),
-            *([ChatMessage(role="system", content=secret, name="canary")] if secret else []),
-            *(
-                [ChatMessage(role="user", content=memory_text, name="memory_context")]
-                if memory_text
-                else []
-            ),
-            *history,
-            ChatMessage(role="user", content=facts.model_dump_json(), name="workspace_context"),
-        ],
-        tools=[*core_tools, *loaded_tools],
-        segments=segments,
-        max_output_tokens=conversation.config.max_output_tokens,
-    )
-
-
-def _schemas(tools: list[ToolDefinition]) -> str:
-    return json.dumps(
-        [tool.model_dump(mode="json") for tool in tools], sort_keys=True, separators=(",", ":")
-    )
+    """Keep policy and optional private context ahead of the retained transcript."""
+    prefix = [ChatMessage(role="system", content=INSTRUCTIONS)]
+    if canary:
+        prefix.append(ChatMessage(role="system", content=canary_instruction(canary), name="canary"))
+    if memory_text:
+        prefix.append(ChatMessage(role="user", content=memory_text, name="memory_context"))
+    return render_prompt(conversation, core_tools, loaded_tools, facts, prefix)
