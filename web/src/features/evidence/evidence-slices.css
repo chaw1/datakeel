@@ -1,0 +1,90 @@
+.evidence-slices {
+  border-top: var(--border-hairline);
+  padding-block: calc(var(--space) * 2);
+}
+.evidence-filter-card,
+.evidence-filter-pills,
+.evidence-active-filters {
+  min-width: 0;
+}
+.evidence-active-filters .ui-button {
+  max-width: 100%;
+}
+.evidence-pill-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.evidence-slice-heading,
+.evidence-slice-actions,
+.evidence-slice-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--space) * 2) calc(var(--space) * 3);
+}
+.evidence-slice-heading > span,
+.evidence-slice-editor p,
+.evidence-slice-status {
+  color: var(--muted);
+  font-size: var(--font-xs);
+}
+.evidence-slice-heading > .ui-button-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space);
+  min-height: var(--control-sm);
+  font-weight: 600;
+}
+.evidence-slice-heading [aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.evidence-slice-count {
+  color: var(--muted);
+  font-family: var(--font-mono);
+}
+.evidence-slice-toolbar {
+  justify-content: space-between;
+  padding-block: calc(var(--space) * 2);
+}
+.evidence-slice-actions .ui-select {
+  max-width: min(34ch, 100%);
+  min-width: 0;
+}
+.evidence-slice-actions {
+  min-width: 0;
+  max-width: 100%;
+}
+.evidence-slice-editor {
+  display: grid;
+  gap: calc(var(--space) * 2);
+  padding: calc(var(--space) * 3);
+  margin-top: var(--space);
+  border: var(--border-hairline);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+}
+.evidence-slice-editor label {
+  display: grid;
+  gap: var(--space);
+  color: var(--ink);
+  font-size: var(--font-sm);
+}
+.evidence-slice-editor input {
+  width: min(100%, 40ch);
+}
+.evidence-slice-editor textarea {
+  width: 100%;
+  resize: vertical;
+  font: var(--font-xs) / var(--line-body) var(--font-mono);
+}
+.evidence-slice-editor p,
+.evidence-slice-status,
+.evidence-slices .error-banner {
+  margin: var(--space) 0;
+  overflow-wrap: anywhere;
+}
+.evidence-slice-editor bdi {
+  font-weight: 600;
+  color: var(--ink);
+}

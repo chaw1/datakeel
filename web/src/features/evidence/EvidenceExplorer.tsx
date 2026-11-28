@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { executePlan } from "../../api/actions";
 import { post } from "../../api/client";
@@ -16,6 +16,7 @@ import { EvidenceOverview } from "./EvidenceOverview";
 import { EvidenceQueryState } from "./EvidenceQueryState";
 import { EvidenceResults } from "./EvidenceResults";
 import { EvidenceSelectionBar } from "./EvidenceSelectionBar";
+import { EvidenceSlices } from "./EvidenceSlices";
 import { exactSelection, initialFilters } from "./query";
 import { useEvidenceQuery } from "./useEvidenceQuery";
 import { VectorEvidence } from "./VectorEvidence";
@@ -50,6 +51,7 @@ export function EvidenceExplorer({
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const [revision, setRevision] = useState(0);
   const [selected, setSelected] = useState<EvidenceSample[]>([]);
+  const selectionEpoch = useRef(0);
   const [detail, setDetail] = useState<EvidenceSample | null>(null);
   const [plan, setPlan] = useState<ActionPlan | null>(null);
   const [run, setRun] = useState<ActionRun | null>(null);
@@ -66,16 +68,25 @@ export function EvidenceExplorer({
     if (result) onCount?.(result.total);
   }, [result, onCount]);
   const selection = exactSelection(selected);
-  function refresh() {
+  function clearSelection() {
+    selectionEpoch.current++;
     setSelected([]);
+  }
+  function refresh() {
+    clearSelection();
     setRevision((value) => value + 1);
     onDataChanged();
   }
   function filter(value: Filters) {
     setFilters(value);
     setCursors([null]);
-    setSelected([]);
+    clearSelection();
     setError("");
+  }
+  function loadSlice(value: Filters) {
+    filter(value);
+    setDetail(null);
+    setRevision((current) => current + 1);
   }
   async function act(
     action:
@@ -115,11 +126,13 @@ export function EvidenceExplorer({
         datasetId={datasetId}
         onReviewed={refresh}
         onAdd={async (assertion) => {
+          const epoch = selectionEpoch.current;
           const sample = await getEvidence(
             assertion.subject.asset_id,
             assertion.subject.version ?? "",
           );
           if (
+            epoch !== selectionEpoch.current ||
             sample.dataset_id !== datasetId ||
             !sample.assertions.some(
               (item) =>
@@ -140,7 +153,13 @@ export function EvidenceExplorer({
           );
         }}
       />
-      <EvidenceFilters value={filters} onChange={filter} />
+      <EvidenceFilters value={filters} onChange={filter}>
+        <EvidenceSlices
+          datasetId={datasetId}
+          filters={filters}
+          onLoad={loadSlice}
+        />
+      </EvidenceFilters>
       <Surface as="section" className="evidence-results-card">
         <div className="evidence-results-heading">
           <div>
@@ -152,7 +171,7 @@ export function EvidenceExplorer({
           </div>
           <Button
             onClick={() => {
-              setSelected([]);
+              clearSelection();
               setRevision((value) => value + 1);
             }}
           >
@@ -223,7 +242,7 @@ export function EvidenceExplorer({
                 disabled={cursors.length < 2}
                 onClick={() => {
                   setCursors((value) => value.slice(0, -1));
-                  setSelected([]);
+                  clearSelection();
                 }}
               >
                 {t("evPrevious")}
@@ -233,7 +252,7 @@ export function EvidenceExplorer({
                 disabled={!result.next_cursor}
                 onClick={() => {
                   setCursors((value) => [...value, result.next_cursor]);
-                  setSelected([]);
+                  clearSelection();
                 }}
               >
                 {t("evNext")}
@@ -253,9 +272,7 @@ export function EvidenceExplorer({
             onResolved={(outcome) => {
               if (outcome?.status === "SUCCEEDED") refresh();
             }}
-            onInvalidated={() => {
-              setSelected([]);
-            }}
+            onInvalidated={clearSelection}
           />
         </div>
       )}

@@ -1,6 +1,7 @@
 import { Button } from "../../components/ui";
 import { useI18n } from "../../i18n/useI18n";
 
+import { filterOptionLabel } from "./filterOptions";
 import { initialFilters } from "./query";
 
 import type { EvidenceFilters } from "./query";
@@ -15,21 +16,6 @@ const fields: [keyof EvidenceFilters, MessageKey][] = [
   ["qualityMin", "evQualityMin"],
   ["qualityMax", "evQualityMax"],
 ];
-const valueLabels: Record<string, MessageKey> = {
-  person: "evPerson",
-  car: "evCar",
-  night: "evNight",
-  rain: "evRain",
-  indoor: "evIndoor",
-  missing: "evMissingLabel",
-  present: "evPresent",
-  absent: "evAbsent",
-  unknown: "evUnknown",
-  train: "evTrain",
-  val: "evVal",
-  test: "evTest",
-};
-
 export function EvidenceFilterPills({
   value,
   onChange,
@@ -70,11 +56,12 @@ export function EvidenceFilterPills({
         {!active.length && <span>{t("polishNoFilters")}</span>}
         {active.map(([key, label]) => {
           const raw = String(value[key]);
+          const labelKey = filterOptionLabel(key, raw);
           const state =
             key === "concept"
-              ? value.presence
+              ? filterOptionLabel("presence", value.presence)
               : key === "scene"
-                ? value.sceneState
+                ? filterOptionLabel("sceneState", value.sceneState)
                 : "";
           return (
             <Button
@@ -85,8 +72,13 @@ export function EvidenceFilterPills({
                 onChange({ ...value, [key]: initialFilters[key] });
               }}
             >
-              {t(label)}: {raw in valueLabels ? t(valueLabels[raw]) : raw}
-              {state ? ` · ${t(valueLabels[state])}` : ""}
+              <span
+                className="evidence-pill-label"
+                title={labelKey ? undefined : raw}
+              >
+                {t(label)}: {labelKey ? t(labelKey) : raw}
+                {state ? ` · ${t(state)}` : ""}
+              </span>
               <span aria-hidden="true">×</span>
             </Button>
           );

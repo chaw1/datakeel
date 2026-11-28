@@ -1,5 +1,8 @@
+import { evidenceSlicesZh } from "./evidenceSlicesZh";
+
 import type { evidenceEn } from "./evidenceEn";
 export const evidenceZh: Record<keyof typeof evidenceEn, string> = {
+  ...evidenceSlicesZh,
   evidenceNav: "证据",
   evTitle: "证据 · {count} 个样本",
   evYes: "有",

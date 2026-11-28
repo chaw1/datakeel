@@ -1,4 +1,7 @@
+import { evidenceSlicesEn } from "./evidenceSlicesEn";
+
 export const evidenceEn = {
+  ...evidenceSlicesEn,
   evidenceNav: "Evidence",
   evTitle: "Evidence · {count} {count, plural, one {sample} other {samples}}",
   evYes: "Yes",

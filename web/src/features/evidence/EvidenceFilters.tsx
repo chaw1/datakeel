@@ -2,79 +2,20 @@ import { Button, Input, Select } from "../../components/ui";
 import { useI18n } from "../../i18n/useI18n";
 
 import { EvidenceFilterPills } from "./EvidenceFilterPills";
+import { filterFields } from "./filterOptions";
 import { exampleFilters, initialFilters } from "./query";
 
 import type { EvidenceFilters as Filters } from "./query";
-import type { MessageKey } from "../../i18n/en";
+import type { ReactNode } from "react";
 
-const states: [string, MessageKey][] = [
-  ["present", "evPresent"],
-  ["unknown", "evUnknown"],
-  ["absent", "evAbsent"],
-];
-const fields: {
-  key: Exclude<keyof Filters, "qualityMin" | "qualityMax" | "sort">;
-  label: MessageKey;
-  options: [string, MessageKey][];
-}[] = [
-  {
-    key: "concept",
-    label: "evConcept",
-    options: [
-      ["", "evAny"],
-      ["person", "evPerson"],
-      ["car", "evCar"],
-    ],
-  },
-  { key: "presence", label: "evPresence", options: states },
-  {
-    key: "scene",
-    label: "evScene",
-    options: [
-      ["", "evAny"],
-      ["night", "evNight"],
-      ["rain", "evRain"],
-      ["indoor", "evIndoor"],
-    ],
-  },
-  { key: "sceneState", label: "evSceneState", options: states },
-  {
-    key: "gap",
-    label: "evGap",
-    options: [
-      ["", "evAny"],
-      ["missing", "evMissingLabel"],
-      ["present", "evGapPresent"],
-      ["unknown", "evGapUnknown"],
-    ],
-  },
-  {
-    key: "split",
-    label: "evSplit",
-    options: [
-      ["", "evAny"],
-      ["train", "evTrain"],
-      ["val", "evVal"],
-      ["test", "evTest"],
-    ],
-  },
-  {
-    key: "near",
-    label: "evNear",
-    options: [
-      ["", "evAny"],
-      ["train", "evTrain"],
-      ["val", "evVal"],
-      ["test", "evTest"],
-    ],
-  },
-];
 export function EvidenceFilters({
   value,
   onChange,
+  children,
 }: {
   value: Filters;
   onChange: (value: Filters) => void;
+  children?: ReactNode;
 }) {
   const { t } = useI18n();
   return (
@@ -125,7 +66,7 @@ export function EvidenceFilters({
       <details className="evidence-filter-panel">
         <summary>{t("evFilters")}</summary>
         <div className="evidence-filters">
-          {fields.map((field) => (
+          {filterFields.map((field) => (
             <label key={field.key}>
               <span>{t(field.label)}</span>
               <Select
@@ -143,6 +84,9 @@ export function EvidenceFilters({
                     {t(label)}
                   </option>
                 ))}
+                {!field.options.some(([id]) => id === value[field.key]) && (
+                  <option value={value[field.key]}>{value[field.key]}</option>
+                )}
               </Select>
             </label>
           ))}
@@ -174,6 +118,7 @@ export function EvidenceFilters({
         </div>
       </details>
       <EvidenceFilterPills value={value} onChange={onChange} />
+      {children}
     </section>
   );
 }
