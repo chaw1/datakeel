@@ -25,6 +25,7 @@ import { metricRollbackEn } from "./metricRollbackEn";
 import { objectEn } from "./objectEn";
 import { productionEn } from "./productionEn";
 import { releaseEn } from "./releaseEn";
+import { researchAuditsEn } from "./researchAuditsEn";
 import { standardsEn } from "./standardsEn";
 import { trainingEn } from "./trainingEn";
 import { uiEn } from "./uiEn";
@@ -36,8 +37,7 @@ import { wbTemplateEn } from "./wbTemplateEn";
 import { workbenchEn } from "./workbenchEn";
 import { workflowEn } from "./workflowEn";
 import { workspaceEn } from "./workspaceEn";
-
-export const en = {
+export const en = Object.assign({}, researchAuditsEn, {
   ...uiPolishEn,
   ...governanceInsightsEn,
   agentExecutionMode: "Execution mode",
@@ -396,5 +396,5 @@ export const en = {
   quarantined: "Quarantined",
   deletedFile: "Deleted",
   noMatchingRuns: "No actions match this status.",
-};
+});
 export type MessageKey = keyof typeof en;

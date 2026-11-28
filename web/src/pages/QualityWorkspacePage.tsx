@@ -1,5 +1,6 @@
 import { Badge, EmptyState, PageHeader, Surface } from "../components/ui";
 import { objectHref } from "../features/object/navigation";
+import { ResearchAuditLab } from "../features/research_audits/ResearchAuditLab";
 import { useI18n } from "../i18n/useI18n";
 
 import type { DatasetSummary } from "../app/useDashboard";
@@ -161,6 +162,7 @@ export function QualityWorkspacePage({
           }
         />
       )}
+      <ResearchAuditLab />
     </div>
   );
 }

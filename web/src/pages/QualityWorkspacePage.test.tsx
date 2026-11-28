@@ -51,4 +51,7 @@ it("gives an empty workspace an import step without claiming that its quality wa
   expect(
     screen.getByRole("link", { name: "Open data library" }),
   ).toHaveAttribute("href", "#/datasets");
+  expect(within(screen.getByRole("tablist")).getAllByRole("tab")).toHaveLength(
+    3,
+  );
 });

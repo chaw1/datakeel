@@ -211,6 +211,7 @@ ignore_imports =
     datakeel.api.routes.governance_insights -> datakeel.harness.routing_conformal
     datakeel.api.routes.governance_insights -> datakeel.harness.trace_tree
     datakeel.api.routes.governance_insights -> datakeel.harness.trace_tree_facts
+    datakeel.api.routes.research_audits -> datakeel.harness.metric_verify
     datakeel.harness.execution -> datakeel.agent.service
     datakeel.harness.execution -> datakeel.agent.providers
     datakeel.harness.execution -> datakeel.agent.models

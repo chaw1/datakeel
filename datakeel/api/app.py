@@ -36,6 +36,7 @@ from datakeel.api.routes import (
     production,
     quality_rules,
     releases,
+    research_audits,
     search,
     standards,
     standards_reporting,
@@ -111,6 +112,7 @@ def create_app(db: Database | None = None, *, run_migrations: bool = True) -> Fa
         workflow_runs.router,
     ):
         app.include_router(router)
+    app.mount("/api/audits", research_audits.create_audit_app())
     if system.STATIC_DIRECTORY.is_dir():
         app.mount("/", StaticFiles(directory=system.STATIC_DIRECTORY, html=True), name="web")
     return app

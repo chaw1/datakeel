@@ -25,6 +25,7 @@ import { metricRollbackZh } from "./metricRollbackZh";
 import { objectZh } from "./objectZh";
 import { productionZh } from "./productionZh";
 import { releaseZh } from "./releaseZh";
+import { researchAuditsZh } from "./researchAuditsZh";
 import { standardsZh } from "./standardsZh";
 import { trainingZh } from "./trainingZh";
 import { uiPolishZh } from "./uiPolishZh";
@@ -74,6 +75,7 @@ export const zh: Record<MessageKey, string> = {
   ...assetZh,
   ...standardsZh,
   ...dqZh,
+  ...researchAuditsZh,
   ...metadataZh,
   ...annotationZh,
   ...datasheetZh,
