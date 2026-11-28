@@ -5,30 +5,20 @@
 
 import json
 import re
-from collections.abc import Iterator
 
 from pydantic import JsonValue
 
 from datakeel.core.errors import ValidationError
 from datakeel.core.models import JsonDocument
+from datakeel.flow_security import provenance
 from datakeel.workflows.models import Comparison
 
-REFERENCE = re.compile(r"\$\{((?:inputs|steps)\.[a-zA-Z0-9_.-]+)\}")
+REFERENCE = provenance.REFERENCE
+references = provenance.references
+_DEFAULT_BINDING = provenance.BindingContext()
 PATH = re.compile(r"^[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*$")
 FUNCTION_ARGUMENTS = 2
 FUNCTIONS = frozenset({"$merge", "$equals", "$rows_equal", "$pluck"})
-
-
-def references(value: JsonValue) -> Iterator[str]:
-    """Yield references from nested JSON without executing any expression."""
-    if isinstance(value, str):
-        yield from REFERENCE.findall(value)
-    elif isinstance(value, list):
-        for item in value:
-            yield from references(item)
-    elif isinstance(value, dict):
-        for item in value.values():
-            yield from references(item)
 
 
 def expression_errors(value: JsonValue) -> list[str]:
@@ -102,12 +92,24 @@ def _function(name: str, arguments: list[JsonValue]) -> JsonValue:
 
 
 def resolve(value: JsonValue, inputs: JsonDocument, outputs: JsonDocument) -> JsonValue:
-    """Render a JSON template while preserving the type of complete references."""
+    """Return checked JSON for existing workflow execution, branch and output callers."""
+    return resolve_with_origin(value, inputs, outputs).value
+
+
+def resolve_with_origin(
+    value: JsonValue,
+    inputs: JsonDocument,
+    outputs: JsonDocument,
+    binding: provenance.BindingContext = _DEFAULT_BINDING,
+) -> provenance.BoundValue:
+    """Bind references to the frozen declaration, inputs and successful step outputs."""
     errors = expression_errors(value)
     if errors:
         raise ValidationError("; ".join(errors))
     context: dict[str, JsonValue] = {"inputs": inputs.root, "steps": outputs.root}
-    return _resolve(value, context)
+    result = _resolve(value, context)
+    provenance.enforce_controls(value, result, binding)
+    return provenance.BoundValue(value=result, origin=provenance.value_origin(value, binding))
 
 
 def _resolve(value: JsonValue, context: dict[str, JsonValue]) -> JsonValue:

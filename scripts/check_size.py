@@ -14,6 +14,7 @@ TEST_FILE_LIMIT = 600
 FUNCTION_LIMIT = 60
 COMPONENT_LIMIT = 300
 AGENT_PACKAGE_LIMIT = 1500
+FLOW_SECURITY_PACKAGE_LIMIT = 1500
 RUNTIME_PACKAGE_LIMIT = 1500
 WORKFLOWS_PACKAGE_LIMIT = 1500
 ROUTING_PACKAGE_LIMIT = 1500
@@ -64,6 +65,7 @@ def violations() -> list[str]:
     )
     for package, limit in (
         ("agent", AGENT_PACKAGE_LIMIT),
+        ("flow_security", FLOW_SECURITY_PACKAGE_LIMIT),
         ("runtime", RUNTIME_PACKAGE_LIMIT),
         ("workflows", WORKFLOWS_PACKAGE_LIMIT),
         ("routing", ROUTING_PACKAGE_LIMIT),

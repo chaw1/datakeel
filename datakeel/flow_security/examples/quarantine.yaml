@@ -1,0 +1,23 @@
+# The selection must resolve to a subset of these generated file revisions.
+task_id: sample-quarantine
+actor: local
+dataset_id: generated-dataset-17
+capabilities:
+  - tool: tool_search
+    origins: [derived]
+    arguments:
+      - kind: exact
+        path: [query]
+        values: [quarantine_files]
+  - tool: quarantine_files
+    origins: [derived]
+    arguments:
+      - kind: exact
+        path: [selection, dataset_id]
+        values: [generated-dataset-17]
+      - kind: exact
+        path: [selection, limit]
+        values: [1]
+    targets:
+      - id: generated-file-4
+        revision: "e86a84fcb04714eeb5bb081683621f27e3b5162aad8cce676457460eaf1b5aed"

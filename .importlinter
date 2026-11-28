@@ -19,6 +19,7 @@ layers =
     datakeel.governance
     datakeel.quality
     datakeel.semantic
+    datakeel.flow_security
     datakeel.core
 # Delivery services verify portable frozen release facts without importing API code.
 ignore_imports =

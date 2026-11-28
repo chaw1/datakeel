@@ -22,6 +22,7 @@ CRITICAL_PACKAGES = (
     "worker",
     "harness",
     "agent",
+    "flow_security",
     "runtime",
     "workflows",
     "routing",

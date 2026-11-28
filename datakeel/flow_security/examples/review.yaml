@@ -1,0 +1,21 @@
+# Generated catalog identities for a dataset review.
+task_id: sample-review
+actor: local
+dataset_id: generated-dataset-17
+capabilities:
+  - tool: get_quality
+    origins: [derived]
+    arguments:
+      - kind: exact
+        path: [dataset_id]
+        values: [generated-dataset-17]
+  - tool: search_files
+    origins: [derived]
+    arguments:
+      - kind: exact
+        path: [dataset_id]
+        values: [generated-dataset-17]
+      - kind: int
+        path: [limit]
+        lower: 1
+        upper: 8
