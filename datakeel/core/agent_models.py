@@ -41,7 +41,7 @@ class ChatMessage(BoundaryModel):
     tool_call_id: str | None = None
     name: str | None = None
     images: tuple[ImageBlock, ...] = Field(
-        default=(), max_length=MAX_IMAGES, exclude_if=lambda value: not value, repr=False
+        default_factory=tuple, max_length=MAX_IMAGES, exclude_if=lambda value: not value, repr=False
     )
 
     @model_validator(mode="after")

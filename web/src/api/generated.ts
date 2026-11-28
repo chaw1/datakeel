@@ -5661,6 +5661,8 @@ export interface components {
              * @default
              */
             content: string;
+            /** Images */
+            images?: components["schemas"]["ImageBlock"][];
             /** Name */
             name?: string | null;
             /**
@@ -8448,6 +8450,14 @@ export interface components {
             vlm_images: number;
             /** Vlm Ratio */
             vlm_ratio: number;
+        };
+        /**
+         * ImageBlock
+         * @description Hold an ephemeral thumbnail; raw pixels never enter model dumps or reprs.
+         */
+        ImageBlock: {
+            asset_ref: components["schemas"]["AssetRef"];
+            thumbnail: components["schemas"]["ThumbnailMetadata"];
         };
         /**
          * ImageGroupMetrics
@@ -12948,6 +12958,26 @@ export interface components {
              * @enum {string}
              */
             type: "text_span";
+        };
+        /**
+         * ThumbnailMetadata
+         * @description Describe re-encoded pixels without original metadata or storage locations.
+         */
+        ThumbnailMetadata: {
+            /** Byte Length */
+            byte_length: number;
+            /** Height */
+            height: number;
+            /**
+             * Media Type
+             * @default image/jpeg
+             * @constant
+             */
+            media_type: "image/jpeg";
+            /** Sha256 */
+            sha256: string;
+            /** Width */
+            width: number;
         };
         /**
          * TierRate
