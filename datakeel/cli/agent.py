@@ -11,7 +11,7 @@ from pydantic import TypeAdapter
 from rich.console import Console
 
 from datakeel.agent.models import TRANSIENT_EVENTS, AgentEvent, ConversationView
-from datakeel.cli import agent_validate
+from datakeel.cli import agent_validate, golden_export
 from datakeel.cli.parsers import CommandGroup
 from datakeel.core.agent_models import ConversationCreate, MessageInput, Provider, ResumeInput
 from datakeel.core.models import BoundaryModel, new_id
@@ -46,6 +46,7 @@ def register_parser(commands: CommandGroup) -> None:
     group = commands.add_parser("agent")
     subcommands = group.add_subparsers(dest="agent_command", required=True)
     agent_validate.register_parser(subcommands)
+    golden_export.register_parser(subcommands)
     for name in ("specialists", "list", "tree", "chat", "resume"):
         sub = subcommands.add_parser(name)
         sub.add_argument("--json", action="store_true", dest="json_output")
@@ -243,6 +244,8 @@ def dispatch(db: Database, args: argparse.Namespace, provider: Provider | None =
     console = Console(markup=False, highlight=False, soft_wrap=True)
     if args.agent_command == "validate":
         agent_validate.dispatch(args)
+    elif args.agent_command == "export-golden":
+        golden_export.dispatch(db, args)
     elif args.agent_command == "specialists":
         _specialists(args, console)
     elif args.agent_command == "list":

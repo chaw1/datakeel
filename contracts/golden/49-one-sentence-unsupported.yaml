@@ -1,4 +1,5 @@
 id: 49-one-sentence-unsupported
+tags: [intents, en]
 description: A sentence no registered action or read function fits gets a plain answer
   listing what the platform can do, never silence or the free conversation.
 turns:

@@ -1,4 +1,5 @@
 id: 49-one-sentence-permission-first
+tags: [intents, en]
 description: A write the speaker may not perform is refused with the missing scope before
   any question about its parameters is asked.
 fixture_kind: team

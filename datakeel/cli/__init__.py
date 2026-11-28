@@ -19,6 +19,8 @@ from datakeel.cli import (
     data_assets,
     database,
     delivery,
+    evaluation,
+    intent_evaluation,
     intents,
     kg_evaluation,
     kg_image_evaluation,
@@ -84,6 +86,7 @@ _PARSER_MODULES = (
     training,
     production,
     intents,
+    intent_evaluation,
 )
 
 
@@ -111,10 +114,7 @@ def parser() -> argparse.ArgumentParser:
     catalog_rebuild = commands.add_parser("rebuild-catalog")
     catalog_rebuild.add_argument("--expected-hash")
     register_mcp(commands)
-    evaluation = commands.add_parser("eval")
-    evaluation.add_argument("--provider", choices=["fake", "openai", "anthropic"], default="fake")
-    evaluation.add_argument("--golden-dir", type=Path)
-    evaluation.add_argument("--json", action="store_true", dest="json_output")
+    evaluation.register_parser(commands)
     evidence_evaluation = commands.add_parser("eval-evidence")
     evidence_evaluation.add_argument("--questions", type=Path)
     evidence_evaluation.add_argument("--mode", choices=["prefix", "exact"])
@@ -180,8 +180,13 @@ def main() -> None:
     args = parser().parse_args()
     if args.command in {"db", "migrate"}:
         database.dispatch(args)
-    if args.command in {"audit", "reconcile"}:
-        {"audit": audit.dispatch, "reconcile": delivery.offline_command}[args.command](args)
+    offline = {
+        "audit": audit.dispatch,
+        "reconcile": delivery.offline_command,
+        "eval-intents": intent_evaluation.dispatch,
+    }
+    if args.command in offline:
+        offline[args.command](args)
         return
     configure_logging()
     if args.command == "export-traces":
@@ -272,9 +277,7 @@ def _database_command(db: Database, args: argparse.Namespace) -> None:
 def _evaluation_command(db: Database, args: argparse.Namespace) -> None:
     """Select one isolated benchmark while preserving its distinct reporting contract."""
     if args.command == "eval":
-        from datakeel.cli.evaluation import evaluate  # noqa: PLC0415
-
-        evaluate(db, args.provider, args.golden_dir, json_output=args.json_output)
+        evaluation.dispatch(db, args)
     elif args.command == "eval-evidence":
         evaluate_evidence(db, args.questions, json_output=args.json_output, mode=args.mode)
     elif args.command == "eval-kg" and args.suite == "image":

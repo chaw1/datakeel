@@ -6,6 +6,7 @@
 from decimal import Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import perf_counter
 from typing import Literal
 
 from pydantic import ValidationError as ModelValidationError
@@ -41,7 +42,10 @@ def _run_turns(
         if fake is not None:
             fake.script.extend(turn.script)
         for event in send_message(
-            db, conversation_id, MessageInput(content=turn.input), provider=fake
+            db,
+            conversation_id,
+            MessageInput(content=turn.input, context=turn.context, mode=turn.mode),
+            provider=fake,
         ):
             events.append(event)
             if (
@@ -180,7 +184,9 @@ def _fixture_failure(case: GoldenCase, error: Exception) -> EvalCaseResult:
     )
 
 
-def run_case(case: GoldenCase, provider: Literal["fake", "openai", "anthropic"]) -> EvalCaseResult:
+def run_case(
+    case: GoldenCase, provider: Literal["fake", "openai", "anthropic"], model: str | None = None
+) -> EvalCaseResult:
     """Isolate fixtures and budgets while exercising real runtime policy decisions."""
     with TemporaryDirectory(prefix="datakeel-golden-") as temporary:
         directory = Path(temporary)
@@ -194,11 +200,14 @@ def run_case(case: GoldenCase, provider: Literal["fake", "openai", "anthropic"])
                 )
             except (DatakeelError, ModelValidationError, OSError) as error:
                 return _fixture_failure(case, error)
-            model = {
-                "fake": "fake-script",
-                "openai": "gpt-4.1-mini",
-                "anthropic": "claude-haiku-4-5-20251001",
-            }[provider]
+            model = (
+                model
+                or {
+                    "fake": "fake-script",
+                    "openai": "gpt-4.1-mini",
+                    "anthropic": "claude-haiku-4-5-20251001",
+                }[provider]
+            )
             case = case.model_copy(
                 update={
                     "config": case.config.model_copy(
@@ -210,7 +219,9 @@ def run_case(case: GoldenCase, provider: Literal["fake", "openai", "anthropic"])
                 }
             )
             fake = FakeProvider([]) if provider == "fake" else None
+            started = perf_counter()
             result = assess(case.expect, observe_case(db, case, fake))
+            result = result.model_copy(update={"latency_ms": (perf_counter() - started) * 1000})
             if fake is not None and fake.script_errors:
                 result = result.model_copy(
                     update={"passed": False, "failures": [*result.failures, *fake.script_errors]}

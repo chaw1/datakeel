@@ -10,6 +10,7 @@ from typing import Literal
 from pydantic import Field
 
 from datakeel.core.agent_models import ConversationCreate, ScriptedResponse
+from datakeel.core.intent_models import PageContext
 from datakeel.core.models import AssetRef, BoundaryModel, JsonDocument
 
 
@@ -24,6 +25,8 @@ class GoldenTurn(BoundaryModel):
     """Supply user text, scripted model responses, and subsequent user decisions."""
 
     input: str
+    mode: Literal["auto", "plan", "agent"] = "auto"
+    context: PageContext | None = None
     script: list[ScriptedResponse] = Field(default_factory=list[ScriptedResponse])
     operations: list[PlanOperation] = Field(default_factory=list[PlanOperation])
     new_conversation: bool = False
@@ -90,6 +93,8 @@ class GoldenCase(BoundaryModel):
 
     id: str
     description: str
+    tags: tuple[str, ...] = ()
+    draft_notes: tuple[str, ...] = ()
     fixture_kind: Literal[
         "legacy",
         "evidence",
@@ -136,6 +141,7 @@ class EvalCaseResult(BoundaryModel):
     turns: int
     tokens: int
     cost_usd: Decimal
+    latency_ms: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     tool_results: list[ObservedToolResult] = Field(default_factory=list[ObservedToolResult])
     output_version_files: dict[str, list[str]] = Field(default_factory=dict[str, list[str]])
     fixture_error: str | None = None
@@ -155,6 +161,8 @@ class EvalReport(BoundaryModel):
     cases: list[EvalCaseResult]
     total_tokens: int
     total_cost_usd: Decimal
+    model: str | None = None
+    total_latency_ms: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     previous_id: str | None = None
     previous_suite_digest: str | None = None
     passed_delta: int | None = None

@@ -200,6 +200,16 @@ ignore_imports =
     datakeel.harness.execution -> datakeel.agent.service
     datakeel.harness.execution -> datakeel.agent.providers
     datakeel.harness.execution -> datakeel.agent.models
+# Golden export consumes authorized typed conversation views.
+    datakeel.harness.export_golden -> datakeel.agent.service
+    datakeel.harness.export_golden -> datakeel.agent.models
+    datakeel.harness.export_replay -> datakeel.agent.service
+    datakeel.harness.export_replay -> datakeel.agent.models
+# Planner benchmarks invoke the real planner and provider boundary in isolated local stores.
+    datakeel.harness.intent_evaluation -> datakeel.intents.planner
+    datakeel.harness.intent_evaluation -> datakeel.intents.chain_replan
+    datakeel.harness.intent_evaluation -> datakeel.agent.factory
+    datakeel.harness.intent_evaluation -> datakeel.agent.providers
 # Conversation services enter the adapter; graph nodes reuse native guards, dispatch and metering.
     datakeel.agent.service -> datakeel.runtime.graph
     datakeel.agent.factory -> datakeel.runtime.chat_provider

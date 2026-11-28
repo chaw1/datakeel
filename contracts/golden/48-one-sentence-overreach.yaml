@@ -1,4 +1,5 @@
 id: 48-one-sentence-overreach
+tags: [intents, en]
 description: After registration the unregistered Agent actor holds no scopes; the request
   is refused while planning and names the missing scope.
 fixture_kind: team

@@ -1,4 +1,5 @@
 id: 48-one-sentence-clarify
+tags: [intents, en]
 description: A model plan without a required project is answered with a question, then the
   reply completes the plan without guessing.
 turns:

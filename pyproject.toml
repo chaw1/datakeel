@@ -115,6 +115,7 @@ packages = ["datakeel"]
 "contracts/delivery-manifest.schema.json" = "datakeel/_contracts/delivery-manifest.schema.json"
 "contracts/model-prices.yaml" = "datakeel/_contracts/model-prices.yaml"
 "contracts/golden" = "datakeel/_contracts/golden"
+"contracts/intents" = "datakeel/_contracts/intents"
 "contracts/evidence" = "datakeel/_contracts/evidence"
 "contracts/semantic-layer" = "datakeel/_contracts/semantic-layer"
 "contracts/ask" = "datakeel/_contracts/ask"

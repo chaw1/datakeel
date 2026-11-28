@@ -1,4 +1,5 @@
 id: 48-one-sentence-multistep
+tags: [intents, en]
 description: One sentence becomes an ordered four-step chain; nothing runs before a person
   confirms it.
 turns:

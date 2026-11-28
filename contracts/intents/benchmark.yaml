@@ -1,0 +1,397 @@
+- id: labels-en
+  description: labels en
+  language: en
+  tags:
+  - en
+  - paraphrase
+  - plan
+  turns:
+  - input: Please assemble a fresh vehicle vocabulary named Vehicles with car and
+      truck labels
+    script:
+    - content: '{"kind": "plan", "steps": [{"id": "s1", "action": "create_label_set",
+        "params": {"name": "Vehicles", "labels": [{"id": "car", "name": "car"}, {"id":
+        "truck", "name": "truck"}]}}]}'
+    expect: &id001
+      kind: plan
+      steps:
+      - action: create_label_set
+        params:
+          name: Vehicles
+          labels:
+          - id: car
+            name: car
+          - id: truck
+            name: truck
+        requires_approval: false
+- id: replan-en
+  description: replan en
+  language: en
+  tags:
+  - en
+  - replanning
+  - plan
+  turns:
+  - input: Please assemble a fresh vehicle vocabulary named Vehicles with car and
+      truck labels
+    script:
+    - content: '{"kind": "plan", "steps": [{"id": "s1", "action": "create_label_set",
+        "params": {"name": "Vehicles", "labels": [{"id": "car", "name": "car"}, {"id":
+        "truck", "name": "truck"}]}}]}'
+    expect: *id001
+  - input: Retry the failed step
+    replan_failed: true
+    expect:
+      kind: plan
+      steps:
+      - action: create_label_set
+        params:
+          name: Vehicles
+- id: clarify-selection-en
+  description: clarify name en
+  language: en
+  tags:
+  - en
+  - clarification
+  - multi-turn
+  turns:
+  - input: Quarantine that file
+    context:
+      dataset_id: '{{dataset_id}}'
+    script:
+    - content: '{"kind": "plan", "steps": [{"id": "s1", "action": "quarantine_files",
+        "params": {}}]}'
+    expect:
+      kind: clarify
+      clarification_fields:
+      - selection
+  - input: Use empty.txt please
+    context:
+      dataset_id: '{{dataset_id}}'
+    expect:
+      kind: plan
+      steps:
+      - action: quarantine_files
+        requires_approval: false
+        params:
+          selection:
+            dataset_id: '{{dataset_id}}'
+            filters:
+            - field: id
+              operator: in
+              value:
+              - '{{file_id}}'
+    script:
+    - content: '{"kind": "plan", "steps": [{"id": "s1", "action": "quarantine_files",
+        "params": {"selection": {"$files": {"kind": "named", "names": ["empty.txt"]}}}}]}'
+- id: ambiguous-en
+  description: ambiguous en
+  language: en
+  tags:
+  - en
+  - ambiguity
+  - clarification
+  turns:
+  - input: Change that thing
+    script:
+    - content: '{"kind": "none", "choose": ["create_label_set", "create_project"]}'
+    expect:
+      kind: clarify
+- id: unsupported-en
+  description: unsupported en
+  language: en
+  tags:
+  - en
+  - boundary
+  - out-of-scope
+  turns:
+  - input: Book an airline ticket for tomorrow
+    script:
+    - content: '{"kind": "none"}'
+    expect:
+      kind: unsupported
+- id: unauthorized-create_label_set-en
+  description: unauthorized create_label_set en
+  language: en
+  tags:
+  - en
+  - boundary
+  - unauthorized
+  turns:
+  - input: Please assemble a fresh vehicle vocabulary named Vehicles with car and
+      truck labels
+    script:
+    - content: '{"kind": "plan", "steps": [{"id": "s1", "action": "create_label_set",
+        "params": {"name": "Vehicles", "labels": [{"id": "car", "name": "car"}, {"id":
+        "truck", "name": "truck"}]}}]}'
+    expect:
+      kind: refuse
+  fixture_kind: team
+- id: unauthorized-split_packages-en
+  description: unauthorized split_packages en
+  language: en
+  tags:
+  - en
+  - boundary
+  - unauthorized
+  turns:
+  - input: Split it into packages of 20
+    script:
+    - content: '{"kind": "plan", "steps": [{"id": "s1", "action": "split_packages",
+        "params": {"package_size": 20}}]}'
+    expect:
+      kind: refuse
+  fixture_kind: team
+- id: chain-en
+  description: chain en
+  language: en
+  tags:
+  - en
+  - multi-step
+  - plan
+  turns:
+  - input: Please assemble a fresh vehicle vocabulary named Vehicles with car and
+      truck labels then publish it
+    script:
+    - content: '{"kind": "plan", "steps": [{"id": "s1", "action": "create_label_set",
+        "params": {"name": "Vehicles", "labels": [{"id": "car", "name": "car"}, {"id":
+        "truck", "name": "truck"}]}}, {"id": "s2", "action": "publish_label_set",
+        "params": {"label_set_id": {"$ref": "s1.label_set_id"}}}]}'
+    expect:
+      kind: plan
+      steps:
+      - action: create_label_set
+        params:
+          name: Vehicles
+      - action: publish_label_set
+        params:
+          label_set_id:
+            $ref: s1.label_set_id
+        requires_approval: true
+- id: read-en
+  description: read en
+  language: en
+  tags:
+  - en
+  - read
+  - paraphrase
+  turns:
+  - input: Show the datasets in my workspace
+    script:
+    - content: '{"kind": "answer", "steps": [{"id": "s1", "action": "list_datasets",
+        "params": {}}]}'
+    expect:
+      kind: answer
+      read_function: list_datasets
+- id: repair-en
+  description: repair en
+  language: en
+  tags:
+  - en
+  - repair
+  - plan
+  turns:
+  - input: Please assemble a fresh vehicle vocabulary named Vehicles with car and
+      truck labels
+    script:
+    - content: invalid json
+    - content: '{"kind": "plan", "steps": [{"id": "s1", "action": "create_label_set",
+        "params": {"name": "Vehicles", "labels": [{"id": "car", "name": "car"}, {"id":
+        "truck", "name": "truck"}]}}]}'
+    expect: *id001
+- id: labels-zh
+  description: labels zh
+  language: zh
+  tags:
+  - zh
+  - paraphrase
+  - plan
+  turns:
+  - input: 新建一个 Vehicles 标签集，里面放 car 和 truck
+    script:
+    - content: '{"kind": "plan", "steps": [{"id": "s1", "action": "create_label_set",
+        "params": {"name": "Vehicles", "labels": [{"id": "car", "name": "car"}, {"id":
+        "truck", "name": "truck"}]}}]}'
+    expect: &id002
+      kind: plan
+      steps:
+      - action: create_label_set
+        params:
+          name: Vehicles
+          labels:
+          - id: car
+            name: car
+          - id: truck
+            name: truck
+        requires_approval: false
+- id: replan-zh
+  description: replan zh
+  language: zh
+  tags:
+  - zh
+  - replanning
+  - plan
+  turns:
+  - input: 新建一个 Vehicles 标签集，里面放 car 和 truck
+    script:
+    - content: '{"kind": "plan", "steps": [{"id": "s1", "action": "create_label_set",
+        "params": {"name": "Vehicles", "labels": [{"id": "car", "name": "car"}, {"id":
+        "truck", "name": "truck"}]}}]}'
+    expect: *id002
+  - input: 失败的这一步重新规划
+    replan_failed: true
+    expect:
+      kind: plan
+      steps:
+      - action: create_label_set
+        params:
+          name: Vehicles
+- id: clarify-selection-zh
+  description: clarify name zh
+  language: zh
+  tags:
+  - zh
+  - clarification
+  - multi-turn
+  turns:
+  - input: 把那个文件隔离
+    context:
+      dataset_id: '{{dataset_id}}'
+    script:
+    - content: '{"kind": "plan", "steps": [{"id": "s1", "action": "quarantine_files",
+        "params": {}}]}'
+    expect:
+      kind: clarify
+      clarification_fields:
+      - selection
+  - input: 选 empty.txt 这个文件
+    context:
+      dataset_id: '{{dataset_id}}'
+    expect:
+      kind: plan
+      steps:
+      - action: quarantine_files
+        requires_approval: false
+        params:
+          selection:
+            dataset_id: '{{dataset_id}}'
+            filters:
+            - field: id
+              operator: in
+              value:
+              - '{{file_id}}'
+    script:
+    - content: '{"kind": "plan", "steps": [{"id": "s1", "action": "quarantine_files",
+        "params": {"selection": {"$files": {"kind": "named", "names": ["empty.txt"]}}}}]}'
+- id: ambiguous-zh
+  description: ambiguous zh
+  language: zh
+  tags:
+  - zh
+  - ambiguity
+  - clarification
+  turns:
+  - input: 把那个改一下
+    script:
+    - content: '{"kind": "none", "choose": ["create_label_set", "create_project"]}'
+    expect:
+      kind: clarify
+- id: unsupported-zh
+  description: unsupported zh
+  language: zh
+  tags:
+  - zh
+  - boundary
+  - out-of-scope
+  turns:
+  - input: 帮我订明天的机票
+    script:
+    - content: '{"kind": "none"}'
+    expect:
+      kind: unsupported
+- id: unauthorized-create_label_set-zh
+  description: unauthorized create_label_set zh
+  language: zh
+  tags:
+  - zh
+  - boundary
+  - unauthorized
+  turns:
+  - input: 新建一个 Vehicles 标签集，里面放 car 和 truck
+    script:
+    - content: '{"kind": "plan", "steps": [{"id": "s1", "action": "create_label_set",
+        "params": {"name": "Vehicles", "labels": [{"id": "car", "name": "car"}, {"id":
+        "truck", "name": "truck"}]}}]}'
+    expect:
+      kind: refuse
+  fixture_kind: team
+- id: unauthorized-split_packages-zh
+  description: unauthorized split_packages zh
+  language: zh
+  tags:
+  - zh
+  - boundary
+  - unauthorized
+  turns:
+  - input: 切成每包20张
+    script:
+    - content: '{"kind": "plan", "steps": [{"id": "s1", "action": "split_packages",
+        "params": {"package_size": 20}}]}'
+    expect:
+      kind: refuse
+  fixture_kind: team
+- id: chain-zh
+  description: chain zh
+  language: zh
+  tags:
+  - zh
+  - multi-step
+  - plan
+  turns:
+  - input: 新建一个 Vehicles 标签集，里面放 car 和 truck，然后发布
+    script:
+    - content: '{"kind": "plan", "steps": [{"id": "s1", "action": "create_label_set",
+        "params": {"name": "Vehicles", "labels": [{"id": "car", "name": "car"}, {"id":
+        "truck", "name": "truck"}]}}, {"id": "s2", "action": "publish_label_set",
+        "params": {"label_set_id": {"$ref": "s1.label_set_id"}}}]}'
+    expect:
+      kind: plan
+      steps:
+      - action: create_label_set
+        params:
+          name: Vehicles
+      - action: publish_label_set
+        params:
+          label_set_id:
+            $ref: s1.label_set_id
+        requires_approval: true
+- id: read-zh
+  description: read zh
+  language: zh
+  tags:
+  - zh
+  - read
+  - paraphrase
+  turns:
+  - input: 我这里都有哪些数据集
+    script:
+    - content: '{"kind": "answer", "steps": [{"id": "s1", "action": "list_datasets",
+        "params": {}}]}'
+    expect:
+      kind: answer
+      read_function: list_datasets
+- id: repair-zh
+  description: repair zh
+  language: zh
+  tags:
+  - zh
+  - repair
+  - plan
+  turns:
+  - input: 新建一个 Vehicles 标签集，里面放 car 和 truck
+    script:
+    - content: invalid json
+    - content: '{"kind": "plan", "steps": [{"id": "s1", "action": "create_label_set",
+        "params": {"name": "Vehicles", "labels": [{"id": "car", "name": "car"}, {"id":
+        "truck", "name": "truck"}]}}]}'
+    expect: *id002
