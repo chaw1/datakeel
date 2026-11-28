@@ -22,12 +22,17 @@ _URI = re.compile(
 )
 
 
+def is_evidence_uri(uri: str) -> bool:
+    """Check the raw wire URI before passing protected reads to SDK lookup and tracing."""
+    return _URI.fullmatch(uri) is not None
+
+
 def evidence_uri(dataset_id: str, source_version: str, asset_id: str) -> str:
     """Build a URI only from opaque, single-segment identities."""
     uri = EVIDENCE_URI_TEMPLATE.format(
         dataset_id=dataset_id, source_version=source_version, asset_id=asset_id
     )
-    if _URI.fullmatch(uri) is None:
+    if not is_evidence_uri(uri):
         msg = "Invalid evidence reference identity"
         raise ValidationError(msg)
     return uri

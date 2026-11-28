@@ -3,7 +3,8 @@
 
 """Resolve a discovered evidence identity against current policy and its source manifest."""
 
-from collections.abc import Iterable
+import logging
+from collections.abc import Callable, Iterable
 from typing import Literal
 
 from fastmcp import FastMCP
@@ -100,14 +101,20 @@ def check_related_scope(
 
 
 def _evidence_detail(
-    db: Database, options: GatewayOptions, dataset_id: str, source_version: str, asset_id: str
+    db: Database,
+    options: GatewayOptions,
+    dataset_id: str,
+    source_version: str,
+    asset_id: str,
+    external_actor: Callable[[], str] | None,
 ) -> EvidenceSample:
     if not options.allows("find_evidence_refs") or (
         options.dataset_id is not None and options.dataset_id != dataset_id
     ):
         msg = "Evidence resource is outside the gateway scope"
         raise AuthorizationError(msg)
-    access = AccessContext(actor="local", entry="mcp", scope="query")
+    actor = external_actor() if external_actor is not None else "local"
+    access = AccessContext(actor=actor, entry="mcp", scope="query")
     requested = (
         AssetRef(asset_id=dataset_id, version=source_version),
         AssetRef(asset_type="file", asset_id=asset_id, version=source_version),
@@ -135,12 +142,21 @@ def _evidence_detail(
     # from the member files in its typed measurement, not its synthetic version hash.
     outputs = tuple(a.object for a in sample.assertions if isinstance(a.object, AssetRef))
     require_access(
-        db, (*requested, *refs, *outputs, *source_version_refs(refs)), access, record=False
+        db,
+        (*requested, *refs, *outputs, *source_version_refs(refs)),
+        access,
+        record=external_actor is not None,
     )
     return sample.model_copy(update={"split": source.splits[asset_id]})
 
 
-def register_evidence_resource(server: FastMCP, db: Database, options: GatewayOptions) -> None:
+def register_evidence_resource(
+    server: FastMCP,
+    db: Database,
+    options: GatewayOptions,
+    *,
+    external_actor: Callable[[], str] | None = None,
+) -> None:
     """Publish the resource template under the same server policy as discovery."""
     if not options.allows("find_evidence_refs"):
         return
@@ -149,11 +165,14 @@ def register_evidence_resource(server: FastMCP, db: Database, options: GatewayOp
         """Read one paired sample and its authorized evidence at the referenced version."""
         try:
             return _evidence_detail(
-                db, options, dataset_id, source_version, asset_id
+                db, options, dataset_id, source_version, asset_id, external_actor
             ).model_dump_json()
         except Exception as error:
             # Domain and validation errors may include the protected row or its storage location.
             msg = "Evidence resource unavailable"
+            if external_actor is not None:
+                # The durable protected audit already records this refusal.
+                raise ResourceError(msg, log_level=logging.DEBUG) from None
             raise ResourceError(msg) from error
 
     server.add_template(
