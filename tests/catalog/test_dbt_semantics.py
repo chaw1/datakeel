@@ -14,6 +14,19 @@ from datakeel.core.metadata_imports import DbtImportRequest, MetricDraft
 from datakeel.core.models import JsonDocument
 
 
+def _time_dimension(time_grain: str = "day", **fields: JsonValue) -> dict[str, JsonValue]:
+    return {
+        "name": "ordered_at",
+        "type": "time",
+        "type_params": {"time_granularity": time_grain},
+        **fields,
+    }
+
+
+def _measure(**fields: JsonValue) -> dict[str, JsonValue]:
+    return {"name": "revenue", "expr": "amount", "agg": "sum", **fields}
+
+
 def _request(
     metric_changes: dict[str, JsonValue] | None = None,
     semantic_changes: dict[str, JsonValue] | None = None,
@@ -33,14 +46,13 @@ def _request(
         "config": {"meta": {"owner": "Finance"}},
         "depends_on": {"nodes": ["model.shop.orders"]},
         "defaults": {"agg_time_dimension": "ordered_at"},
-        "measures": [{"name": "revenue", "expr": "amount", "agg": "sum"}],
-        "dimensions": [
-            {"name": "ordered_at", "type": "time", "type_params": {"time_granularity": "day"}}
-        ],
+        "measures": [_measure()],
+        "dimensions": [_time_dimension()],
         **(semantic_changes or {}),
     }
     return DbtImportRequest(
         source_id="shop",
+        catalog=JsonDocument({}),
         manifest=JsonDocument(
             {
                 "metadata": {
@@ -64,91 +76,160 @@ def _request(
     )
 
 
-def _metric(request: DbtImportRequest) -> MetricDraft:
-    return next(
+def _metric(request: DbtImportRequest, reason: str | None = None) -> MetricDraft:
+    batch = prepare_dbt(request)
+    draft = next(
         MetricDraft.model_validate(item.properties.root)
-        for item in prepare_dbt(request).snapshot.objects
+        for item in batch.snapshot.objects
         if item.asset_ref.asset_type == "metric_draft" and item.name == "Revenue"
     )
+    if reason is None:
+        assert batch.notes == ()
+    else:
+        (note,) = batch.notes
+        prefix = f"dbt metric {draft.unique_id} [{reason}] "
+        assert note.startswith(prefix)
+        assert note.removeprefix(prefix).strip()
+    return draft
 
 
-@pytest.mark.parametrize("measure", ["revenue", {"name": "revenue"}])
+@pytest.mark.parametrize(
+    ("measure", "fingerprint"),
+    [
+        ("revenue", "52baddfa21d0d7a948c2cfe6ea5a308a45d77d3f57898727d6e72a4a053dd53f"),
+        (
+            {"name": "revenue"},
+            "cc9eb523f18e0dada0c22be927b726c21cf330f2a51dd738bba8bea23e461948",
+        ),
+    ],
+)
 def test_simple_metric_when_supported_retains_raw_and_explicit_time_grain(
     measure: JsonValue,
+    fingerprint: str,
 ) -> None:
     """Map both documented simple-measure reference forms without activating either draft."""
     request = _request({"type_params": {"measure": measure}})
     draft = _metric(request)
     assert draft.status == "draft"
     assert draft.definition is not None
-    assert draft.definition.measure.column == "shop/main/orders/amount"
-    assert draft.definition.time.granularity == "day"
+    assert draft.definition.model_dump(mode="json") == {
+        "id": "metric.shop.revenue",
+        "name": "Revenue",
+        "synonyms": [],
+        "description": "",
+        "owner": "Finance",
+        "version": 1,
+        "measure": {
+            "table": "shop/main/orders",
+            "column": "shop/main/orders/amount",
+            "aggregation": "sum",
+        },
+        "filters": [],
+        "time": {"column": "shop/main/orders/ordered_at", "granularity": "day"},
+        "dimensions": [],
+        "caveats": [],
+        "number_format": "number",
+    }
+    assert draft.source_fingerprint == fingerprint
     assert draft.raw.root["type_params"] == {"measure": measure}
 
 
 @pytest.mark.parametrize(
-    "changes",
+    ("changes", "reason"),
     [
-        {"type": "ratio"},
-        {"filter": {"where_sql_template": "amount > 0"}},
-        {"type_params": {}},
-        {"type_params": {"measure": None}},
-        {"type_params": {"measure": {"name": "revenue", "filter": "amount > 0"}}},
-        {"type_params": {"measure": {"name": "revenue", "join_to_timespine": True}}},
-        {"type_params": {"measure": {"name": "revenue", "fill_nulls_with": 0}}},
+        ({"type": "ratio"}, "unsupported_metric_type"),
+        ({"filter": {"where_sql_template": "amount > 0"}}, "unsupported_filter"),
+        ({"type_params": None}, "unresolved_measure"),
+        ({"type_params": {}}, "unresolved_measure"),
+        ({"type_params": {"measure": None}}, "unresolved_measure"),
+        ({"type_params": {"measure": {"name": "profit"}}}, "unresolved_measure"),
+        ({"type_params": {"measure": {}}}, "unresolved_measure"),
+        (
+            {"type_params": {"measure": {"name": "revenue", "filter": "amount > 0"}}},
+            "unsupported_filter",
+        ),
+        (
+            {"type_params": {"measure": {"name": "revenue", "join_to_timespine": True}}},
+            "time_spine",
+        ),
+        (
+            {"type_params": {"measure": {"name": "revenue", "fill_nulls_with": 0}}},
+            "unsupported_null_fill",
+        ),
     ],
 )
 def test_metric_when_meaning_cannot_be_mapped_retains_unresolved_draft(
     changes: dict[str, JsonValue],
+    reason: str,
 ) -> None:
     """Never erase filters, ratios, time-spine behavior, or filling rules during conversion."""
-    draft = _metric(_request(changes))
+    draft = _metric(_request(changes), reason)
     assert draft.definition is None
     assert all(draft.raw.root[key] == value for key, value in changes.items())
 
 
+def test_ratio_draft_when_diagnosed_retains_original_identity_and_source_fingerprint() -> None:
+    """A compatibility explanation preserves the exact evidence used for approval provenance."""
+    request = _request({"type": "ratio"})
+    batch = prepare_dbt(request)
+    metrics = request.manifest.root["metrics"]
+    assert isinstance(metrics, dict)
+    item = next(obj for obj in batch.snapshot.objects if obj.name == "Revenue")
+    draft = MetricDraft.model_validate(item.properties.root)
+    assert item.asset_ref.asset_id == "shop/dbt-draft/metric.shop.revenue"
+    assert draft.raw.root == metrics["metric.shop.revenue"]
+    assert draft.source_fingerprint == (
+        "033cc370584603eb0c00229692e72f791931700ea0484ca8c534df2a8a41d959"
+    )
+
+
 @pytest.mark.parametrize(
-    "changes",
+    ("changes", "reason"),
     [
-        {"config": {}},
-        {"defaults": {}},
-        {"dimensions": []},
-        {"dimensions": [{"name": "ordered_at", "type": "categorical"}]},
-        {
-            "dimensions": [
-                {"name": "ordered_at", "type": "time", "type_params": {"time_granularity": "hour"}}
-            ]
-        },
-        {"measures": [{"name": "revenue", "expr": "amount * 2", "agg": "sum"}]},
-        {"measures": [{"name": "revenue", "expr": "amount", "agg": "median"}]},
-        {
-            "measures": [
-                {
-                    "name": "revenue",
-                    "expr": "amount",
-                    "agg": "sum",
-                    "agg_params": {"percentile": 0.5},
-                }
-            ]
-        },
-        {
-            "measures": [
-                {
-                    "name": "revenue",
-                    "expr": "amount",
-                    "agg": "sum",
-                    "non_additive_dimension": {"name": "ordered_at"},
-                }
-            ]
-        },
-        {"depends_on": {"nodes": ["model.shop.missing"]}},
+        ({"config": {}}, "missing_owner"),
+        ({"defaults": {}}, "missing_time_field"),
+        ({"dimensions": []}, "missing_time_field"),
+        ({"dimensions": [{"name": "ordered_at", "type": "categorical"}]}, "unsupported_time_field"),
+        (
+            {"dimensions": [_time_dimension(type_params={})]},
+            "unsupported_time_field",
+        ),
+        (
+            {"dimensions": [_time_dimension(time_grain="hour")]},
+            "unsupported_time_field",
+        ),
+        (
+            {"dimensions": [_time_dimension(type_params={"time_granularity": ["day"]})]},
+            "unsupported_time_field",
+        ),
+        (
+            {"dimensions": [_time_dimension(), _time_dimension()]},
+            "unsupported_time_field",
+        ),
+        ({"dimensions": [_time_dimension(expr="date(ordered_at)")]}, "non_column_expression"),
+        ({"dimensions": [_time_dimension(expr="CURRENT_TIMESTAMP")]}, "non_column_expression"),
+        ({"dimensions": [_time_dimension(expr=1)]}, "non_column_expression"),
+        ({"dimensions": [_time_dimension(expr="unimported_day")]}, "missing_physical_column"),
+        ({"measures": [_measure(expr="unimported_amount")]}, "missing_physical_column"),
+        ({"measures": [_measure(expr="amount$usd")]}, "missing_physical_column"),
+        ({"measures": [_measure(expr=None)]}, "missing_physical_column"),
+        ({"measures": [_measure(expr="amount * 2")]}, "non_column_expression"),
+        ({"measures": [_measure(expr=1)]}, "non_column_expression"),
+        ({"measures": [_measure(agg="median")]}, "unsupported_aggregation"),
+        ({"measures": [_measure(agg_params={"percentile": 0.5})]}, "unsupported_aggregation"),
+        (
+            {"measures": [_measure(non_additive_dimension={"name": "ordered_at"})]},
+            "non_additive",
+        ),
+        ({"depends_on": {"nodes": ["model.shop.missing"]}}, "unresolved_table"),
     ],
 )
 def test_semantic_model_when_context_is_incomplete_needs_human_definition(
     changes: dict[str, JsonValue],
+    reason: str,
 ) -> None:
     """Reject guessed owners, fields, time grains, unsupported aggregates, and missing models."""
-    draft = _metric(_request(semantic_changes=changes))
+    draft = _metric(_request(semantic_changes=changes), reason)
     assert draft.definition is None
     assert draft.status == "draft"
 
@@ -163,7 +244,24 @@ def test_semantic_model_when_measure_name_is_ambiguous_needs_human_definition() 
             ]
         }
     )
-    assert _metric(request).definition is None
+    assert _metric(request, "ambiguous_measure").definition is None
+
+
+def test_semantic_model_when_two_tables_resolve_keeps_metric_as_draft() -> None:
+    """Explain a multi-table binding even when both physical models carry the same fields."""
+    request = _request(
+        semantic_changes={"depends_on": {"nodes": ["model.shop.orders", "model.shop.invoices"]}}
+    )
+    nodes = request.manifest.root["nodes"]
+    assert isinstance(nodes, dict)
+    orders = nodes["model.shop.orders"]
+    assert isinstance(orders, dict)
+    nodes["model.shop.invoices"] = {
+        **orders,
+        "unique_id": "model.shop.invoices",
+        "name": "invoices",
+    }
+    assert _metric(request, "ambiguous_table").definition is None
 
 
 def test_semantic_model_when_time_grain_is_month_preserves_native_grain() -> None:
@@ -178,6 +276,21 @@ def test_semantic_model_when_time_grain_is_month_preserves_native_grain() -> Non
     definition = _metric(request).definition
     assert definition is not None
     assert definition.time.granularity == "month"
+
+
+def test_metric_with_unusual_physical_column_name_preserves_exact_binding() -> None:
+    """An exact registered field match still converts for a nonstandard warehouse identifier."""
+    request = _request(semantic_changes={"measures": [_measure(expr="Order Amount (USD)")]})
+    nodes = request.manifest.root["nodes"]
+    assert isinstance(nodes, dict)
+    model = nodes["model.shop.orders"]
+    assert isinstance(model, dict)
+    columns = model["columns"]
+    assert isinstance(columns, dict)
+    columns["Order Amount (USD)"] = {"name": "Order Amount (USD)"}
+    definition = _metric(request).definition
+    assert definition is not None
+    assert definition.measure.column == "shop/main/orders/Order%20Amount%20%28USD%29"
 
 
 def test_semantic_model_when_collection_malformed_reports_error() -> None:

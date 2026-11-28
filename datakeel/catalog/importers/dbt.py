@@ -216,7 +216,8 @@ def _reflect(
                     dialect=dialect,
                 )
             )
-    objects.extend(metric_drafts(request, resources))
+    drafts = metric_drafts(request, resources)
+    objects.extend(drafts.objects)
     links.extend(_resource_links(nodes, resources))
     snapshot = _owned_snapshot(request.source_id, objects, links)
     derived = derive_sql(snapshot, tuple(sql))
@@ -224,6 +225,7 @@ def _reflect(
         snapshot=derived.snapshot,
         parse_failures=derived.failures,
         run_record=run_record(request.source_id, request.run_results, results),
+        notes=drafts.notes,
     )
 
 
@@ -273,4 +275,6 @@ def prepare_dbt(
     if request.catalog is not None:
         return batch
     count = retained_columns(batch.snapshot)
-    return batch.model_copy(update={"retained_columns": count, "notes": (retention_note(count),)})
+    return batch.model_copy(
+        update={"retained_columns": count, "notes": (retention_note(count), *batch.notes)}
+    )

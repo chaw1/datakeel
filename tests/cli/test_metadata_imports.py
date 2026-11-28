@@ -41,6 +41,14 @@ def _manifest(tmp_path: Path) -> Path:
                         "columns": {"id": {"name": "id", "data_type": "INTEGER"}},
                     }
                 },
+                "metrics": {
+                    "metric.shop.return_rate": {
+                        "unique_id": "metric.shop.return_rate",
+                        "resource_type": "metric",
+                        "name": "return_rate",
+                        "type": "ratio",
+                    }
+                },
             }
         ),
         encoding="utf-8",
@@ -73,6 +81,9 @@ def test_dbt_when_valid_manifest_supplied_imports_and_replays(
     )
     first = json.loads(capsys.readouterr().out)
     assert first["new"] >= 2
+    [diagnostic] = first["notes"]
+    assert "metric.shop.return_rate [unsupported_metric_type]" in diagnostic
+    assert "simple metric" in diagnostic
     invoke(
         "import",
         "dbt",
@@ -90,6 +101,7 @@ def test_dbt_when_valid_manifest_supplied_imports_and_replays(
     second = json.loads(capsys.readouterr().out)
     assert second["new"] == second["changed"] == second["deleted"] == 0
     assert second["unchanged"] == first["object_count"]
+    assert second["notes"] == first["notes"]
 
 
 def test_airflow_when_offline_export_supplied_creates_dag(
