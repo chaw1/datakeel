@@ -15,6 +15,7 @@ from datakeel.core.json_schema import compact_schema
 from datakeel.core.models import JsonDocument
 from datakeel.mcp.catalog import tool_definitions
 from datakeel.mcp.dispatch import dispatch
+from datakeel.mcp.evidence_refs import EvidenceRefPage
 from datakeel.mcp.options import GatewayOptions, is_read_only
 from datakeel.mcp.prompts import register_prompts
 from datakeel.mcp.resources import register_resources
@@ -22,9 +23,11 @@ from datakeel.ontology.tool_models import ToolOutcome
 from datakeel.storage.database import Database
 from datakeel.versioning import require_current
 
-# Every tool shares this result schema; repeated model titles would push tools/list past the
-# 1 MiB server-sent event limit of SSE clients once all feature tools are registered.
+# Keep legacy outcome schemas compact to fit the event limit of SSE clients.
 OUTPUT_SCHEMA = compact_schema(JsonDocument.model_validate(ToolOutcome.model_json_schema())).root
+EVIDENCE_REF_SCHEMA = compact_schema(
+    JsonDocument.model_validate(EvidenceRefPage.model_json_schema())
+).root
 
 
 class ControlledTool(Tool):
@@ -48,7 +51,9 @@ class ControlledTool(Tool):
             name=definition.name,
             description=definition.description,
             parameters=definition.parameters.root,
-            output_schema=OUTPUT_SCHEMA,
+            output_schema=EVIDENCE_REF_SCHEMA
+            if definition.name == "find_evidence_refs"
+            else OUTPUT_SCHEMA,
             annotations=ToolAnnotations(
                 read_only_hint=read_only,
                 destructive_hint=False,

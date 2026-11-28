@@ -13,8 +13,13 @@ from datakeel.core.agent_models import ToolCall, ToolDefinition
 from datakeel.core.errors import DatakeelError, NotFoundError
 from datakeel.core.memory_models import MemoryUpdate, MemoryWrite
 from datakeel.core.models import BoundaryModel, JsonDocument, utcnow
+from datakeel.mcp.evidence_refs import (
+    FindEvidenceRefsParams,
+    ScopedEvidenceRefsParams,
+    find_evidence_refs,
+)
 from datakeel.mcp.observations import OBSERVATION_MODELS, invoke_observation
-from datakeel.mcp.options import OBSERVATION_TOOLS
+from datakeel.mcp.options import OBSERVATION_TOOLS, GatewayOptions
 from datakeel.memory.service import list_memories, update_memory
 from datakeel.memory.tools import invoke_memory
 from datakeel.ontology.tool_models import ToolCallContext, ToolInvocationStart, ToolOutcome
@@ -22,11 +27,10 @@ from datakeel.ontology.tool_search import ToolSearchParams, search_tools
 from datakeel.storage.database import Database
 from datakeel.storage.tool_invocations import begin_invocation, finish_invocation
 
-READ_ONLY_LOCAL_TOOLS = frozenset({"tool_search", "search_memories"}) | OBSERVATION_TOOLS
-LOCAL_TOOL_NAMES = (
-    frozenset({"tool_search", "search_memories", "write_memory", "update_memory"})
-    | OBSERVATION_TOOLS
+READ_ONLY_LOCAL_TOOLS = (
+    frozenset({"tool_search", "search_memories", "find_evidence_refs"}) | OBSERVATION_TOOLS
 )
+LOCAL_TOOL_NAMES = READ_ONLY_LOCAL_TOOLS | {"write_memory", "update_memory"}
 
 
 class McpMemorySearchParams(BoundaryModel):
@@ -45,9 +49,16 @@ class McpMemoryUpdateParams(BoundaryModel):
     content: str = Field(min_length=1, max_length=6000)
 
 
-def local_tool_definitions() -> list[ToolDefinition]:
+def local_tool_definitions(options: GatewayOptions | None = None) -> list[ToolDefinition]:
     """Publish full frozen input schemas for discovery and explicit memory operations."""
     definitions = (
+        (
+            "find_evidence_refs",
+            "Discover compact evidence cards and links to version-pinned sample details.",
+            ScopedEvidenceRefsParams
+            if options and options.dataset_id is not None
+            else FindEvidenceRefsParams,
+        ),
         (
             "tool_search",
             "Discover ranked tools in English or Chinese; 搜索工具。",
@@ -127,7 +138,10 @@ def _invoke(
     arguments: JsonDocument,
     context: ToolCallContext,
     catalog: Sequence[ToolDefinition],
+    options: GatewayOptions,
 ) -> ToolOutcome:
+    if name == "find_evidence_refs":
+        return find_evidence_refs(db, arguments, context, options)
     if name in OBSERVATION_MODELS:
         return invoke_observation(db, name, arguments, context)
     if name == "write_memory":
@@ -155,6 +169,7 @@ def invoke_local_tool(
     arguments: JsonDocument,
     context: ToolCallContext,
     catalog: Sequence[ToolDefinition],
+    options: GatewayOptions | None = None,
 ) -> ToolOutcome:
     """Audit every local attempt, including input errors and unexpected dispatch failures."""
     started = perf_counter()
@@ -169,7 +184,7 @@ def invoke_local_tool(
         ),
     )
     try:
-        outcome = _invoke(db, name, arguments, context, catalog)
+        outcome = _invoke(db, name, arguments, context, catalog, options or GatewayOptions())
     except (DatakeelError, ValidationError) as error:
         outcome = ToolOutcome(name=name, status="FAILED", error=str(error))
     except Exception as error:

@@ -4,30 +4,24 @@
 """Real subprocess pipes and loopback SSE both enforce identical audited controls."""
 
 import asyncio
-import socket
-import sys
 from pathlib import Path
 
-import httpx2
 import pytest
-import uvicorn
-from fastmcp import Client
-from fastmcp.client.transports import SSETransport, StdioTransport, StreamableHttpTransport
-from mcp_types import Implementation, TextResourceContents, Tool
+from mcp_types import TextResourceContents, Tool
 
 from datakeel.actions.models import ApprovalDecision, ExecuteRequest
 from datakeel.actions.service import approve_plan, execute_plan
 from datakeel.core.models import JsonDocument
 from datakeel.dataset_store.dataset_service import import_paths
 from datakeel.datasets.views import DatasetView
-from datakeel.mcp import create_server
 from datakeel.ontology.tool_models import ToolOutcome
 from datakeel.persistence import migrate
 from datakeel.storage.database import Database
 from datakeel.storage.tool_invocations import list_invocations
+from tests.mcp.transport_fixtures import HttpMode, ProtocolClient, loopback_client, stdio_client
 
 
-async def _call(client: Client, name: str, arguments: JsonDocument) -> ToolOutcome:
+async def _call(client: ProtocolClient, name: str, arguments: JsonDocument) -> ToolOutcome:
     response = await client.call_tool(name, arguments.root, raise_on_error=False)
     result = ToolOutcome.model_validate(response.structured_content)
     assert response.is_error == (result.status == "FAILED")
@@ -42,11 +36,11 @@ def _assert_training_quality_tool(tools: list[Tool]) -> None:
     assert "version_id" in training.input_schema["properties"]
 
 
-async def _exercise(client: Client, db: Database, dataset_id: str) -> None:
+async def _exercise(client: ProtocolClient, db: Database, dataset_id: str) -> None:
     assert client.initialize_result is not None
     assert client.initialize_result.protocol_version == "2025-11-25"
     tools = await client.list_tools()
-    assert len(tools) == 99 + 2 + 1 + 4 + 4
+    assert len(tools) == 111
     _assert_training_quality_tool(tools)
     assert {
         "query_kg",
@@ -103,10 +97,10 @@ async def _exercise(client: Client, db: Database, dataset_id: str) -> None:
     assert unknown.status == "FAILED"
 
 
-async def _check_gateway(client: Client, dataset_id: str, plan_id: str) -> None:
+async def _check_gateway(client: ProtocolClient, dataset_id: str, plan_id: str) -> None:
     status = await _call(client, "get_plan_status", JsonDocument({"plan_id": plan_id}))
     assert status.content.root["status"] == "PREPARED"
-    assert status.content.root["impact"]["object_count"] == 1
+    assert JsonDocument.model_validate(status.content.root["impact"]).root["object_count"] == 1
     pending = await _call(client, "list_pending_plans", JsonDocument({}))
     assert pending.content.root["total"] == 1
     workflows = await _call(client, "list_workflows", JsonDocument({}))
@@ -148,26 +142,9 @@ def test_stdio_when_cli_subprocess_connects_controls_and_audits_real_calls(
     empty = tmp_path / "empty.txt"
     empty.write_text("")
     dataset = import_paths(db, "stdio-fixture", [empty])
-    environment = {
-        "DATAKEEL_DATABASE_URL": database_url,
-        "DATAKEEL_HOME": str(home),
-        **dict.fromkeys(("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"), ""),
-        **dict.fromkeys(("http_proxy", "https_proxy", "all_proxy"), ""),
-    }
-    transport = StdioTransport(
-        command=sys.executable,
-        args=["-m", "datakeel.cli", "mcp"],
-        env=environment,
-        keep_alive=False,
-        log_file=tmp_path / "stdio.log",
-    )
 
     async def scenario() -> None:
-        async with Client(
-            transport,
-            mode="legacy",
-            client_info=Implementation(name="protocol-fixture", version="1"),
-        ) as client:
+        async with stdio_client(tmp_path, database_url) as client:
             await _exercise(client, db, dataset.id)
 
     try:
@@ -177,67 +154,15 @@ def test_stdio_when_cli_subprocess_connects_controls_and_audits_real_calls(
         db.engine.dispose()
 
 
-def _local_http_client(
-    headers: dict[str, str] | None = None,
-    timeout: httpx2.Timeout | None = None,
-    auth: httpx2.Auth | None = None,
-    *,
-    follow_redirects: bool = False,
-) -> httpx2.AsyncClient:
-    return httpx2.AsyncClient(
-        headers=headers,
-        timeout=timeout,
-        auth=auth,
-        follow_redirects=follow_redirects,
-        trust_env=False,
-    )
-
-
-class ReadyServer(uvicorn.Server):
-    """Signal completed socket startup without timing assumptions or polling."""
-
-    def __init__(self, config: uvicorn.Config) -> None:
-        """Attach a readiness event to the local test server."""
-        super().__init__(config)
-        self.ready = asyncio.Event()
-
-    async def startup(self, sockets: list[socket.socket] | None = None) -> None:
-        """Notify the client only after the prebound listener is accepting requests."""
-        await super().startup(sockets)
-        self.ready.set()
-
-
 @pytest.mark.parametrize("transport_name", ["sse", "streamable-http"])
 def test_http_when_loopback_client_connects_controls_and_audits_real_calls(
-    db: Database, dataset: DatasetView, transport_name: str
+    db: Database, dataset: DatasetView, transport_name: HttpMode
 ) -> None:
     """Handshake across an actual loopback socket and verify the shared database audit."""
-    path = "/sse" if transport_name == "sse" else "/mcp"
-    app = create_server(db).http_app(
-        transport="sse" if transport_name == "sse" else "streamable-http", path=path
-    )
-    server = ReadyServer(uvicorn.Config(app, log_level="warning", timeout_graceful_shutdown=2))
 
-    async def scenario(listener: socket.socket) -> None:
-        task = asyncio.create_task(server.serve(sockets=[listener]))
-        try:
-            await asyncio.wait_for(server.ready.wait(), timeout=5)
-            transport_type = SSETransport if transport_name == "sse" else StreamableHttpTransport
-            transport = transport_type(
-                f"http://127.0.0.1:{listener.getsockname()[1]}{path}",
-                httpx_client_factory=_local_http_client,
-            )
-            async with Client(
-                transport,
-                mode="legacy",
-                client_info=Implementation(name="protocol-fixture", version="1"),
-            ) as client:
-                await _exercise(client, db, dataset.id)
-        finally:
-            server.should_exit = True
-            await asyncio.wait_for(task, timeout=5)
+    async def scenario() -> None:
+        async with loopback_client(db, transport_name) as client:
+            await _exercise(client, db, dataset.id)
 
-    with socket.socket() as listener:
-        listener.bind(("127.0.0.1", 0))
-        asyncio.run(scenario(listener))
+    asyncio.run(scenario())
     _assert_audit(db)

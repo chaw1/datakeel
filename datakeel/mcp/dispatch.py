@@ -3,8 +3,8 @@
 
 """Translate protocol context and results around the shared audited tool dispatcher."""
 
+import logging
 from collections.abc import Sequence
-from functools import partial
 
 from anyio import to_thread
 from fastmcp import Context
@@ -13,6 +13,7 @@ from fastmcp.tools import ToolResult
 from datakeel.core.agent_models import ToolDefinition
 from datakeel.core.errors import AuthorizationError
 from datakeel.core.models import JsonDocument
+from datakeel.mcp.evidence_refs import evidence_ref_error, evidence_ref_result
 from datakeel.mcp.local_tools import LOCAL_TOOL_NAMES, invoke_local_tool
 from datakeel.mcp.options import GatewayOptions
 from datakeel.mcp.scope import rejected_call, scoped_arguments
@@ -20,6 +21,8 @@ from datakeel.mcp.scoped_datasets import invoke_scoped_datasets
 from datakeel.ontology.tool_models import ToolCallContext, ToolOutcome
 from datakeel.ontology.tooling import invoke_tool
 from datakeel.storage.database import Database
+
+logger = logging.getLogger(__name__)
 
 
 def caller_context(context: Context) -> ToolCallContext:
@@ -41,26 +44,43 @@ async def dispatch(
     options: GatewayOptions | None = None,
 ) -> ToolResult:
     """Audit schema failures and business outcomes through the single domain entry point."""
-    policy = options or GatewayOptions()
-    caller = caller_context(context)
+    try:
+        outcome = await to_thread.run_sync(
+            _invoke,
+            db,
+            name,
+            arguments,
+            caller_context(context),
+            catalog,
+            options or GatewayOptions(),
+        )
+        if name == "find_evidence_refs":
+            return evidence_ref_result(outcome)
+        return _result(outcome)
+    except Exception:
+        if name != "find_evidence_refs":
+            raise
+        logger.exception("Evidence discovery failed")
+        return evidence_ref_error()
+
+
+def _invoke(
+    db: Database,
+    name: str,
+    arguments: JsonDocument,
+    caller: ToolCallContext,
+    catalog: Sequence[ToolDefinition],
+    policy: GatewayOptions,
+) -> ToolOutcome:
     try:
         arguments = scoped_arguments(name, arguments, catalog, policy)
     except AuthorizationError as error:
-        outcome = await to_thread.run_sync(
-            partial(rejected_call, db, name, arguments, caller, str(error))
-        )
-        return _result(outcome)
+        return rejected_call(db, name, arguments, caller, str(error))
     if policy.dataset_id is not None and name == "list_datasets":
-        outcome = await to_thread.run_sync(partial(invoke_scoped_datasets, db, arguments, caller))
-    elif name in LOCAL_TOOL_NAMES:
-        outcome = await to_thread.run_sync(
-            partial(invoke_local_tool, db, name, arguments, caller_context(context), catalog)
-        )
-    else:
-        outcome = await to_thread.run_sync(
-            partial(invoke_tool, db, name, arguments, caller_context(context), entry="mcp")
-        )
-    return _result(outcome)
+        return invoke_scoped_datasets(db, arguments, caller)
+    if name in LOCAL_TOOL_NAMES:
+        return invoke_local_tool(db, name, arguments, caller, catalog, policy)
+    return invoke_tool(db, name, arguments, caller, entry="mcp")
 
 
 def _result(outcome: ToolOutcome) -> ToolResult:

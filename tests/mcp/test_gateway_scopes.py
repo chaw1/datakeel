@@ -72,7 +72,15 @@ def test_profiles_list_only_their_catalog_and_discover_the_same_schemas(
 
 
 @pytest.mark.parametrize(
-    "name", ["delete_files", "write_memory", "approve_plan", "execute_plan", "resume_workflow"]
+    "name",
+    [
+        "delete_files",
+        "write_memory",
+        "approve_plan",
+        "execute_plan",
+        "start_workflow",
+        "resume_workflow",
+    ],
 )
 def test_hidden_direct_calls_fail_before_mutation_and_are_audited(db: Database, name: str) -> None:
     """Knowing a hidden name never bypasses the profile's invocation allowlist."""

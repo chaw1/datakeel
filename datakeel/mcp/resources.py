@@ -12,6 +12,7 @@ from datakeel.core.errors import AuthorizationError
 from datakeel.core.models import AssetRef, JsonDocument
 from datakeel.dataset_store.dataset_service import get_dataset, list_datasets, list_versions
 from datakeel.delegation.loader import list_agents
+from datakeel.mcp.evidence_resource import register_evidence_resource
 from datakeel.mcp.observation_models import PendingPlansParams
 from datakeel.mcp.observations import pending_plans, workflow_listing
 from datakeel.mcp.options import GatewayOptions
@@ -112,6 +113,7 @@ def dataset_summary(db: Database, dataset_id: str) -> DatasetSummary:
 
 def register_resources(server: FastMCP, db: Database, options: GatewayOptions) -> None:
     """Keep legacy URIs and add domain resources with the same configured dataset scope."""
+    register_evidence_resource(server, db, options)
 
     @server.resource("datakeel://agents", mime_type="application/json")
     def agents_resource() -> str:

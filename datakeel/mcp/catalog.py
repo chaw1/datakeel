@@ -18,6 +18,7 @@ from datakeel.ontology.training_functions import TRAINING_TOOL_DESCRIPTIONS
 
 def tool_definitions(options: GatewayOptions | None = None) -> list[ToolDefinition]:
     """Describe registered reads and prepare-only actions; approval and execution stay human."""
+    policy = options or GatewayOptions()
     models = {**PARAMETER_MODELS, **PARAMETER_TYPES}
     definitions = [
         ToolDefinition(
@@ -26,8 +27,7 @@ def tool_definitions(options: GatewayOptions | None = None) -> list[ToolDefiniti
             parameters=JsonDocument.model_validate(model.model_json_schema()),
         )
         for name, model in models.items()
-    ] + local_tool_definitions()
-    policy = options or GatewayOptions()
+    ] + local_tool_definitions(policy)
     return [item for item in definitions if policy.allows(item.name)]
 
 
