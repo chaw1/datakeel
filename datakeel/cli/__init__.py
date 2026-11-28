@@ -33,6 +33,7 @@ from datakeel.cli import (
     release_plans,
     routing,
     standards,
+    subdocument_audit,
     timeseries_demo,
     training,
     workflow,
@@ -76,6 +77,7 @@ _PARSER_MODULES = (
     timeseries_demo,
     media_demo,
     llm_data,
+    subdocument_audit,
     custom_operators,
     delivery,
     data_assets,
@@ -184,6 +186,7 @@ def main() -> None:
         "audit": audit.dispatch,
         "reconcile": delivery.offline_command,
         "eval-intents": intent_evaluation.dispatch,
+        "training-subdocument-audit": subdocument_audit.dispatch,
     }
     if args.command in offline:
         offline[args.command](args)

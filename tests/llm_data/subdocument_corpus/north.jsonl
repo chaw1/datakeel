@@ -1,0 +1,2 @@
+{"instruction":"Map A marks the north tower.\n\nCafé 水位 remains below 12 meters.\n\nCafé 水位 remains below 12 meters.\n\nOK","output":"The west-facing camera saw a fox."}
+{"messages":[{"role":"user","content":"Which gauge was installed?"},{"role":"assistant","content":"Sensor voltage is 12 volts.\n\n```py\nvalue = -123\n```"}]}

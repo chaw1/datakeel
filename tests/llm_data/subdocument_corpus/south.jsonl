@@ -1,0 +1,3 @@
+{"text":"Look east after sunrise. A different heading shifts the offsets.\n\nCafe\u0301 水位 remains   below 12 meters.\n\nOK"}
+{"instruction":"Sensor voltage is 13 volts.","output":"```py\nvalue = -123\n```\n\nA second camera saw an owl."}
+{"text":"Café 水位 does not remain below 12 meters.\n\n```py\nvalue = +123\n```"}
