@@ -1698,6 +1698,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/datasheets/interchange/chunk-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chunk Preview
+         * @description Parse original layout bytes, locate the requested span and pack heading-aware chunks.
+         */
+        post: operations["chunk_preview_api_datasheets_interchange_chunk_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/datasheets/jobs/{job_id}": {
         parameters: {
             query?: never;
@@ -1978,6 +1998,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/harness/flow-policy/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Policy
+         * @description Check an example against the request actor without dispatch, persistence or approval.
+         */
+        post: operations["preview_policy_api_harness_flow_policy_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/harness/invocations": {
         parameters: {
             query?: never;
@@ -2010,6 +2050,46 @@ export interface paths {
          * @description Read cache efficiency, recorded guard stops and tool reliability.
          */
         get: operations["agent_ops_api_harness_ops_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/harness/routing/calibrate-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Calibrate Preview
+         * @description Fit and score the two-tier singleton cascade without constructing any provider.
+         */
+        post: operations["calibrate_preview_api_harness_routing_calibrate_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/harness/trace-tree/{conversation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Trace Tree
+         * @description Serve an owner's scoped tree or an empty forest for an idle, existing conversation.
+         */
+        get: operations["trace_tree_api_harness_trace_tree__conversation_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2176,6 +2256,46 @@ export interface paths {
          * @description Return a bounded graph with accepted alias display groups.
          */
         post: operations["graph_api_kg_graph_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/kg/grounding/hybrid-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search Preview
+         * @description Rank lexical matches and their bounded, accepted one-hop neighbors.
+         */
+        post: operations["search_preview_api_kg_grounding_hybrid_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/kg/grounding/verify-span": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Span
+         * @description Verify both revisions and render the selected Unicode scalar interval on the server.
+         */
+        post: operations["verify_span_api_kg_grounding_verify_span_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2456,6 +2576,26 @@ export interface paths {
         get: operations["lineage_api_lineage_graph_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/memory/retention/inspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Inspect Retention
+         * @description Inspect the conflict veto and simulate daily hysteresis without touching stored memory.
+         */
+        post: operations["inspect_retention_api_memory_retention_inspect_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4444,6 +4584,7 @@ export interface components {
              */
             type: "approval";
         };
+        ArgumentRule: components["schemas"]["ExactSet"] | components["schemas"]["IntRange"] | components["schemas"]["FloatRange"];
         /**
          * AskAnswer
          * @description Persist one fully evidenced answer, refusal, or request for clarification.
@@ -5222,6 +5363,21 @@ export interface components {
              */
             version: "auto-v1" | "auto-v2";
         };
+        BatchCost: number | string;
+        /**
+         * BoundingBox
+         * @description Locate the whole source block on its declared page.
+         */
+        BoundingBox: {
+            /** Bottom */
+            bottom: number;
+            /** Left */
+            left: number;
+            /** Right */
+            right: number;
+            /** Top */
+            top: number;
+        };
         /**
          * BoxAgreement
          * @description Summarize descending-IoU greedy one-to-one matches across shared samples.
@@ -5369,6 +5525,30 @@ export interface components {
             total_input_tokens: number;
         };
         /**
+         * CalibrationInput
+         * @description Freeze a bounded label space, split, risk budget and per-tier batch prices.
+         */
+        CalibrationInput: {
+            /** Alpha */
+            alpha: number | string;
+            calibration: components["schemas"]["Split"];
+            cheap_cost: components["schemas"]["BatchCost"];
+            evaluation: components["schemas"]["Split"];
+            strong_cost: components["schemas"]["BatchCost"];
+            vocabulary: components["schemas"]["Draws"];
+        };
+        /**
+         * CalibrationPreview
+         * @description Expose inclusive PAVA block endpoints and metrics measured on held-out families.
+         */
+        CalibrationPreview: {
+            /** Endpoints */
+            endpoints: number[];
+            metrics: components["schemas"]["EvaluationReport"];
+            /** Rates */
+            rates: number[];
+        };
+        /**
          * CalibrationSegment
          * @description One flat piece of the isotonic confidence-to-hit-rate curve over reviewed objects.
          */
@@ -5471,6 +5651,20 @@ export interface components {
             kind: string;
             /** Label */
             label: string;
+        };
+        /**
+         * CapabilitySummary
+         * @description Summarize permitted tools and constraints without echoing argument values.
+         */
+        CapabilitySummary: {
+            /** Argument Rules */
+            argument_rules: number;
+            /** Origins */
+            origins: components["schemas"]["Trust"][];
+            /** Targets */
+            targets: number;
+            /** Tools */
+            tools: string[];
         };
         /**
          * CatalogLink
@@ -5692,6 +5886,36 @@ export interface components {
             name: "file_count" | "bytes" | "hashes" | "annotations" | "metadata" | "lineage";
             /** Passed */
             passed: boolean;
+        };
+        /**
+         * ChunkPreview
+         * @description Bind the chunks and any requested reverse lookup to a single projection.
+         */
+        ChunkPreview: {
+            /** Chunks */
+            chunks: components["schemas"]["HybridChunk"][];
+            /** Geometry */
+            geometry: components["schemas"]["ProjectedBlock"][];
+            projection: components["schemas"]["NormalizedDocumentProjection"];
+        };
+        /**
+         * ChunkRequest
+         * @description Receive the original layout JSON spelling so its byte hash remains reproducible.
+         */
+        ChunkRequest: {
+            /** Document */
+            document: string;
+            /**
+             * Max Chars
+             * @default 1024
+             */
+            max_chars: number;
+            /**
+             * Max Tokens
+             * @default 4096
+             */
+            max_tokens: number;
+            span?: components["schemas"]["TextSpan-Input"] | null;
         };
         /**
          * Clarification
@@ -6954,6 +7178,15 @@ export interface components {
             status: "candidate" | "accepted" | "rejected";
         };
         /**
+         * DecisionView
+         * @description Materialize the domain decision's derived permission bit on the wire.
+         */
+        DecisionView: {
+            /** Allowed */
+            allowed: boolean;
+            reason: components["schemas"]["Reason"];
+        };
+        /**
          * DeliveryReviewProof
          * @description Portable evidence for one exact version and a zero-leakage directory split.
          */
@@ -7595,6 +7828,7 @@ export interface components {
                 [key: string]: string;
             };
         };
+        Draws: components["schemas"]["Label"][];
         /**
          * DroppedSentence
          * @description Preserve rejected text and every independent citation failure reason.
@@ -7800,6 +8034,57 @@ export interface components {
             unchanged_failed: components["schemas"]["EvalCaseDiff"][];
         };
         /**
+         * EvaluationReport
+         * @description Expose metric denominators, held-out routing outcomes and settled per-request costs.
+         */
+        EvaluationReport: {
+            /** Abstention Rate */
+            abstention_rate: number;
+            /** Accepted */
+            accepted: number;
+            /** Accepted Coverage */
+            accepted_coverage: number;
+            /** Accepted Errors */
+            accepted_errors: number;
+            /**
+             * Always Strong Basis
+             * @enum {string}
+             */
+            always_strong_basis: "recorded_point" | "recorded_batch";
+            /** Always Strong Cost */
+            always_strong_cost: string;
+            /** Bin Counts */
+            bin_counts: number[];
+            /** Bin Edges */
+            bin_edges: number[];
+            /** Brier Score */
+            brier_score: number | null;
+            /** Calibration Count */
+            calibration_count: number;
+            /** Ece */
+            ece: number | null;
+            /** Expected Cost */
+            expected_cost: string;
+            /** Joint Accepted Error Rate */
+            joint_accepted_error_rate: number;
+            /** Joint Error Bound */
+            joint_error_bound: string | null;
+            /** Mean Tokens */
+            mean_tokens?: number | null;
+            /** P95 Latency Ms */
+            p95_latency_ms?: number | null;
+            /** Samples */
+            samples: number;
+            /** Selective Error */
+            selective_error: number | null;
+            /** Strong Accepted Coverage */
+            strong_accepted_coverage: number;
+            /** Strong Selective Error */
+            strong_selective_error: number | null;
+            /** Tier Calls */
+            tier_calls: number[];
+        };
+        /**
          * EventRecorded
          * @description Whether an idempotent append inserted a new observation.
          */
@@ -7822,7 +8107,7 @@ export interface components {
              */
             schema_version: "1.0";
             /** Selector */
-            selector?: components["schemas"]["Whole"] | components["schemas"]["TextSpan"] | components["schemas"]["ImageRegion"];
+            selector?: components["schemas"]["Whole"] | components["schemas"]["datakeel__core__evidence_models__TextSpan"] | components["schemas"]["ImageRegion"];
         };
         /**
          * EvidenceBox
@@ -7940,7 +8225,7 @@ export interface components {
             /** Caption */
             caption: string | null;
             /** Caption Spans */
-            caption_spans: components["schemas"]["TextSpan"][];
+            caption_spans: components["schemas"]["datakeel__core__evidence_models__TextSpan"][];
             /** Dataset Id */
             dataset_id: string;
             /** Deleted */
@@ -7979,6 +8264,21 @@ export interface components {
             value: "present" | "absent" | "unknown";
         };
         /**
+         * ExactSet
+         * @description Require one exact scalar or one exact, ordered array of strings.
+         */
+        ExactSet: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "exact";
+            path: components["schemas"]["KeyPath"];
+            /** Values */
+            values: components["schemas"]["ExactValue"][];
+        };
+        ExactValue: string | boolean | number | components["schemas"]["FiniteFloat"] | string[] | null;
+        /**
          * ExecuteRequest
          * @description Bind an execution to its digest, caller, and optional replay identity.
          */
@@ -7996,6 +8296,14 @@ export interface components {
             operation_id?: string | null;
             /** Plan Digest */
             plan_digest: string;
+        };
+        /**
+         * ExecutionTree
+         * @description Retain every scoped accounting root, including legacy cross-trace links.
+         */
+        ExecutionTree: {
+            /** Spans */
+            spans: components["schemas"]["PublicSpan"][];
         };
         /**
          * ExtractedEntity
@@ -8166,6 +8474,21 @@ export interface components {
             sha256: string;
             /** Size */
             size: number;
+        };
+        FiniteFloat: number;
+        /**
+         * FloatRange
+         * @description Require a finite JSON floating-point value in a closed interval.
+         */
+        FloatRange: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "float";
+            lower: components["schemas"]["FiniteFloat"];
+            path: components["schemas"]["KeyPath"];
+            upper: components["schemas"]["FiniteFloat"];
         };
         /**
          * FrozenManifest
@@ -8406,6 +8729,81 @@ export interface components {
             status: string;
         };
         /**
+         * HybridChunk
+         * @description Bind rendered content, including repeated headers, to ordered exact source intervals.
+         */
+        HybridChunk: {
+            /** Adapter Sha256 */
+            adapter_sha256: string;
+            /**
+             * Adapter Version
+             * @default layout-v1
+             * @constant
+             */
+            adapter_version: "layout-v1";
+            /** Block Types */
+            block_types: ("heading" | "paragraph" | "table" | "list_item" | "code")[];
+            /** Heading Path */
+            heading_path: string[];
+            /** Nfc Text Sha256 */
+            nfc_text_sha256: string;
+            /** Page Numbers */
+            page_numbers: number[];
+            /** Raw Bytes Sha256 */
+            raw_bytes_sha256: string;
+            /** Source Id */
+            source_id: string;
+            /** Source Spans */
+            source_spans: components["schemas"]["datakeel__core__document_interchange_models__TextSpan"][];
+            /**
+             * Table Integrity
+             * @enum {string}
+             */
+            table_integrity: "none" | "whole" | "row_split";
+            /** Text */
+            text: string;
+            /** Token Estimate */
+            token_estimate: number;
+        };
+        /**
+         * HybridSearchHit
+         * @description Explain a single entity's reciprocal rank fusion score.
+         */
+        HybridSearchHit: {
+            entity: components["schemas"]["KGEntity"];
+            /** Lexical Rank */
+            lexical_rank?: number | null;
+            lexical_witness?: components["schemas"]["SearchWitness"] | null;
+            /** Neighbor Rank */
+            neighbor_rank?: number | null;
+            neighbor_witness?: components["schemas"]["NeighborWitness"] | null;
+            /** Score */
+            score: number;
+        };
+        /**
+         * HybridSearchQuery
+         * @description Filter and bound lexical seeds, one-hop neighbors and final results.
+         */
+        HybridSearchQuery: {
+            /**
+             * Max Candidates
+             * @default 50
+             */
+            max_candidates: number;
+            /**
+             * Max Neighbors
+             * @default 20
+             */
+            max_neighbors: number;
+            /** Source Id */
+            source_id?: string | null;
+            /** Status */
+            status?: ("candidate" | "accepted" | "rejected") | null;
+            /** Text */
+            text: string;
+        };
+        Identity: string;
+        /**
          * IdentityMapping
          * @description Map a public property identity into the existing AssetRef vocabulary.
          */
@@ -8570,6 +8968,45 @@ export interface components {
             truncated: boolean;
         };
         /**
+         * InspectPreview
+         * @description Return the merge guard's first reason and the simulated retention trajectory.
+         */
+        InspectPreview: {
+            /** Points */
+            points: components["schemas"]["RetentionPoint"][];
+            /** Reason */
+            reason: string | null;
+            /** Transitions */
+            transitions: components["schemas"]["RetentionTransition"][];
+            /** Veto */
+            veto: boolean;
+        };
+        /**
+         * InspectRequest
+         * @description Inspect a pair of explicit memories and simulate successful uses on whole days.
+         */
+        InspectRequest: {
+            /**
+             * Days
+             * @default 60
+             */
+            days: number;
+            /** @default standard */
+            initial_level: components["schemas"]["RetentionLevel"];
+            /**
+             * Initial Strength
+             * @default 1
+             */
+            initial_strength: number;
+            left: components["schemas"]["MemoryWrite"];
+            right: components["schemas"]["MemoryWrite"];
+            /**
+             * Use Days
+             * @default []
+             */
+            use_days: number[];
+        };
+        /**
          * InspectionCheck
          * @description Record one reviewed sampled unit; multiple errors count as one defective unit.
          */
@@ -8583,6 +9020,22 @@ export interface components {
             reason: string;
             /** Sample Id */
             sample_id: string;
+        };
+        /**
+         * IntRange
+         * @description Require a JSON integer in a closed finite interval.
+         */
+        IntRange: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "int";
+            /** Lower */
+            lower: number;
+            path: components["schemas"]["KeyPath"];
+            /** Upper */
+            upper: number;
         };
         /**
          * IntentResult
@@ -9307,6 +9760,7 @@ export interface components {
             /** Image Count */
             image_count: number;
         };
+        KeyPath: components["schemas"]["Identity"][];
         /**
          * KeypointDefinition
          * @description Define one stable, ordered skeleton point for annotation and COCO export.
@@ -9521,6 +9975,7 @@ export interface components {
              */
             relation: "owner" | "upstream" | "downstream" | "owned";
         };
+        Label: string;
         /**
          * LabelCount
          * @description Count samples carrying a category, counting each category once per sample.
@@ -9734,6 +10189,27 @@ export interface components {
             stage: "annotation" | "review";
             /** Task Id */
             task_id: string;
+        };
+        /**
+         * LexicalCandidate
+         * @description Identify an entity mentioned in this simulated projection.
+         */
+        LexicalCandidate: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @default candidate
+             * @enum {string}
+             */
+            status: "candidate" | "accepted" | "rejected";
+            /**
+             * Type
+             * @default system
+             */
+            type: string;
         };
         /**
          * LineageEvent
@@ -10255,6 +10731,16 @@ export interface components {
             content: string;
         };
         /**
+         * MemoryWrite
+         * @description Accept only explicit memory content and its intended scope.
+         */
+        MemoryWrite: {
+            /** Content */
+            content: string;
+            /** Dataset Id */
+            dataset_id?: string | null;
+        };
+        /**
          * MessageInput
          * @description An idempotent user turn, independent of transport reconnects.
          */
@@ -10688,6 +11174,25 @@ export interface components {
             similarity: number;
         };
         /**
+         * NeighborWitness
+         * @description Trace a neighbor contribution to its accepted edge and lexical seed.
+         */
+        NeighborWitness: {
+            /** Assertion Id */
+            assertion_id: string;
+            /** Predicate */
+            predicate: string;
+            /** Seed Id */
+            seed_id: string;
+            source: components["schemas"]["AssetRef"];
+            /**
+             * Status
+             * @default accepted
+             * @constant
+             */
+            status: "accepted";
+        };
+        /**
          * Node
          * @description Declare typed input slots and validated operator parameters.
          */
@@ -10710,6 +11215,37 @@ export interface components {
             params?: {
                 [key: string]: unknown;
             };
+        };
+        /**
+         * NormalizedDocumentProjection
+         * @description Bind NFC offsets to text bytes and page rectangles to the original interchange bytes.
+         */
+        NormalizedDocumentProjection: {
+            /** Adapter Sha256 */
+            adapter_sha256: string;
+            /**
+             * Adapter Version
+             * @default layout-v1
+             * @constant
+             */
+            adapter_version: "layout-v1";
+            /** Blocks */
+            blocks: components["schemas"]["ProjectedBlock"][];
+            /** Nfc Text Sha256 */
+            nfc_text_sha256: string;
+            /** Pages */
+            pages: components["schemas"]["PageBox"][];
+            /** Raw Bytes Sha256 */
+            raw_bytes_sha256: string;
+            /**
+             * Schema Version
+             * @constant
+             */
+            schema_version: "1";
+            /** Source Id */
+            source_id: string;
+            /** Text */
+            text: string;
         };
         /** @enum {string} */
         NumberFormat: "number" | "integer" | "percent";
@@ -11033,6 +11569,18 @@ export interface components {
             tp: number;
         };
         /**
+         * PageBox
+         * @description Describe the original page in producer-supplied, top-left-origin units.
+         */
+        PageBox: {
+            /** Height */
+            height: number;
+            /** Page No */
+            page_no: number;
+            /** Width */
+            width: number;
+        };
+        /**
          * PageContext
          * @description Describe what the person is looking at when they type a request.
          */
@@ -11123,6 +11671,48 @@ export interface components {
             nodes: components["schemas"]["Node"][];
             /** Outputs */
             outputs: string[];
+        };
+        /**
+         * PolicyPreview
+         * @description Compare the supplied policy with its intersection at the same instant.
+         */
+        PolicyPreview: {
+            after: components["schemas"]["CapabilitySummary"];
+            before: components["schemas"]["CapabilitySummary"];
+            before_decision: components["schemas"]["DecisionView"];
+            decision: components["schemas"]["DecisionView"];
+        };
+        /**
+         * PolicyPreviewInput
+         * @description Declare a hypothetical task, its proposed call and an optional policy meet.
+         */
+        PolicyPreviewInput: {
+            call: components["schemas"]["ToolCall"];
+            origin: components["schemas"]["ValueOrigin"];
+            proposal?: components["schemas"]["PolicySnapshot"] | null;
+            snapshot: components["schemas"]["PolicySnapshot"];
+        };
+        /**
+         * PolicySnapshot
+         * @description Bind the finite capabilities to one selected task, principal and dataset.
+         */
+        PolicySnapshot: {
+            actor: components["schemas"]["Identity"];
+            /**
+             * Capabilities
+             * @default []
+             */
+            capabilities: components["schemas"]["TaskCapability"][];
+            dataset_id: components["schemas"]["Identity"];
+            /** Expires At */
+            expires_at?: string | null;
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: "1";
+            task_id: components["schemas"]["Identity"];
         };
         /**
          * PrelabelAccuracy
@@ -11514,6 +12104,33 @@ export interface components {
             workflow_tier: "personal" | "group" | "team";
         };
         /**
+         * ProjectedBlock
+         * @description Map one NFC block interval back to its original page geometry.
+         */
+        ProjectedBlock: {
+            bbox: components["schemas"]["BoundingBox"];
+            /** Block Id */
+            block_id: string;
+            /** End */
+            end: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "heading" | "paragraph" | "table" | "list_item" | "code";
+            /** Level */
+            level?: number | null;
+            /** Page No */
+            page_no: number;
+            /**
+             * Row Spans
+             * @default []
+             */
+            row_spans: components["schemas"]["datakeel__core__document_interchange_models__TextSpan"][];
+            /** Start */
+            start: number;
+        };
+        /**
          * PropertyFilter
          * @description Constrain one public property using an explicit bounded operator.
          */
@@ -11527,6 +12144,40 @@ export interface components {
              */
             operator: "eq" | "ne" | "lt" | "lte" | "gt" | "gte" | "contains" | "in";
             value: components["schemas"]["JsonValue"];
+        };
+        /**
+         * PublicSpan
+         * @description Represent parent and link edges between content-free observation records.
+         */
+        PublicSpan: {
+            billing?: components["schemas"]["SpanBilling"] | null;
+            /** Correlation Id */
+            correlation_id: string;
+            /** Duration Ms */
+            duration_ms: number;
+            /**
+             * Events
+             * @default []
+             */
+            events: components["schemas"]["TraceActivity"][];
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "root" | "agent" | "tool" | "model";
+            /** Links */
+            links: string[];
+            /** Name */
+            name: string;
+            /** Parent Id */
+            parent_id: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "error" | "incomplete" | "observed";
         };
         /**
          * QualityConfig
@@ -11647,6 +12298,8 @@ export interface components {
             /** Function */
             function: string;
         };
+        /** @enum {string} */
+        Reason: "allowed" | "flow_actor" | "flow_dataset" | "flow_expired" | "flow_tool" | "flow_origin" | "flow_arguments";
         /**
          * ReconcileReport
          * @description Archive a complete offline or platform-side verification result.
@@ -11759,6 +12412,25 @@ export interface components {
             version_id: string;
         };
         /**
+         * RenderedSpan
+         * @description Return source characters with independent match strength and review hints.
+         */
+        RenderedSpan: {
+            /** Quote */
+            quote: string;
+            /**
+             * Review Hints
+             * @default []
+             */
+            review_hints: ("head_missing" | "tail_missing" | "local_negation" | "roles_reversed")[];
+            selector: components["schemas"]["SourceSpanSelector"];
+            /**
+             * Support
+             * @enum {string}
+             */
+            support: "verbatim" | "normalized" | "candidate_only";
+        };
+        /**
          * ReportView
          * @description Rule report and optional enrichment provenance.
          */
@@ -11781,6 +12453,14 @@ export interface components {
             source: string;
         };
         /**
+         * ResourceRevision
+         * @description Name one exact default-namespace file revision within the selected dataset.
+         */
+        ResourceRevision: {
+            id: components["schemas"]["Identity"];
+            revision: components["schemas"]["Identity"];
+        };
+        /**
          * ResumeInput
          * @description Identify a paused plan without accepting any caller-supplied approval authority.
          */
@@ -11789,6 +12469,51 @@ export interface components {
             idempotency_key: string;
             /** Plan Id */
             plan_id: string;
+        };
+        /**
+         * RetentionLevel
+         * @description Select the decay rate of a memory's current segment.
+         * @enum {string}
+         */
+        RetentionLevel: "ephemeral" | "standard" | "durable";
+        /**
+         * RetentionPoint
+         * @description Compare uninterrupted decay to strength and level on either side of today's events.
+         */
+        RetentionPoint: {
+            before_level: components["schemas"]["RetentionLevel"];
+            /** Before Strength */
+            before_strength: number;
+            /** Day */
+            day: number;
+            /** Durable */
+            durable: number;
+            /** Ephemeral */
+            ephemeral: number;
+            level: components["schemas"]["RetentionLevel"];
+            /** Standard */
+            standard: number;
+            /** Strength */
+            strength: number;
+        };
+        /**
+         * RetentionTransition
+         * @description Record a level change at its actual instant, including several uses on one day.
+         */
+        RetentionTransition: {
+            /** Before Strength */
+            before_strength: number;
+            /**
+             * Cause
+             * @enum {string}
+             */
+            cause: "decay" | "use";
+            /** Day */
+            day: number;
+            from_level: components["schemas"]["RetentionLevel"];
+            /** Strength */
+            strength: number;
+            to_level: components["schemas"]["RetentionLevel"];
         };
         /**
          * Review
@@ -11976,6 +12701,20 @@ export interface components {
             dataset_id?: string | null;
         };
         /**
+         * RoutingSample
+         * @description Supply one independent labeled family with paired offline point predictions and draws.
+         */
+        RoutingSample: {
+            cheap_prediction: components["schemas"]["Label"];
+            cheap_samples: components["schemas"]["Draws"];
+            family: components["schemas"]["Label"];
+            /** Score */
+            score: number;
+            strong_prediction: components["schemas"]["Label"];
+            strong_samples: components["schemas"]["Draws"];
+            truth: components["schemas"]["Label"];
+        };
+        /**
          * RunCustomOperatorRequest
          * @description Select a dataset snapshot and parameters for one immutable custom operator.
          */
@@ -12138,6 +12877,45 @@ export interface components {
             samples: components["schemas"]["ExtractedRelation"][];
         };
         /**
+         * SearchEdge
+         * @description Identify a directed relation and its review status in this projection.
+         */
+        SearchEdge: {
+            /** Head */
+            head: string;
+            /** Id */
+            id: string;
+            /** Predicate */
+            predicate: string;
+            /**
+             * Status
+             * @default accepted
+             * @enum {string}
+             */
+            status: "candidate" | "accepted" | "rejected";
+            /** Tail */
+            tail: string;
+        };
+        /**
+         * SearchPreview
+         * @description Expose one reciprocal vote per eligible channel and its evidence witness.
+         */
+        SearchPreview: {
+            /** Hits */
+            hits: components["schemas"]["HybridSearchHit"][];
+        };
+        /**
+         * SearchRequest
+         * @description Supply all projection rows locally; referenced endpoints must exist.
+         */
+        SearchRequest: {
+            /** Candidates */
+            candidates: components["schemas"]["LexicalCandidate"][];
+            /** Edges */
+            edges: components["schemas"]["SearchEdge"][];
+            query: components["schemas"]["HybridSearchQuery"];
+        };
+        /**
          * SearchResult
          * @description Expose stable object identity without private paths or connection metadata.
          */
@@ -12159,6 +12937,20 @@ export interface components {
             status?: string | null;
             /** Version Id */
             version_id?: string | null;
+        };
+        /**
+         * SearchWitness
+         * @description Identify the mention and its human-review state for a lexical hit.
+         */
+        SearchWitness: {
+            /** Assertion Id */
+            assertion_id: string;
+            source: components["schemas"]["AssetRef"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "candidate" | "accepted" | "rejected";
         };
         /** @enum {string} */
         Sensitivity: "public" | "internal" | "confidential" | "restricted";
@@ -12270,6 +13062,22 @@ export interface components {
             reason: string;
         };
         /**
+         * SourceSpanSelector
+         * @description Select half-open NFC code-point coordinates in one exact UTF-8 source.
+         */
+        SourceSpanSelector: {
+            /** End */
+            end: number;
+            /** Nfc Text Sha256 */
+            nfc_text_sha256: string;
+            /** Raw Bytes Sha256 */
+            raw_bytes_sha256: string;
+            /** Source Id */
+            source_id: string;
+            /** Start */
+            start: number;
+        };
+        /**
          * SpanAgreement
          * @description Summarize exact and positive-overlap maximum-cardinality matching F1.
          */
@@ -12293,6 +13101,36 @@ export interface components {
             /** Span Count B */
             span_count_b: number;
         };
+        /**
+         * SpanBilling
+         * @description Project a single settled call, retaining exact nanos beyond JavaScript integer precision.
+         */
+        SpanBilling: {
+            /** Accounted Tokens */
+            accounted_tokens: number;
+            /** Cost Nanos */
+            cost_nanos: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "actual" | "unknown";
+        };
+        /**
+         * SpanRequest
+         * @description Preserve the original UTF-8 source independently of the frozen selector.
+         */
+        SpanRequest: {
+            relation?: components["schemas"]["ExtractedRelation"] | null;
+            /** Reported Quote */
+            reported_quote?: string | null;
+            selector: components["schemas"]["SourceSpanSelector"];
+            /** Source Id */
+            source_id: string;
+            /** Source Text */
+            source_text: string;
+        };
+        Split: components["schemas"]["RoutingSample"][];
         /**
          * SplitComparison
          * @description Compare two immutable partition memberships from the same source version.
@@ -12801,6 +13639,31 @@ export interface components {
             window: number;
         };
         /**
+         * TaskCapability
+         * @description Conjoin an exact tool, a closed argument shape, origins and file targets.
+         */
+        TaskCapability: {
+            /**
+             * Arguments
+             * @default []
+             */
+            arguments: components["schemas"]["ArgumentRule"][];
+            /**
+             * Origins
+             * @default [
+             *       "declaration",
+             *       "input"
+             *     ]
+             */
+            origins: components["schemas"]["Trust"][];
+            /**
+             * Targets
+             * @default []
+             */
+            targets: components["schemas"]["ResourceRevision"][];
+            tool: components["schemas"]["Identity"];
+        };
+        /**
          * TaskInput
          * @description Task target, replay identity, and pipeline execution settings.
          */
@@ -12946,18 +13809,13 @@ export interface components {
         };
         /**
          * TextSpan
-         * @description Locate a half-open Unicode code-point interval after NFC normalization.
+         * @description Address a nonempty half-open interval of Unicode scalars in the NFC projection.
          */
-        TextSpan: {
+        "TextSpan-Input": {
             /** End */
             end: number;
             /** Start */
             start: number;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "text_span";
         };
         /**
          * ThumbnailMetadata
@@ -13167,6 +14025,21 @@ export interface components {
              * @enum {string}
              */
             type: "tool";
+        };
+        /**
+         * TraceActivity
+         * @description Expose only a closed event category, a public label and a hashed correlation ID.
+         */
+        TraceActivity: {
+            /** Correlation Id */
+            correlation_id: string;
+            /** Label */
+            label: string;
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "datakeel.tool.started" | "datakeel.audit";
         };
         /**
          * TrainingAnalysisRequest
@@ -13703,6 +14576,8 @@ export interface components {
              */
             timeout_seconds: number;
         };
+        /** @enum {string} */
+        Trust: "declaration" | "input" | "derived";
         /**
          * UploadFile
          * @description One basename and base64-encoded upload payload.
@@ -13788,6 +14663,23 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * ValueOrigin
+         * @description Server binding of data sources, trust and their common permitted tools.
+         */
+        ValueOrigin: {
+            /**
+             * Allowed Sinks
+             * @default []
+             */
+            allowed_sinks: components["schemas"]["Identity"][];
+            /**
+             * Sources
+             * @default []
+             */
+            sources: components["schemas"]["Identity"][];
+            trust: components["schemas"]["Trust"];
         };
         /**
          * VectorAttempt
@@ -14056,8 +14948,8 @@ export interface components {
          * @description Keep independently checked evidence and endpoint locations structured.
          */
         VerificationDetail: {
-            evidence?: components["schemas"]["TextSpan"] | null;
-            head?: components["schemas"]["TextSpan"] | null;
+            evidence?: components["schemas"]["datakeel__core__evidence_models__TextSpan"] | null;
+            head?: components["schemas"]["datakeel__core__evidence_models__TextSpan"] | null;
             /**
              * Issues
              * @default []
@@ -14068,7 +14960,7 @@ export interface components {
              * @default []
              */
             locations: components["schemas"]["VerificationLocation"][];
-            tail?: components["schemas"]["TextSpan"] | null;
+            tail?: components["schemas"]["datakeel__core__evidence_models__TextSpan"] | null;
         };
         /**
          * VerificationIssue
@@ -14088,15 +14980,15 @@ export interface components {
          * @description Retain document-specific endpoint checks when cross-block claims are merged.
          */
         VerificationLocation: {
-            evidence?: components["schemas"]["TextSpan"] | null;
-            head?: components["schemas"]["TextSpan"] | null;
+            evidence?: components["schemas"]["datakeel__core__evidence_models__TextSpan"] | null;
+            head?: components["schemas"]["datakeel__core__evidence_models__TextSpan"] | null;
             /**
              * Issues
              * @default []
              */
             issues: components["schemas"]["VerificationIssue"][];
             source: components["schemas"]["AssetRef"];
-            tail?: components["schemas"]["TextSpan"] | null;
+            tail?: components["schemas"]["datakeel__core__evidence_models__TextSpan"] | null;
         };
         /**
          * VersionDiff
@@ -14674,6 +15566,31 @@ export interface components {
             sample_id: string;
             /** Width */
             width: number;
+        };
+        /**
+         * TextSpan
+         * @description Address a nonempty half-open interval of Unicode scalars in the NFC projection.
+         */
+        datakeel__core__document_interchange_models__TextSpan: {
+            /** End */
+            end: number;
+            /** Start */
+            start: number;
+        };
+        /**
+         * TextSpan
+         * @description Locate a half-open Unicode code-point interval after NFC normalization.
+         */
+        datakeel__core__evidence_models__TextSpan: {
+            /** End */
+            end: number;
+            /** Start */
+            start: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "text_span";
         };
     };
     responses: never;
@@ -17694,6 +18611,39 @@ export interface operations {
             };
         };
     };
+    chunk_preview_api_datasheets_interchange_chunk_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChunkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChunkPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     job_api_datasheets_jobs__job_id__get: {
         parameters: {
             query?: never;
@@ -18132,6 +19082,39 @@ export interface operations {
             };
         };
     };
+    preview_policy_api_harness_flow_policy_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyPreviewInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     invocations_api_harness_invocations_get: {
         parameters: {
             query?: {
@@ -18181,6 +19164,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentOpsSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calibrate_preview_api_harness_routing_calibrate_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalibrationInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalibrationPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trace_tree_api_harness_trace_tree__conversation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecutionTree"];
                 };
             };
             /** @description Validation Error */
@@ -18424,6 +19471,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KGGraph"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_preview_api_kg_grounding_hybrid_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_span_api_kg_grounding_verify_span_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenderedSpan"];
                 };
             };
             /** @description Validation Error */
@@ -18843,6 +19956,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GraphView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inspect_retention_api_memory_retention_inspect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InspectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectPreview"];
                 };
             };
             /** @description Validation Error */

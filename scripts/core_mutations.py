@@ -29,7 +29,7 @@ CORE_MUTATIONS = (
     ),
     Mutation(
         name="repeated-call",
-        path="agent/guards.py",
+        path="ontology/loop_guard.py",
         before="if self.calls[signature] >= REPEAT_LIMIT:",
         after="if False:",
         case="07-repeated-loop",

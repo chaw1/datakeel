@@ -112,6 +112,8 @@ The source checkout includes the following capabilities; package versions stay a
 | [Offline evaluation and quality gates](VERIFICATION.md) | Golden cases, mutation checks, `eval-evidence` and `eval-ask`, screenshot coverage and `make check` | [EN](VERIFICATION.md) · [ZH](VERIFICATION.zh.md) |
 | [Test execution speed](TEST_SPEED.md) | Worker scheduling, PostgreSQL template cloning and parallel CI shard merging | EN / ZH |
 | [Frontend bundle performance](FRONTEND_PERF.md) | React route lazy loading, Vite chunk splitting and bundle size verification | EN / ZH |
+| [Full-site Playwright E2E](E2E_TESTING.md) | Reproducible offline 10-journey desktop/mobile browser regression suite (`scripts/run_e2e.py`) | EN / ZH |
+| [Offline research CLI & MCP trace tree](RESEARCH_CLI_MCP.md) | Standalone `audit-labels`, `audit-review-batches`, `chunk-document`, `calibrate-routing` CLIs and MCP `get_trace_tree` | EN / ZH |
 | [Public repository export](PUBLIC_EXPORT.md) | Clean history/snapshot export workflow, public-content scan rules and fresh-clone validation | EN / ZH |
 | [UI direction & proofreading design](design/UI-DIRECTION-B.md) | Proofreading & provenance archive design tokens and color palettes | ZH |
 | [Backlog](BACKLOG.md) | Completed milestones and open engineering improvements | ZH |

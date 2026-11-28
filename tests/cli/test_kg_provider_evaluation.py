@@ -67,20 +67,26 @@ def _response(request: httpx.Request) -> httpx.Response:
     assert request.url.host == "fixture.invalid"
     payload = json.loads(request.content)
     assert payload["response_format"]["type"] == "json_schema"
-    output = {
-        "entities": [
-            {"name": "Mira", "type": "person"},
-            {"name": "SignalBoard", "type": "system"},
-        ],
-        "relations": [
-            {
-                "head": "Mira",
-                "relation": "owns",
-                "tail": "SignalBoard",
-                "evidence": "Mira owns SignalBoard.",
-            }
-        ],
-    }
+    prompt_text = json.dumps(payload.get("messages", []), ensure_ascii=False)
+    has_relation = "Mira owns SignalBoard." in prompt_text
+    output = (
+        {
+            "entities": [
+                {"name": "Mira", "type": "person"},
+                {"name": "SignalBoard", "type": "system"},
+            ],
+            "relations": [
+                {
+                    "head": "Mira",
+                    "relation": "owns",
+                    "tail": "SignalBoard",
+                    "evidence": "Mira owns SignalBoard.",
+                }
+            ],
+        }
+        if has_relation
+        else {"entities": [], "relations": []}
+    )
     return httpx.Response(
         200,
         json={

@@ -112,6 +112,8 @@ Datakeel 将**可核验数据与受控动作平面**放在同一工作台。侧�
 | [离线评测与完整门禁](VERIFICATION.zh.md) | 黄金用例、变异检查、`eval-evidence` 与 `eval-ask`、截图覆盖与 `make check` | [ZH](VERIFICATION.zh.md) · [EN](VERIFICATION.md) |
 | [测试执行提速](TEST_SPEED.md) | worker 并行调度、PostgreSQL 模板克隆与 CI 分片汇总机制 | EN / ZH |
 | [前端分包与加载性能](FRONTEND_PERF.md) | React 路由懒加载、Vite 分包瘦身与实测产物对比 | EN / ZH |
+| [全站 Playwright E2E 自动化](E2E_TESTING.md) | 可一键复现的纯离线 10 旅程桌面/移动端真实浏览器回归套件（`scripts/run_e2e.py`） | EN / ZH |
+| [离线算法 CLI 与 MCP 执行树回查](RESEARCH_CLI_MCP.md) | 零业务库 `audit-labels`/`audit-review-batches`/`chunk-document`/`calibrate-routing` 命令与 MCP 只读 `get_trace_tree` | EN / ZH |
 | [公开仓库导出](PUBLIC_EXPORT.md) | 历史/快照清理导出流程、公开内容扫描规则与全新克隆校验 | EN / ZH |
 | [界面设计「校样 · 出处档案」](design/UI-DIRECTION-B.md) | 校样工作台与三套验证对比度色板的设计规范 | ZH |
 | [待办清单（Backlog）](BACKLOG.md) | 已完成里程碑记录与后续工程改进项 | ZH |

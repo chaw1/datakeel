@@ -79,8 +79,8 @@ TRAINING_TEXT_MUTATIONS = (
     Mutation(
         name="training-text-signal-omitted",
         path="training/leakage.py",
-        before="yield from _text_pairs(samples, request.text_threshold)",
-        after="yield from _text_pairs((), request.text_threshold)",
+        before="yield from _text_pairs(samples, request.text_threshold, partitions)",
+        after="yield from _text_pairs((), request.text_threshold, partitions)",
         case=(
             "tests/training/test_leakage.py::"
             "test_three_signals_emit_pairs_with_distance_and_partitions"
@@ -90,8 +90,8 @@ TRAINING_TEXT_MUTATIONS = (
     Mutation(
         name="training-text-uses-lossy-prefix-blocking",
         path="training/leakage.py",
-        before='threshold=threshold, mode="exact")',
-        after='threshold=threshold, mode="prefix")',
+        before='compare_hashes(hashes, threshold, mode="exact")',
+        after='compare_hashes(hashes, threshold, mode="prefix")',
         case=(
             "tests/training/test_leakage.py::"
             "test_text_threshold_is_inclusive_and_prefix_boundaries_are_lossless"
@@ -101,8 +101,8 @@ TRAINING_TEXT_MUTATIONS = (
     Mutation(
         name="training-text-threshold-widened",
         path="training/leakage.py",
-        before="yield from _text_pairs(samples, request.text_threshold)",
-        after="yield from _text_pairs(samples, request.text_threshold + 1)",
+        before="yield from _text_pairs(samples, request.text_threshold, partitions)",
+        after="yield from _text_pairs(samples, request.text_threshold + 1, partitions)",
         case=(
             "tests/training/test_leakage.py::"
             "test_text_threshold_is_inclusive_and_prefix_boundaries_are_lossless"

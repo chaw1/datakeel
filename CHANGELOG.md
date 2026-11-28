@@ -6,6 +6,9 @@ All notable changes are documented here using the Keep a Changelog format.
 
 ### Added
 
+- Full-site offline Playwright E2E automation suite (`scripts/run_e2e.py`, `web/e2e/`, `docs/E2E_TESTING.md`) exercising 10 core user journeys across desktop (1366×900) and mobile (390×844), EN/ZH, light/dark themes, and lazy route chunking with zero console/page/5xx errors.
+- Full-stack read-only/dry-run HTTP + interactive UI labs bridging Waves 3–5 research capabilities into `TracesPage` (hierarchical OTLP execution tree, Flow-Security policy dry-run inspector, and Conformal Routing calibration preview), `QualityWorkspacePage` (DeCoLe label suspicion ranker, VL-Dedup review batches, and isolated SQLWitness metric verifier), `KnowledgeGraphPage` (CHyD faithful span verification, RRF hybrid search, and `layout-v1` hybrid chunker), and `MemoryPage` (FadeMem conflict-veto detector and 3/14/60-day decay simulator).
+- Offline zero-DB research CLI suite (`datakeel audit-labels`, `audit-review-batches`, `chunk-document`, `calibrate-routing`) plus read-only MCP 2.0 `get_trace_tree` gateway tool enforcing dataset scoping and redaction (`docs/RESEARCH_CLI_MCP.md`).
 - Bounded local Parquet input for `datakeel audit --format parquet` with column projection, batched streaming, hard record/byte limits, lazy optional PyArrow import, and shard-invariant quality scoring (`docs/PARQUET_AUDIT.md`).
 - Actionable bounded compatibility diagnostics (15 stable reason codes, 100-note / 512-char cap, preserved alongside missing-catalog column notes) for non-executable dbt semantic metric drafts (`docs/DBT_COMPATIBILITY.md`).
 - Compact version-pinned MCP evidence discovery (`find_evidence_refs`) emitting standard `resource_link` blocks alongside lazy re-authorized versioned resource templates across stdio, Streamable HTTP, and legacy SSE (`docs/MCP_EVIDENCE_REFS.md`).

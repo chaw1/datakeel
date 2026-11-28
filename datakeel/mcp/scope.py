@@ -23,8 +23,8 @@ def scoped_arguments(
     """Fail closed for hidden tools and bind supported requests to the configured dataset."""
     if name not in {item.name for item in catalog} or not options.allows(name):
         msg = (
-            f"{name} is unavailable in this gateway. Approval and execution require a person "
-            "in the Web UI or CLI."
+            f"{name} is unavailable in this gateway. Plans must be approved or rejected by a "
+            "person in the Web UI or CLI."
         )
         raise AuthorizationError(msg)
     dataset_id = options.dataset_id

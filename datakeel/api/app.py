@@ -54,6 +54,43 @@ from datakeel.runtime.workflow_service import recover_runs
 from datakeel.storage.database import Database
 from datakeel.versioning import require_current
 
+_ROUTERS = (
+    system.router,
+    datasets.router,
+    training.router,
+    delivery.router,
+    releases.router,
+    uploads.router,
+    data_assets.router,
+    annotation_qa.router,
+    datasheets.router,
+    llm_data.router,
+    catalog.router,
+    custom_operators.router,
+    standards.router,
+    standards_reporting.router,
+    metadata_imports.router,
+    openlineage.router,
+    production.router,
+    ask.router,
+    evidence.router,
+    kg.router,
+    knowledge_workbench.router,
+    tasks.router,
+    lineage.router,
+    governance.router,
+    ontology.router,
+    quality_rules.router,
+    search.router,
+    actions.router,
+    intents.router,
+    agent.router,
+    memories.router,
+    harness.router,
+    governance_insights.router,
+    workflow_runs.router,
+)
+
 
 def create_app(db: Database | None = None, *, run_migrations: bool = True) -> FastAPI:
     """Check SQLite or initialize PostgreSQL unless the caller explicitly reuses a store."""
@@ -75,42 +112,7 @@ def create_app(db: Database | None = None, *, run_migrations: bool = True) -> Fa
     )
     app.state.db = database
     register_errors(app)
-    for router in (
-        system.router,
-        datasets.router,
-        training.router,
-        delivery.router,
-        releases.router,
-        uploads.router,
-        data_assets.router,
-        annotation_qa.router,
-        datasheets.router,
-        llm_data.router,
-        catalog.router,
-        custom_operators.router,
-        standards.router,
-        standards_reporting.router,
-        metadata_imports.router,
-        openlineage.router,
-        production.router,
-        ask.router,
-        evidence.router,
-        kg.router,
-        knowledge_workbench.router,
-        tasks.router,
-        lineage.router,
-        governance.router,
-        ontology.router,
-        quality_rules.router,
-        search.router,
-        actions.router,
-        intents.router,
-        agent.router,
-        memories.router,
-        harness.router,
-        governance_insights.router,
-        workflow_runs.router,
-    ):
+    for router in _ROUTERS:
         app.include_router(router)
     app.mount("/api/audits", research_audits.create_audit_app())
     if system.STATIC_DIRECTORY.is_dir():

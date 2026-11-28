@@ -13,7 +13,7 @@ _BUILD = "tests/test_build_local.py::"
 K9_MUTATIONS = (
     Mutation(
         name="otel-operation-name",
-        path="harness/otel.py",
+        path="harness/otel_attributes.py",
         before='"gen_ai.operation.name": "chat",',
         after='"gen_ai.operation.name": "generate_content",',
         case=_OTEL
@@ -22,7 +22,7 @@ K9_MUTATIONS = (
     ),
     Mutation(
         name="otel-observed-usage",
-        path="harness/otel.py",
+        path="harness/otel_attributes.py",
         before="usage = item.observed_usage or item.usage",
         after="usage = item.usage",
         case=_OTEL + "test_usage_when_unknown_has_observed_usage_exports_observation_not_accounted",
@@ -30,16 +30,19 @@ K9_MUTATIONS = (
     ),
     Mutation(
         name="otel-unknown-zero-usage",
-        path="harness/otel.py",
-        before='if item.billing_status == "actual" or item.observed_usage is not None:',
-        after="if True:",
+        path="harness/otel_attributes.py",
+        before=(
+            'if item.billing_status == "unknown" and item.observed_usage is None:\n'
+            "        return {}"
+        ),
+        after="if False:\n        return {}",
         case=_OTEL + "test_usage_when_unknown_without_observation_omits_usage_and_zero_cache",
         runner="pytest",
     ),
     Mutation(
         name="otel-span-start",
-        path="harness/otel.py",
-        before="return max(0, end - _nanoseconds(item.latency_ms)), end",
+        path="harness/otel_attributes.py",
+        before="return max(0, end - round(item.latency_ms * 1_000_000)), end",
         after="return end, end",
         case=_OTEL
         + "test_mapping_when_conversation_has_usage_preserves_dual_semantics_and_approximate_time",
@@ -47,7 +50,7 @@ K9_MUTATIONS = (
     ),
     Mutation(
         name="otel-openinference-kind",
-        path="harness/otel.py",
+        path="harness/otel_attributes.py",
         before='"openinference.span.kind": "LLM",',
         after='"openinference.span.kind": "CHAIN",',
         case=_OTEL
@@ -56,11 +59,12 @@ K9_MUTATIONS = (
     ),
     Mutation(
         name="otel-secret-boundary",
-        path="harness/otel.py",
-        before='"datakeel.stop_reason": item.stop_reason,',
+        path="harness/otel_attributes.py",
+        before='attributes["datakeel.stop_reason"] = reason',
         after=(
-            '"datakeel.stop_reason": item.stop_reason,\n'
-            '        "gen_ai.prompt": os.environ.get("OTEL_EXPORTER_OTLP_TRACES_HEADERS", ""),'
+            'attributes["datakeel.stop_reason"] = reason\n'
+            '    attributes["gen_ai.prompt"] = __import__("os").environ.get('
+            '"OTEL_EXPORTER_OTLP_TRACES_HEADERS", "")'
         ),
         case=_OTEL + "test_attribute_keys_when_sensitive_fields_exist_use_exact_allowlist",
         runner="pytest",
@@ -117,8 +121,8 @@ K9_MUTATIONS = (
     ),
     Mutation(
         name="otel-nonconversation-session",
-        path="harness/otel.py",
-        before="if item.call_type in _CONVERSATION_CALLS:",
+        path="harness/otel_attributes.py",
+        before='if item.call_type in {"conversation", "intent_classifier"}:',
         after="if True:",
         case=_OTEL
         + "test_mapping_when_run_or_plan_has_no_fake_official_session"
