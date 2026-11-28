@@ -15,6 +15,7 @@ from rich.console import Console
 from datakeel.cli import (
     agent,
     audit,
+    corpus_shift,
     custom_operators,
     data_assets,
     database,
@@ -80,6 +81,7 @@ _PARSER_MODULES = (
     media_demo,
     llm_data,
     subdocument_audit,
+    corpus_shift,
     custom_operators,
     delivery,
     data_assets,
@@ -189,6 +191,7 @@ def main() -> None:
         database.dispatch(args)
     offline = {
         "audit": audit.dispatch,
+        "corpus-shift": corpus_shift.dispatch,
         "reconcile": delivery.offline_command,
         "eval-intents": intent_evaluation.dispatch,
         "training-subdocument-audit": subdocument_audit.dispatch,
