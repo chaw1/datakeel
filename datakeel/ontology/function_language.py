@@ -8,6 +8,12 @@ English example). The one-sentence entry reads these only through the ontology r
 """
 
 FUNCTION_LANGUAGE: dict[str, tuple[str, str, str, str]] = {
+    "inspect_image_samples": (
+        "视觉检查图片样本 模糊 过曝 近重复 标注不符",
+        "inspect image samples blur exposure near duplicate annotation mismatch",
+        "只读查看这个数据集最多四张图片的安全缩略图",
+        "Inspect up to four authorized dataset images as bounded visual evidence",
+    ),
     "project_progress": (
         "项目进度",
         "project progress",

@@ -12,6 +12,7 @@ from datakeel.core.kg_queries import KGExplainQuery, KGQuery
 from datakeel.core.llm_data_governance import TrainingQualityQuery
 from datakeel.core.models import AssetRef, JsonDocument
 from datakeel.core.standard_reporting_models import StandardCoverageParams, StandardUsageParams
+from datakeel.core.vision_models import ImageInspectionResult, InspectImageSamplesParams
 from datakeel.dataset_store.dataset_service import list_datasets
 from datakeel.dataset_store.lineage_service import get_graph
 from datakeel.dataset_store.object_queries import evaluate
@@ -44,6 +45,7 @@ from datakeel.ontology.training_parameters import (
     TrainingDistributionParams,
     TrainingLeakageParams,
 )
+from datakeel.ontology.vision_functions import inspect_image_samples
 from datakeel.persistence.task_queries import query_task
 from datakeel.storage.data_asset_access import require_access, skip_protected
 from datakeel.storage.database import Database
@@ -74,6 +76,7 @@ PARAMETER_MODELS: dict[str, type[BaseModel]] = {
     "training_distribution": TrainingDistributionParams,
     "training_leakage": TrainingLeakageParams,
     "get_training_quality": TrainingQualityQuery,
+    "inspect_image_samples": InspectImageSamplesParams,
 }
 
 
@@ -83,7 +86,11 @@ def function_definitions() -> list[FunctionType]:
         FunctionType(
             id=name,
             input_schema=JsonDocument.model_validate(model.model_json_schema()),
-            output_schema=JsonDocument.model_validate(FunctionResult.model_json_schema()),
+            output_schema=JsonDocument.model_validate(
+                ImageInspectionResult.model_json_schema()
+                if name == "inspect_image_samples"
+                else FunctionResult.model_json_schema(mode="serialization")
+            ),
             read_scope=f"{name}:read",
             handler="datakeel.ontology.functions.invoke_function",
             phrases=function_language(name)[0],
@@ -253,6 +260,10 @@ def invoke_function(
     require_access(db, requested_refs(name, arguments), caller, record=False)
     if name in PRODUCTION_READ_MODELS:
         result = invoke_production(db, name, arguments, caller)
+    elif name == "inspect_image_samples":
+        result = inspect_image_samples(
+            db, InspectImageSamplesParams.model_validate(arguments.root), caller
+        )
     elif name == "get_training_quality":
         result = invoke_llm_data(db, arguments, access=caller)
     elif name in {"training_distribution", "training_leakage"}:

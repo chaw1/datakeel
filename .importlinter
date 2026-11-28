@@ -92,6 +92,12 @@ ignore_imports =
     datakeel.storage.vector_current -> datakeel.pipeline.models
     datakeel.storage.vector_references -> datakeel.pipeline.models
 # Every same-layer dependency is explicit; new edges require a reviewed reason.
+# Vision reads reuse authorized object resolution and the existing metadata stripping decoder.
+    datakeel.ontology.vision_functions -> datakeel.storage.database
+    datakeel.ontology.vision_functions -> datakeel.storage.data_asset_access
+    datakeel.ontology.vision_functions -> datakeel.http.vision_blocks
+    datakeel.ontology.vision_context -> datakeel.storage.database
+    datakeel.http.vision_blocks -> datakeel.transcription.images
 # Sensor inspection composes typed operators; scoring consumes their frozen measurements.
     datakeel.pipeline.tabular -> datakeel.operators.base
     datakeel.pipeline.tabular -> datakeel.operators.timeseries.models

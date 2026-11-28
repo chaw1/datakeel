@@ -12,6 +12,7 @@ from datakeel.core.data_asset_models import SkippedEntries
 from datakeel.core.evidence_models import AssertionStatus, PredicateId, Presence
 from datakeel.core.models import AssetRef, BoundaryModel, JsonDocument
 from datakeel.core.object_kinds import LEGACY_OBJECT_KINDS, ObjectKind, validate_object_kind
+from datakeel.core.vision_models import ImageBlock
 
 
 class IdentityMapping(BoundaryModel):
@@ -242,3 +243,4 @@ class FunctionResult(BoundaryModel):
     data: JsonValue
     # Listings name protected entries they left out; absent when nothing was skipped.
     skipped: SkippedEntries | None = None
+    images: tuple[ImageBlock, ...] = Field(default=(), exclude=True, repr=False)

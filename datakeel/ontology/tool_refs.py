@@ -103,4 +103,13 @@ def extract_refs(
 def argument_refs(name: str, arguments: JsonValue) -> list[AssetRef]:
     """Resolve evidence asset_id arguments as files even when a read is rejected."""
     kind = "file" if name in {"get_evidence", "explain_sample"} else "dataset"
-    return extract_refs(arguments, kind, production=production_tool(name))
+    refs = extract_refs(arguments, kind, production=production_tool(name))
+    if name == "inspect_image_samples" and isinstance(arguments, dict):
+        files = arguments.get("file_ids")
+        if isinstance(files, list):
+            refs.extend(
+                AssetRef(asset_type="file", asset_id=file_id)
+                for file_id in files
+                if isinstance(file_id, str)
+            )
+    return unique_refs(refs)

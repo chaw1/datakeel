@@ -4,13 +4,14 @@
 """Portable conversation and model-provider boundaries without runtime dependencies."""
 
 from datetime import datetime
-from typing import Literal, Protocol
+from typing import Literal, Protocol, Self
 
-from pydantic import Field
+from pydantic import ConfigDict, Field, model_validator
 
 from datakeel.core.harness_models import BudgetLimits, TokenUsage
 from datakeel.core.intent_models import PageContext
 from datakeel.core.models import AssetRef, BoundaryModel, JsonDocument, new_id, utcnow
+from datakeel.core.vision_models import MAX_IMAGES, ImageBlock
 
 
 class ToolCall(BoundaryModel):
@@ -32,11 +33,24 @@ class ToolDefinition(BoundaryModel):
 class ChatMessage(BoundaryModel):
     """Persist text and complete tool exchanges without truncating history."""
 
+    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
+
     role: Literal["system", "user", "assistant", "tool"]
     content: str = ""
     tool_calls: list[ToolCall] = Field(default_factory=list[ToolCall])
     tool_call_id: str | None = None
     name: str | None = None
+    images: tuple[ImageBlock, ...] = Field(
+        default=(), max_length=MAX_IMAGES, exclude_if=lambda value: not value, repr=False
+    )
+
+    @model_validator(mode="after")
+    def visual_role(self) -> Self:
+        """Keep visual evidence in explicit user turns supported by every chat adapter."""
+        if self.images and self.role != "user":
+            msg = "Visual evidence requires a user message"
+            raise ValueError(msg)
+        return self
 
 
 class ContextSegment(BoundaryModel):
@@ -51,6 +65,8 @@ class ContextSegment(BoundaryModel):
 class ModelRequest(BoundaryModel):
     """Provider-neutral model input including complete context accounting."""
 
+    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
+
     model: str
     messages: list[ChatMessage]
     tools: list[ToolDefinition]
@@ -61,6 +77,14 @@ class ModelRequest(BoundaryModel):
     # Planners that must return one JSON object ask for steady, JSON-only answers.
     temperature: float | None = Field(default=None, ge=0, le=2)
     json_output: bool = False
+
+    @model_validator(mode="after")
+    def visual_limit(self) -> Self:
+        """Bound the whole attempt, including images split across several messages."""
+        if sum(len(message.images) for message in self.messages) > MAX_IMAGES:
+            msg = "A model request supports at most four images"
+            raise ValueError(msg)
+        return self
 
 
 class ModelResponse(BoundaryModel):

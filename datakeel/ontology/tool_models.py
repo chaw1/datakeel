@@ -10,6 +10,7 @@ from pydantic import Field
 
 from datakeel.actions.models import ActionPlan, ActionRun
 from datakeel.core.models import AssetRef, BoundaryModel, JsonDocument
+from datakeel.core.vision_models import ImageBlock
 
 
 class ToolCallContext(BoundaryModel):
@@ -32,6 +33,7 @@ class ToolOutcome(BoundaryModel):
     requires_approval: bool = False
     error: str | None = None
     invocation_id: str | None = None
+    images: tuple[ImageBlock, ...] = Field(default=(), exclude=True, repr=False)
 
 
 class ToolInvocationStart(BoundaryModel):

@@ -12,6 +12,7 @@ from datakeel.core.harness_models import TokenUsage
 from datakeel.core.models import JsonDocument
 from datakeel.delegation.demo import respond_delegation
 from datakeel.harness.evidence_demo import respond_evidence
+from datakeel.harness.vision_demo import respond_vision
 from datakeel.ontology.annotation_demo import respond_annotation_quality
 from datakeel.ontology.tool_models import ToolOutcome
 
@@ -46,6 +47,7 @@ class DemoProvider:
     ) -> ModelResponse:
         evidence = (
             _access_refusal(tools)
+            or respond_vision(request, text, facts, tools)
             or respond_annotation_quality(request, text, facts, tools)
             or respond_delegation(request, text, tools)
             or (

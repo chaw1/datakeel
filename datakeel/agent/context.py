@@ -67,6 +67,11 @@ def assemble(
         for name, kind, text in parts
         if text
     ]
+    visual_tokens = sum(image.tokens for message in history for image in message.images)
+    if visual_tokens:
+        segments.append(
+            ContextSegment(name="vision", kind="volatile", text="", tokens=visual_tokens)
+        )
     return ModelRequest(
         model=conversation.config.model,
         messages=[

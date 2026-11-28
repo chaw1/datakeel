@@ -14,6 +14,7 @@ from datakeel.core.agent_models import Conversation, ModelRequest, ModelResponse
 from datakeel.core.memory_models import MemoryEntry, MemoryUseScope
 from datakeel.core.routing_models import TierState
 from datakeel.memory.service import reinforce_memories, select_memories
+from datakeel.ontology.vision_context import vision_history
 from datakeel.routing.accounting import CallContext, ModelAccount
 from datakeel.routing.attempts import complete_with_fallback
 from datakeel.routing.config import load_config
@@ -133,7 +134,11 @@ class ModelMeter:
             actor=session_actor(self.db, self.conversation_id),
         )
         request = assemble(
-            project_agent_history(self.db, conversation),
+            vision_history(
+                self.db,
+                project_agent_history(self.db, conversation),
+                session_actor(self.db, self.conversation_id),
+            ),
             catalog.core,
             list(catalog.loaded.values()),
             workspace(self.db, conversation),

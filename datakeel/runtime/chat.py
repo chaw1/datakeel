@@ -32,6 +32,7 @@ from datakeel.core.agent_models import ChatMessage, ModelRequest, ModelResponse,
 from datakeel.core.errors import ProviderError, ValidationError
 from datakeel.core.harness_models import TokenUsage
 from datakeel.http.provider_transport import prompt_cache_key, stable_messages
+from datakeel.http.vision_blocks import message_content
 from datakeel.runtime.prompt_cache import cached_system, native_tools
 from datakeel.runtime.tracing import tracing_disabled
 
@@ -51,7 +52,7 @@ def _message(message: ChatMessage) -> BaseMessage:
             content=message.content, tool_call_id=message.tool_call_id or "", name=message.name
         )
     kind = SystemMessage if message.role == "system" else HumanMessage
-    return kind(content=message.content, name=message.name)
+    return kind(content=message_content(message), name=message.name)
 
 
 def _response(message: AIMessage) -> ModelResponse:

@@ -105,6 +105,7 @@ def _dispatch(
             name=name,
             status="SUCCEEDED",
             asset_refs=result.asset_refs,
+            images=result.images,
             content=JsonDocument.model_validate(
                 result.model_dump(
                     mode="json", exclude={"skipped"} if result.skipped is None else None
@@ -161,6 +162,12 @@ def _replay_access(
             if previous.name == "ask_data":
                 _require_ask_thread(db, previous, caller)
             require_access(db, tuple(previous.asset_refs), caller)
+            if previous.name == "inspect_image_samples":
+                require_access(
+                    db,
+                    tuple(previous.asset_refs),
+                    caller.model_copy(update={"entry": "download", "scope": "download"}),
+                )
     except AuthorizationError as error:
         return ToolOutcome(name=previous.name, status="FAILED", error=str(error))
     return previous
