@@ -30,6 +30,7 @@ import { standardsEn } from "./standardsEn";
 import { trainingEn } from "./trainingEn";
 import { uiEn } from "./uiEn";
 import { uiPolishEn } from "./uiPolishEn";
+import { versionReviewEn } from "./versionReviewEn";
 import { wbCockpitEn } from "./wbCockpitEn";
 import { wbEditorEn } from "./wbEditorEn";
 import { wbTeamEn } from "./wbTeamEn";
@@ -38,6 +39,7 @@ import { workbenchEn } from "./workbenchEn";
 import { workflowEn } from "./workflowEn";
 import { workspaceEn } from "./workspaceEn";
 export const en = Object.assign({}, researchAuditsEn, {
+  ...versionReviewEn,
   ...uiPolishEn,
   ...governanceInsightsEn,
   agentExecutionMode: "Execution mode",
@@ -291,8 +293,6 @@ export const en = Object.assign({}, researchAuditsEn, {
   runHistory: "Run history",
   updatesEvery5Seconds: "Updates every 5 seconds",
   versionHistory: "Version history",
-  eachVersionPreservesACompleteFileManifestAndContentHashes:
-    "Each version preserves a complete file manifest and content hashes.",
   snapshots: "{count, plural, one {snapshot} other {snapshots}}",
   language: "Language",
   english: "English",

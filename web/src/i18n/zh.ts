@@ -30,6 +30,7 @@ import { standardsZh } from "./standardsZh";
 import { trainingZh } from "./trainingZh";
 import { uiPolishZh } from "./uiPolishZh";
 import { uiZh } from "./uiZh";
+import { versionReviewZh } from "./versionReviewZh";
 import { wbCockpitZh } from "./wbCockpitZh";
 import { wbEditorZh } from "./wbEditorZh";
 import { wbTeamZh } from "./wbTeamZh";
@@ -40,6 +41,7 @@ import { workspaceZh } from "./workspaceZh";
 
 import type { MessageKey } from "./en";
 export const zh: Record<MessageKey, string> = {
+  ...versionReviewZh,
   ...uiPolishZh,
   ...governanceInsightsZh,
   agentExecutionMode: "执行模式",
@@ -284,8 +286,6 @@ export const zh: Record<MessageKey, string> = {
   runHistory: "运行历史",
   updatesEvery5Seconds: "每 5 秒更新",
   versionHistory: "版本历史",
-  eachVersionPreservesACompleteFileManifestAndContentHashes:
-    "每个版本均保留完整文件清单及内容哈希。",
   snapshots: "个快照",
   language: "语言",
   english: "English",

@@ -340,3 +340,80 @@
   ) {
   min-width: 0;
 }
+
+.version-review-filter,
+.version-review-tools,
+.version-review-entry {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(var(--space) * 2);
+  margin-block: calc(var(--space) * 3);
+}
+.version-review-filter input {
+  margin: 0;
+}
+.version-file-diff [data-selected="true"] {
+  background: var(--ink-wash);
+}
+.version-file-diff [data-review-file] {
+  display: inline-block;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.version-review-dialog {
+  width: min(58rem, 94vw);
+  max-height: 90dvh;
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: clamp(12px, 2vw, 28px);
+  color: var(--ink);
+  background: var(--sheet);
+}
+.version-review-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: calc(var(--space) * 3);
+}
+.version-review-heading :is(p, h3),
+.version-review-sides :is(p, h4, dl, dd) {
+  margin: 0;
+}
+.version-review-heading h3 {
+  font: 600 var(--font-xl) / var(--line-heading) var(--font-serif);
+  overflow-wrap: anywhere;
+}
+.version-review-heading p,
+.version-review-sides dt {
+  color: var(--muted);
+  font-size: var(--font-xs);
+}
+.version-review-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--space) * 2);
+  margin-block: calc(var(--space) * 4);
+}
+.version-review-sides > section {
+  display: grid;
+  align-content: start;
+  gap: var(--space);
+  padding: calc(var(--space) * 2);
+  border: var(--border-hairline);
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.version-review-sides code {
+  font-size: var(--font-xs);
+}
+.version-review-sides dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--space) * 2);
+}

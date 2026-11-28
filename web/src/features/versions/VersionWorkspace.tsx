@@ -1,3 +1,5 @@
+import { useRef } from "react";
+
 import { useI18n } from "../../i18n/useI18n";
 import { Releases } from "../releases/Releases";
 import { TrainingSets } from "../training/TrainingSets";
@@ -8,6 +10,7 @@ import { Versions } from "./Versions";
 import "./versions.css";
 import "./version-polish.css";
 
+import type { Pair } from "./review/diff";
 import type { Version } from "../../api/types";
 
 export function VersionWorkspace({
@@ -19,17 +22,20 @@ export function VersionWorkspace({
   datasetId: string;
   onChanged?: () => void;
 }) {
+  const candidate = useRef<((pair: Pair) => void) | null>(null);
   const { t } = useI18n();
   return (
     <div className="version-workspace">
       <DeliveryReview
-        key={datasetId}
+        ref={candidate}
+        key={`delivery-${datasetId}`}
         versions={versions}
         datasetId={datasetId}
         onChanged={onChanged}
       />
       <VersionCompare
-        key={datasetId}
+        onCandidate={(pair) => candidate.current?.(pair)}
+        key={`compare-${datasetId}`}
         versions={versions}
         datasetId={datasetId}
       />

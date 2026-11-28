@@ -26,6 +26,7 @@ it("shows five change counts and summary deltas and requests bounded category pa
     const query = new URL(path, "http://localhost").searchParams;
     const category = query.get("category") ?? "added";
     const offset = Number(query.get("offset"));
+    const id = `${category}-${String(offset)}`;
     return Promise.resolve(
       new Response(
         JSON.stringify({
@@ -42,12 +43,20 @@ it("shows five change counts and summary deltas and requests bounded category pa
           files: [
             {
               category,
-              file_id: `${category}-${String(offset)}`,
-              before: category === "added" ? null : file,
+              file_id: id,
+              before:
+                category === "added"
+                  ? null
+                  : { ...file, id, source_version: version.id },
               after:
                 category === "removed"
                   ? null
-                  : { ...file, filename: `${category}-${String(offset)}.txt` },
+                  : {
+                      ...file,
+                      id,
+                      source_version: "new-version",
+                      filename: `${id}.txt`,
+                    },
             },
           ],
           before_summary: { ...summary, annotation_count: 1 },

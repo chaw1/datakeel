@@ -1,0 +1,159 @@
+.episode-evidence {
+  min-width: 0;
+  margin-block: calc(var(--space) * 4);
+  border-top: var(--border-hairline);
+  padding-top: calc(var(--space) * 3);
+}
+.episode-evidence :is(h4, h5, h6) {
+  margin-block: var(--space);
+}
+.episode-evidence h4 {
+  font: 600 var(--font-lg) / var(--line-heading) var(--font-serif);
+}
+.episode-evidence > p {
+  margin-block: calc(var(--space) * 2);
+}
+.episode-file-controls,
+.episode-provenance {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(var(--space) * 3);
+}
+.episode-picker {
+  position: relative;
+  overflow: hidden;
+}
+.episode-picker:focus-within,
+.episode-scroll:focus-visible {
+  outline: 2px solid var(--pencil);
+  outline-offset: 2px;
+}
+.episode-picker input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.episode-provenance strong {
+  color: var(--warn);
+}
+.episode-provenance span,
+.episode-help {
+  font-size: var(--font-sm);
+}
+.episode-columns,
+.episode-event,
+.episode-detail-tracks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.episode-columns {
+  background: var(--ink-wash);
+  border: var(--border-hairline);
+  font-weight: 600;
+  font-size: var(--font-xs);
+}
+.episode-columns span {
+  padding: calc(var(--space) * 2);
+}
+.episode-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: var(--border-hairline);
+  border-top: 0;
+}
+.episode-window {
+  position: relative;
+}
+.episode-event {
+  position: absolute;
+  inset-inline: 0;
+  box-sizing: border-box;
+  border-bottom: var(--border-hairline);
+  align-items: stretch;
+  font-size: var(--font-sm);
+}
+.episode-event[aria-selected="true"] {
+  background: var(--ink-wash);
+  box-shadow: inset 3px 0 var(--pencil);
+}
+.episode-event > div {
+  min-width: 0;
+}
+.episode-event-open,
+.episode-partner {
+  display: flex;
+  align-items: center;
+  gap: var(--space);
+  padding: 0 calc(var(--space) * 2);
+  min-width: 0;
+}
+.episode-event-open {
+  height: 100%;
+  width: 100%;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  font: inherit;
+}
+.episode-ordinal,
+.episode-lane code {
+  font: var(--font-xs) / var(--line-table) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.episode-ordinal {
+  color: var(--muted);
+}
+.episode-lane {
+  display: grid;
+  min-width: 0;
+  gap: var(--space);
+}
+.episode-lane > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.episode-lane small {
+  color: var(--muted);
+  font-size: var(--font-xs);
+}
+.episode-partner {
+  border-inline-start: var(--border-hairline);
+}
+.episode-detail {
+  padding: calc(var(--space) * 3);
+  background: var(--paper);
+  border: var(--border-hairline);
+}
+.episode-detail-tracks {
+  gap: calc(var(--space) * 4);
+}
+.episode-detail h6,
+.episode-detail dt {
+  font-size: var(--font-xs);
+}
+.episode-detail dl,
+.episode-detail dd {
+  margin: 0;
+}
+.episode-detail dl > div {
+  padding-block: var(--space);
+}
+.episode-detail dt {
+  color: var(--muted);
+}
+.episode-detail dd {
+  font: var(--font-sm) / var(--line-table) var(--font-mono);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .episode-detail-tracks {
+    grid-template-columns: 1fr;
+  }
+}

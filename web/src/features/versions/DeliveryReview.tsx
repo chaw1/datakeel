@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useImperativeHandle, useRef, useState } from "react";
 
 import { get } from "../../api/client";
 import { EmptyState, Surface } from "../../components/ui";
@@ -8,16 +8,20 @@ import { DeliveryCandidate } from "./DeliveryCandidate";
 import { SnapshotCard } from "./SnapshotCard";
 import "./delivery-review.css";
 
+import type { Pair } from "./review/diff";
 import type { Version } from "../../api/types";
+import type { Ref } from "react";
 
 export function DeliveryReview({
   datasetId,
   versions,
   onChanged,
+  ref,
 }: {
   datasetId: string;
   versions: Version[];
   onChanged?: () => void;
+  ref?: Ref<(pair: Pair) => void>;
 }) {
   const { t } = useI18n();
   const [selection, setSelection] = useState("");
@@ -34,7 +38,25 @@ export function DeliveryReview({
   const baseline = baselineId === null ? (baselines[0]?.id ?? "") : baselineId;
   const baselineVersion = baselines.find((item) => item.id === baseline);
 
+  const heading = useRef<HTMLHeadingElement>(null);
+  const revision = useRef(0);
+  function select(id: string, baseline: string | null) {
+    revision.current++;
+    setSelection(id);
+    setBaselineId(baseline);
+    setError("");
+  }
+  useImperativeHandle(
+    ref,
+    () => (pair: Pair) => {
+      select(pair.after, pair.before);
+      heading.current?.focus();
+    },
+    [],
+  );
+
   async function corrected(versionId: string) {
+    const request = ++revision.current;
     setBaselineId(candidateId);
     setSelection(versionId);
     setError("");
@@ -43,10 +65,12 @@ export function DeliveryReview({
       const saved = await get<Version[]>(
         `/api/datasets/${encodeURIComponent(datasetId)}/versions`,
       );
+      if (request !== revision.current) return;
       const created = saved.find((item) => item.id === versionId);
       if (!created) throw new Error(t("someDataIsNotAvailableYet"));
       setSnapshot(created);
     } catch (reason) {
+      if (request !== revision.current) return;
       setError(reason instanceof Error ? reason.message : String(reason));
     }
   }
@@ -58,7 +82,9 @@ export function DeliveryReview({
       aria-label={t("deliveryReview")}
     >
       <header className="delivery-header">
-        <h3>{t("deliveryReview")}</h3>
+        <h3 ref={heading} tabIndex={-1}>
+          {t("deliveryReview")}
+        </h3>
         <p className="muted">{t("deliveryReviewIntro")}</p>
       </header>
       {ordered.length === 0 ? (
@@ -70,9 +96,7 @@ export function DeliveryReview({
             items={ordered}
             selectedId={candidateId}
             onSelect={(id) => {
-              setSelection(id);
-              setBaselineId(null);
-              setError("");
+              select(id, null);
             }}
           />
           <SnapshotCard
