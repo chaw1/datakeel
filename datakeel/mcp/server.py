@@ -19,15 +19,20 @@ from datakeel.mcp.evidence_refs import EvidenceRefPage
 from datakeel.mcp.options import GatewayOptions, is_read_only
 from datakeel.mcp.prompts import register_prompts
 from datakeel.mcp.resources import register_resources
+from datakeel.mcp.trace_tree_tool import TraceTreeResult
 from datakeel.ontology.tool_models import ToolOutcome
 from datakeel.storage.database import Database
 from datakeel.versioning import require_current
 
 # Keep legacy outcome schemas compact to fit the event limit of SSE clients.
 OUTPUT_SCHEMA = compact_schema(JsonDocument.model_validate(ToolOutcome.model_json_schema())).root
-EVIDENCE_REF_SCHEMA = compact_schema(
-    JsonDocument.model_validate(EvidenceRefPage.model_json_schema())
-).root
+LOCAL_OUTPUT_SCHEMAS = {
+    name: compact_schema(JsonDocument.model_validate(model.model_json_schema())).root
+    for name, model in (
+        ("find_evidence_refs", EvidenceRefPage),
+        ("get_trace_tree", TraceTreeResult),
+    )
+}
 
 
 class ControlledTool(Tool):
@@ -51,9 +56,7 @@ class ControlledTool(Tool):
             name=definition.name,
             description=definition.description,
             parameters=definition.parameters.root,
-            output_schema=EVIDENCE_REF_SCHEMA
-            if definition.name == "find_evidence_refs"
-            else OUTPUT_SCHEMA,
+            output_schema=LOCAL_OUTPUT_SCHEMAS.get(definition.name, OUTPUT_SCHEMA),
             annotations=ToolAnnotations(
                 read_only_hint=read_only,
                 destructive_hint=False,

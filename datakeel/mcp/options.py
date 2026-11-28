@@ -71,6 +71,7 @@ GOVERNANCE_TOOLS = frozenset(
 # Indirect/global identities cannot be safely narrowed using a dataset argument alone.
 DATASET_TOOLS = COMMON_TOOLS | frozenset(
     {
+        "get_trace_tree",
         "find_evidence_refs",
         "search_files",
         "get_quality",
@@ -116,7 +117,7 @@ class GatewayOptions(BoundaryModel):
         if name in COMMON_TOOLS:
             return True
         if self.profile == "readonly":
-            return name in PARAMETER_MODELS or name == "find_evidence_refs"
+            return name in PARAMETER_MODELS or name in {"find_evidence_refs", "get_trace_tree"}
         if self.profile == "production":
             return production_tool(name)
         return name in (DELIVERY_TOOLS if self.profile == "delivery" else GOVERNANCE_TOOLS)

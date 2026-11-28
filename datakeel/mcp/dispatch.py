@@ -18,6 +18,7 @@ from datakeel.mcp.local_tools import LOCAL_TOOL_NAMES, invoke_local_tool
 from datakeel.mcp.options import GatewayOptions
 from datakeel.mcp.scope import rejected_call, scoped_arguments
 from datakeel.mcp.scoped_datasets import invoke_scoped_datasets
+from datakeel.mcp.trace_tree_tool import TraceTreeResult
 from datakeel.ontology.tool_models import ToolCallContext, ToolOutcome
 from datakeel.ontology.tooling import invoke_tool
 from datakeel.storage.database import Database
@@ -58,6 +59,9 @@ async def dispatch(
             return evidence_ref_result(outcome)
         return _result(outcome)
     except Exception:
+        if name == "get_trace_tree":
+            # Even audit-storage failures may contain raw SQL parameters.
+            return _result(ToolOutcome(name=name, status="FAILED", error="Trace tree unavailable"))
         if name != "find_evidence_refs":
             raise
         logger.exception("Evidence discovery failed")
@@ -73,19 +77,22 @@ def _invoke(
     policy: GatewayOptions,
 ) -> ToolOutcome:
     try:
-        arguments = scoped_arguments(name, arguments, catalog, policy)
+        bound = scoped_arguments(name, arguments, catalog, policy)
     except AuthorizationError as error:
         return rejected_call(db, name, arguments, caller, str(error))
     if policy.dataset_id is not None and name == "list_datasets":
-        return invoke_scoped_datasets(db, arguments, caller)
+        return invoke_scoped_datasets(db, bound, caller)
     if name in LOCAL_TOOL_NAMES:
-        return invoke_local_tool(db, name, arguments, caller, catalog, policy)
-    return invoke_tool(db, name, arguments, caller, entry="mcp")
+        # Trace authorization checks persisted ownership against the server's policy.
+        inputs = arguments if name == "get_trace_tree" else bound
+        return invoke_local_tool(db, name, inputs, caller, catalog, policy)
+    return invoke_tool(db, name, bound, caller, entry="mcp")
 
 
 def _result(outcome: ToolOutcome) -> ToolResult:
+    body = TraceTreeResult.from_outcome(outcome) if outcome.name == "get_trace_tree" else outcome
     return ToolResult(
-        content=outcome.model_dump_json(),
-        structured_content=outcome.model_dump(mode="json"),
+        content=body.model_dump_json(),
+        structured_content=body.model_dump(mode="json"),
         is_error=outcome.status == "FAILED",
     )

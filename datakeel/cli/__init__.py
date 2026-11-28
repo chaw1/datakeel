@@ -32,6 +32,7 @@ from datakeel.cli import (
     production,
     quality,
     release_plans,
+    research_tools,
     routing,
     standards,
     subdocument_audit,
@@ -91,6 +92,7 @@ _PARSER_MODULES = (
     intents,
     intent_evaluation,
     metric_verify,
+    research_tools,
 )
 
 
@@ -118,6 +120,7 @@ def parser() -> argparse.ArgumentParser:
     catalog_rebuild = commands.add_parser("rebuild-catalog")
     catalog_rebuild.add_argument("--expected-hash")
     register_mcp(commands)
+    commands.choices["mcp"].add_argument("--dataset-id", help="Bind the gateway to one dataset")
     evaluation.register_parser(commands)
     evidence_evaluation = commands.add_parser("eval-evidence")
     evidence_evaluation.add_argument("--questions", type=Path)
@@ -190,6 +193,7 @@ def main() -> None:
         "eval-intents": intent_evaluation.dispatch,
         "training-subdocument-audit": subdocument_audit.dispatch,
         "metric-verify": metric_verify.dispatch,
+        **research_tools.OFFLINE_COMMANDS,
     }
     if args.command in offline:
         offline[args.command](args)

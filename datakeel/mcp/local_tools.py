@@ -20,6 +20,7 @@ from datakeel.mcp.evidence_refs import (
 )
 from datakeel.mcp.observations import OBSERVATION_MODELS, invoke_observation
 from datakeel.mcp.options import OBSERVATION_TOOLS, GatewayOptions
+from datakeel.mcp.trace_tree_tool import TraceTreeParams, get_trace_tree
 from datakeel.memory.service import list_memories, update_memory
 from datakeel.memory.tools import invoke_memory
 from datakeel.ontology.tool_models import ToolCallContext, ToolInvocationStart, ToolOutcome
@@ -28,7 +29,8 @@ from datakeel.storage.database import Database
 from datakeel.storage.tool_invocations import begin_invocation, finish_invocation
 
 READ_ONLY_LOCAL_TOOLS = (
-    frozenset({"tool_search", "search_memories", "find_evidence_refs"}) | OBSERVATION_TOOLS
+    frozenset({"tool_search", "search_memories", "find_evidence_refs", "get_trace_tree"})
+    | OBSERVATION_TOOLS
 )
 LOCAL_TOOL_NAMES = READ_ONLY_LOCAL_TOOLS | {"write_memory", "update_memory"}
 
@@ -52,6 +54,11 @@ class McpMemoryUpdateParams(BoundaryModel):
 def local_tool_definitions(options: GatewayOptions | None = None) -> list[ToolDefinition]:
     """Publish full frozen input schemas for discovery and explicit memory operations."""
     definitions = (
+        (
+            "get_trace_tree",
+            "Read a conversation's redacted execution tree, including specialist and tool spans.",
+            TraceTreeParams,
+        ),
         (
             "find_evidence_refs",
             "Discover compact evidence cards and links to version-pinned sample details.",
@@ -140,6 +147,8 @@ def _invoke(
     catalog: Sequence[ToolDefinition],
     options: GatewayOptions,
 ) -> ToolOutcome:
+    if name == "get_trace_tree":
+        return get_trace_tree(db, arguments, context, options)
     if name == "find_evidence_refs":
         return find_evidence_refs(db, arguments, context, options)
     if name in OBSERVATION_MODELS:
