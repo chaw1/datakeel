@@ -1,20 +1,90 @@
-import { ActionRunsPage } from "../pages/ActionRunsPage";
-import { AgentPage } from "../pages/AgentPage";
-import { ApprovalsPage } from "../pages/ApprovalsPage";
-import { AskPage } from "../pages/AskPage";
-import { CatalogPage } from "../pages/CatalogPage";
-import { CustomOperatorsPage } from "../pages/CustomOperatorsPage";
-import { DataAssetsPage } from "../pages/DataAssetsPage";
-import { EvidencePage } from "../pages/EvidencePage";
-import { KnowledgeGraphPage } from "../pages/KnowledgeGraphPage";
-import { MemoryPage } from "../pages/MemoryPage";
-import { OntologyPage } from "../pages/OntologyPage";
-import { StandardsPage } from "../pages/StandardsPage";
-import { TracesPage } from "../pages/TracesPage";
-import { WorkflowsPage } from "../pages/WorkflowsPage";
+import { lazy } from "react";
 
 import type { LineageTarget, OperationPage } from "./navigation";
 import type { Dataset } from "../api/types";
+
+const ActionRunsPage = lazy(() =>
+  import("../pages/ActionRunsPage").then((module) => ({
+    default: module.ActionRunsPage,
+  })),
+);
+
+const AgentPage = lazy(() =>
+  import("../pages/AgentPage").then((module) => ({
+    default: module.AgentPage,
+  })),
+);
+
+const ApprovalsPage = lazy(() =>
+  import("../pages/ApprovalsPage").then((module) => ({
+    default: module.ApprovalsPage,
+  })),
+);
+
+const AskPage = lazy(() =>
+  import("../pages/AskPage").then((module) => ({ default: module.AskPage })),
+);
+
+const CatalogPage = lazy(() =>
+  import("../pages/CatalogPage").then((module) => ({
+    default: module.CatalogPage,
+  })),
+);
+
+const CustomOperatorsPage = lazy(() =>
+  import("../pages/CustomOperatorsPage").then((module) => ({
+    default: module.CustomOperatorsPage,
+  })),
+);
+
+const DataAssetsPage = lazy(() =>
+  import("../pages/DataAssetsPage").then((module) => ({
+    default: module.DataAssetsPage,
+  })),
+);
+
+const EvidencePage = lazy(() =>
+  import("../pages/EvidencePage").then((module) => ({
+    default: module.EvidencePage,
+  })),
+);
+
+const KnowledgeGraphPage = lazy(() =>
+  import("../pages/KnowledgeGraphPage").then((module) => ({
+    default: module.KnowledgeGraphPage,
+  })),
+);
+
+const MemoryPage = lazy(() =>
+  import("../pages/MemoryPage").then((module) => ({
+    default: module.MemoryPage,
+  })),
+);
+
+const OntologyPage = lazy(() =>
+  import("../pages/OntologyPage").then((module) => ({
+    default: module.OntologyPage,
+  })),
+);
+
+const StandardsPage = lazy(() =>
+  import("../pages/StandardsPage").then((module) => ({
+    default: module.StandardsPage,
+  })),
+);
+
+const TracesPage = lazy(() =>
+  import("../pages/TracesPage").then((module) => ({
+    default: module.TracesPage,
+  })),
+);
+
+const WorkflowsPage = lazy(() =>
+  import("../pages/WorkflowsPage").then((module) => ({
+    default: module.WorkflowsPage,
+  })),
+);
+
 export function OperationsWorkspace({
   page,
   onOpenReceipt,

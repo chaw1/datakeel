@@ -106,9 +106,11 @@ it("shares the fetched object name with the breadcrumb and updates both when swi
     "对象",
   );
   await user.click(screen.getByRole("link", { name: "工作台" }));
-  expect(document.querySelector(".breadcrumb-current")).toHaveTextContent(
-    "工作台",
-  );
+  await waitFor(() => {
+    expect(document.querySelector(".breadcrumb-current")).toHaveTextContent(
+      "工作台",
+    );
+  });
 });
 
 it("shows a retry action when the API is unavailable", async () => {
