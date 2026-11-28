@@ -35,6 +35,11 @@ def register_parser(commands: CommandGroup) -> None:
     offline.add_argument("source", type=Path)
     offline.add_argument("--manifest", type=Path, default=Path("MANIFEST.json"))
     offline.add_argument("--json", action="store_true", dest="json_output")
+    offline.add_argument("--attestation", type=Path, help="Independent release sidecar directory")
+    offline.add_argument("--trust", type=Path, help="Recipient-controlled trust policy JSON")
+    offline.add_argument("--expect-release", help="Expected immutable release ID")
+    offline.add_argument("--expect-dataset", help="Additional expected dataset ID")
+    offline.add_argument("--expect-version", help="Additional expected source version ID")
     compare = commands.add_parser("version-diff")
     compare.add_argument("dataset")
     compare.add_argument("before")
@@ -56,6 +61,15 @@ def register_parser(commands: CommandGroup) -> None:
 
 def offline_command(args: argparse.Namespace) -> None:
     """Run before settings, routing configuration or database initialization."""
+    if any(
+        getattr(args, name, None) is not None
+        for name in ("attestation", "trust", "expect_release", "expect_dataset", "expect_version")
+    ):
+        # Load the signing workflow only when the recipient explicitly selects it.
+        from datakeel.cli.release_evidence import verify_command  # noqa: PLC0415
+
+        verify_command(args)
+        return
     try:
         report = reconcile(args.source, args.manifest)
     except (DatakeelError, ModelValidationError, OSError, tarfile.TarError) as error:
