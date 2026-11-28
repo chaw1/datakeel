@@ -28,6 +28,7 @@ from datakeel.cli import (
     media_demo,
     memory,
     metadata_imports,
+    metric_verify,
     production,
     quality,
     release_plans,
@@ -89,6 +90,7 @@ _PARSER_MODULES = (
     production,
     intents,
     intent_evaluation,
+    metric_verify,
 )
 
 
@@ -187,6 +189,7 @@ def main() -> None:
         "reconcile": delivery.offline_command,
         "eval-intents": intent_evaluation.dispatch,
         "training-subdocument-audit": subdocument_audit.dispatch,
+        "metric-verify": metric_verify.dispatch,
     }
     if args.command in offline:
         offline[args.command](args)
