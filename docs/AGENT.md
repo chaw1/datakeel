@@ -300,3 +300,38 @@ uv run datakeel workflow run release-readiness --input dataset_id=DATASET_ID
 PR-C handoff is this section plus the final validation results in the task conversation.
 Validation uses generated local data and fake providers. No dependency, frozen settings,
 storage schema, deployment or remote publication changes are required.
+
+## Local OpenAI-compatible models
+
+Set the actual local endpoint, then select provider `openai`. No API key is needed for
+HTTP(S) URLs on `localhost`, `127.0.0.1` (or other literal loopback IPs), and `[::1]`:
+
+```bash
+export DATAKEEL_OPENAI_BASE_URL=http://127.0.0.1:11434/v1
+# In an initialized local Datakeel home:
+uv run datakeel agent chat "List my datasets"
+```
+
+The SDK receives a non-secret local placeholder only at model construction. Non-loopback
+hosts still require a nonblank API key; the local placeholder is rejected as a remote key.
+HTTP transports keep environment proxy settings disabled. The legacy `DATAKEEL_OPENAI_URL`
+also works when it ends in `/chat/completions`; `BASE_URL` takes precedence.
+
+The shipped loopback endpoint tiers use `llama3.2`; install/serve that model yourself or
+copy `contracts/routing/models.yaml`, set all desired tiers under your endpoint's hostname
+to your locally served model, and set `DATAKEEL_MODEL_ROUTING_FILE` to the copy. Endpoint
+keys are hostnames (`localhost`, `127.0.0.1`, `::1`), without port or scheme. The endpoint
+URL comes from `DATAKEEL_OPENAI_BASE_URL`. Local unlisted model names pass routing price
+validation and use a zero-USD inference tariff; cloud unpriced models still fail closed.
+
+Both harness and routing accounting default local calls to $0, excluding hardware/energy.
+To record a local operating cost, set a JSON map in `DATAKEEL_LOCAL_MODEL_PRICES`, with USD
+per million tokens and a matching model identity:
+
+```bash
+export DATAKEEL_LOCAL_MODEL_PRICES='{"llama3.2":{"model":"llama3.2","provider":"openai","input":"0.10","output":"0.20","cache_read":"0.10","cache_write":"0.10","source":"my-local-operating-cost"}}'
+```
+
+These overrides apply only while the configured OpenAI endpoint is loopback. Real local
+providers must support the chat/tool protocol used by the selected workflow; this does not
+install a model server or imply every local model supports tool calls.

@@ -11,8 +11,8 @@ from pydantic import JsonValue
 
 from datakeel.agent.demo import DemoProvider
 from datakeel.core.agent_models import ConversationCreate, Provider
-from datakeel.core.errors import ValidationError
 from datakeel.core.settings import get_settings
+from datakeel.http.provider_transport import provider_key
 from datakeel.runtime.chat_provider import model_provider
 
 
@@ -30,10 +30,7 @@ def provider_session(
         yield DemoProvider()
         return
     settings = get_settings()
-    secret = settings.openai_api_key if config.provider == "openai" else settings.anthropic_api_key
-    if secret is None:
-        msg = f"No API key configured for {config.provider}"
-        raise ValidationError(msg)
+    provider_key(config, settings)
     with (
         httpx.Client(timeout=settings.provider_timeout, trust_env=False) as client,
         model_provider(config, settings, client, request_parameters) as provider,

@@ -14,6 +14,7 @@ from rich.console import Console
 
 from datakeel.cli import (
     agent,
+    audit,
     custom_operators,
     data_assets,
     database,
@@ -65,6 +66,7 @@ __all__ = ["main", "seed_demo"]
 # Feature modules that register their own subcommands, in help order.
 _PARSER_MODULES = (
     agent,
+    audit,
     memory,
     workflow,
     routing,
@@ -178,8 +180,8 @@ def main() -> None:
     args = parser().parse_args()
     if args.command in {"db", "migrate"}:
         database.dispatch(args)
-    if args.command == "reconcile":
-        delivery.offline_command(args)
+    if args.command in {"audit", "reconcile"}:
+        {"audit": audit.dispatch, "reconcile": delivery.offline_command}[args.command](args)
         return
     configure_logging()
     if args.command == "export-traces":

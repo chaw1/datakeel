@@ -22,6 +22,7 @@ from datakeel.http.provider_transport import (
     _base_url,
     _openai_parameters,
     _Transport,
+    provider_key,
     use_openai_cache_key,
 )
 from datakeel.runtime.chat import ChatProvider
@@ -44,10 +45,7 @@ def model_provider(
 ) -> Generator[ChatProvider]:
     """Use the owned HTTP client for all synchronous SDK requests and disable retries."""
     settings = provider_settings(settings)
-    key = settings.openai_api_key if config.provider == "openai" else settings.anthropic_api_key
-    if key is None:
-        msg = f"No API key configured for {config.provider}"
-        raise ValidationError(msg)
+    key = provider_key(config, settings)
     parameters = dict(request_parameters or {})
     if parameters and config.provider != "openai":
         msg = "request_parameters require the openai provider"
@@ -55,7 +53,7 @@ def model_provider(
     with httpx2.Client(transport=_Transport(client), trust_env=False) as transport:
         options = {
             "model": config.model,
-            "api_key": key,
+            "api_key": key if key is not None else "datakeel-local-loopback",
             "base_url": _base_url(config, settings),
             "max_retries": 0,
             "timeout": settings.provider_timeout,

@@ -9,6 +9,8 @@ import yaml
 
 from datakeel.core.errors import ValidationError
 from datakeel.core.harness_pricing import ModelPrice, PriceTable
+from datakeel.core.settings import get_settings
+from datakeel.http.local_pricing import local_price
 from datakeel.harness.resources import contract_path
 
 PRICE_PATH = contract_path("model-prices.yaml")
@@ -22,8 +24,15 @@ def load_prices(path: Path = PRICE_PATH) -> PriceTable:
 def get_price(model: str) -> tuple[str, ModelPrice]:
     """Return one explicit model price, refusing unpriced model calls."""
     table = load_prices()
-    for price in table.models:
-        if price.model == model:
-            return table.version_date.isoformat(), price
+    declared = next((price for price in table.models if price.model == model), None)
+    local = (
+        local_price(model, get_settings())
+        if declared is None or declared.provider == "openai"
+        else None
+    )
+    if local is not None:
+        return table.version_date.isoformat(), local
+    if declared is not None and not declared.source.startswith("local-loopback-"):
+        return table.version_date.isoformat(), declared
     msg = f"No price configured for model: {model}"
     raise ValidationError(msg)

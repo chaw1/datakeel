@@ -13,6 +13,8 @@ from pydantic import ValidationError as ModelValidationError
 from datakeel.core.errors import ValidationError
 from datakeel.core.harness_pricing import ModelPrice, PriceTable
 from datakeel.core.settings import Settings, get_settings
+from datakeel.http.local_pricing import local_price
+from datakeel.http.provider_transport import is_loopback_url, local_openai
 from datakeel.routing.models import ModelRoutingConfig, ProviderModels
 
 MAX_BACKUPS = 2
@@ -34,9 +36,16 @@ def load_prices() -> PriceTable:
 def price_for(model: str) -> tuple[str, ModelPrice]:
     """Require a declared price before any invocation reserves budget."""
     table = load_prices()
-    for price in table.models:
-        if price.model == model:
-            return table.version_date.isoformat(), price
+    declared = next((price for price in table.models if price.model == model), None)
+    local = (
+        local_price(model, get_settings())
+        if declared is None or declared.provider == "openai"
+        else None
+    )
+    if local is not None:
+        return table.version_date.isoformat(), local
+    if declared is not None and not declared.source.startswith("local-loopback-"):
+        return table.version_date.isoformat(), declared
     msg = f"No price configured for model: {model}"
     raise ValidationError(msg)
 
@@ -52,17 +61,22 @@ def fallback_chain(config: ProviderModels, model: str) -> list[str]:
     return chain
 
 
-def _provider_errors(provider: str, config: ProviderModels, prices: PriceTable) -> list[str]:
+def _provider_errors(
+    provider: str, config: ProviderModels, prices: PriceTable, *, local: bool = False
+) -> list[str]:
     models = {config.tiers.simple, config.tiers.multi_step, config.tiers.high_risk}
     models.update(config.fallbacks)
     models.update(config.fallbacks.values())
     declared = {price.model: price.provider for price in prices.models}
+    local_only = {price.model for price in prices.models if price.source.startswith("local-loopback-")}
     errors: list[str] = []
     for model in sorted(models):
         location = f"providers.{provider}.models.{model}"
-        if model not in declared:
+        if model not in declared and not local:
             errors.append(f"{location}: model has no price")
-        elif declared[model] != provider:
+        elif model in local_only and not local:
+            errors.append(f"{location}: local tariff requires a loopback endpoint")
+        elif model in declared and declared[model] != provider:
             errors.append(f"{location}: model belongs to another provider")
         seen = {model}
         current = model
@@ -95,11 +109,23 @@ def _read(path: Path) -> tuple[ModelRoutingConfig | None, list[str]]:
     ]
     prices = load_prices()
     for provider, settings in config.providers.items():
-        errors.extend(_provider_errors(provider, settings, prices))
+        errors.extend(
+            _provider_errors(
+                provider,
+                settings,
+                prices,
+                local=provider == "openai" and local_openai(get_settings()),
+            )
+        )
     for host, settings in config.endpoints.items():
         errors.extend(
             error.replace("providers.openai", f"endpoints.{host}", 1)
-            for error in _provider_errors("openai", settings, prices)
+            for error in _provider_errors(
+                "openai",
+                settings,
+                prices,
+                local=is_loopback_url(f"http://[{host}]" if ":" in host else f"http://{host}"),
+            )
         )
     return config, [f"{path.name}:{error}" for error in errors]
 
@@ -146,7 +172,7 @@ RouteProblem = Literal["no_model_key", "unrouted_endpoint"]
 def route_problem(settings: Settings | None = None) -> RouteProblem | None:
     """Why "auto" has no configured model to use, or None when it has one."""
     current = settings or get_settings()
-    if current.openai_api_key is None:
+    if current.openai_api_key is None and not local_openai(current):
         return None if current.anthropic_api_key is not None else "no_model_key"
     if current.model_routing_file is not None:
         return None

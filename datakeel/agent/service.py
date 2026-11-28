@@ -23,6 +23,7 @@ from datakeel.core.models import JsonDocument, new_id
 from datakeel.core.settings import get_settings
 from datakeel.dataset_store.dataset_service import get_dataset
 from datakeel.delegation.loader import list_agents
+from datakeel.http.provider_transport import local_openai
 from datakeel.intents.turns import planner_events
 from datakeel.routing.config import load_config, openai_host, route_problem
 from datakeel.routing.service import model_decisions, route_message
@@ -215,5 +216,7 @@ def conversation_defaults() -> ConversationDefaults:
         return ConversationDefaults(
             provider="fake", model="fake-demo", problem=problem, endpoint=endpoint
         )
-    provider = "openai" if settings.openai_api_key is not None else "anthropic"
+    provider = (
+        "openai" if (settings.openai_api_key is not None or local_openai(settings)) else "anthropic"
+    )
     return ConversationDefaults(provider=provider, model="auto")

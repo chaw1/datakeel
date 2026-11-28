@@ -35,6 +35,19 @@ ignore_imports =
     datakeel.actions.ir -> datakeel.ontology.registry
     datakeel.actions.selection_parameters -> datakeel.ontology.models
     datakeel.actions.service -> datakeel.action_store.validation
+# Local audits compose native training/inspection engines and an isolated dataset adapter.
+    datakeel.delivery.audit -> datakeel.storage.database
+    datakeel.delivery.audit -> datakeel.training.leakage
+    datakeel.delivery.audit_annotations -> datakeel.training.importers
+    datakeel.delivery.audit_annotations -> datakeel.operators.image.helpers
+    datakeel.delivery.audit_inspection -> datakeel.operators.base
+    datakeel.delivery.audit_inspection -> datakeel.operators.evidence.image_phash
+    datakeel.delivery.audit_inspection -> datakeel.operators.image.helpers
+    datakeel.delivery.audit_inspection -> datakeel.operators.image.quality
+    datakeel.delivery.audit_inspection -> datakeel.training.text_hashes
+# Routing local tariffs use the same strict endpoint classification as the transport.
+    datakeel.routing.config -> datakeel.http.local_pricing
+    datakeel.routing.config -> datakeel.http.provider_transport
 # Training reads and exports adapt verified version facts; similarity reuses local hashing.
     datakeel.storage.training_store -> datakeel.training.leakage
     datakeel.storage.training_store -> datakeel.training.splitting

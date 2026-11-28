@@ -6,6 +6,55 @@ Find duplicate images leaked between train and test folders locally, create a co
 
 This 5-minute walkthrough uses a downloadable 3-image sample where one image intentionally appears in both `train/` and `test/`. Everything runs locally on SQLite with zero cloud API keys, no external database, and no uploads to third-party servers.
 
+## Audit your own data in one command
+
+```bash
+uv run datakeel audit ./my-dataset --json --report audit.md --fail-under 80 --fail-on-leakage
+# After installing a release with audit support: datakeel audit ./my-dataset ...
+```
+
+The command copies inputs into a temporary workspace, imports an isolated SQLite Datakeel
+dataset/version, runs the native five-dimension quality scorer and image inspection operator,
+and checks native SHA-256, image dHash, normalized-text SimHash and group leakage signals.
+The workspace is removed after the report; your configured database, object store, model
+credentials and routing configuration are not used. No model or network request is made.
+JSON uses stable source-relative sample identities and sorted keys, without source text or
+absolute paths. `--report` writes concise Markdown even when stdout is JSON.
+
+Supported inputs (`--format auto|images|coco|yolo|jsonl|csv`):
+
+- **Images:** recursively inspect PNG/JPEG/WebP and other supported image extensions;
+  `train/`, `val/`, `test/` directory components supply split membership.
+- **COCO detection:** standard `images`, `categories`, `annotations` JSON; image paths resolve relative
+  to the manifest, with dataset-root fallback for standard `annotations/*.json` layouts.
+  Boxes and decoded image dimensions are validated. Keypoint import is not supported by this adapter.
+- **YOLO detection:** dataset YAML with `names` and relative `train`/`val`/`test` image directories
+  or image-list files. `images/` maps to `labels/`; otherwise labels are adjacent `.txt` files.
+  A missing label file means unannotated; an empty label file means a reviewed negative image.
+- **JSONL / CSV:** one record per sample, with exactly one of `path` (image reference) or `text`.
+  Optional columns are `split` (`train|val|test`), `label`, and `group`. Unknown fields fail
+  validation. CSV uses a header row; JSONL uses one object per nonblank line. For example:
+
+  ```jsonl
+  {"text":"First training example.","split":"train","label":"example"}
+  {"text":"Independent evaluation example.","split":"test","label":"example"}
+  ```
+
+A directory audits all manifests of the selected format; mixed detected formats require an
+explicit `--format`. A selected manifest scopes file references to its parent directory;
+references cannot escape that root. Directory and file symlinks are rejected; file opens
+recheck every path component before copying. Use a directory containing both annotations
+and images when their relative paths need a common parent.
+
+Exit codes: **0** = audit completed and requested gates passed; **1** = score below
+`--fail-under`, measured cross-split leakage, or incomplete split coverage with
+`--fail-on-leakage`; **2** = invalid options, malformed annotations or unreadable inputs.
+The score comparison is strictly below the threshold. Without declared splits the report
+says `incomplete_splits`/`insufficient_splits`; a leakage gate requires every sample to be
+assigned and at least two nonempty partitions. Reports retain each measured signal, so
+one image pair can produce both exact and perceptual matches. The annotation score measures
+recorded annotation coverage, not human agreement or label correctness.
+
 ## What you will verify in 5 minutes
 
 | Checkpoint | What Datakeel shows |

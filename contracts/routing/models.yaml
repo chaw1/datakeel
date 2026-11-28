@@ -39,3 +39,11 @@ endpoints:
       multi_step: qwen3.5-flash
       high_risk: qwen3.5-flash
     fallbacks: {}
+  localhost: &local
+    tiers:
+      simple: llama3.2
+      multi_step: llama3.2
+      high_risk: llama3.2
+    fallbacks: {}
+  127.0.0.1: *local
+  "::1": *local

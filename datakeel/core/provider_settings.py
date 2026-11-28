@@ -3,6 +3,9 @@
 
 """Extend runtime provider configuration without modifying frozen migration defaults."""
 
+from pydantic import Field
+
+from datakeel.core.harness_pricing import ModelPrice
 from datakeel.core.settings import Settings
 
 
@@ -11,6 +14,7 @@ class ProviderSettings(Settings):
 
     prompt_caching: bool = True
     openai_prompt_cache_key: bool = False
+    local_model_prices: dict[str, ModelPrice] = Field(default_factory=dict[str, ModelPrice])
 
 
 def provider_settings(settings: Settings) -> ProviderSettings:

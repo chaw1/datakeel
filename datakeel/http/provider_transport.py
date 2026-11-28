@@ -6,11 +6,12 @@
 import hashlib
 import json
 from collections.abc import Iterator, Mapping
+from ipaddress import ip_address
 from urllib.parse import urlsplit
 
 import httpx
 import httpx2
-from pydantic import JsonValue
+from pydantic import JsonValue, SecretStr
 
 from datakeel.core.agent_models import ConversationCreate, ModelRequest
 from datakeel.core.errors import ValidationError
@@ -132,3 +133,47 @@ def use_openai_cache_key(config: ConversationCreate, settings: ProviderSettings)
     endpoint = urlsplit(_base_url(config, settings))
     official = endpoint.scheme == "https" and endpoint.netloc == "api.openai.com"
     return settings.prompt_caching and (settings.openai_prompt_cache_key or official)
+
+
+def is_loopback_url(url: str) -> bool:
+    """Recognize HTTP loopback literals without DNS, credentials or ambiguous URL syntax."""
+    try:
+        endpoint = urlsplit(url)
+        host = endpoint.hostname
+        port = endpoint.port
+        if (
+            endpoint.scheme not in {"http", "https"}
+            or not host
+            or endpoint.username is not None
+            or endpoint.password is not None
+            or endpoint.query
+            or endpoint.fragment
+            or any(character.isspace() for character in url)
+            or "\\" in url
+        ):
+            return False
+        if port is not None and port == 0:
+            return False
+        return host.casefold() == "localhost" or ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def local_openai(settings: Settings) -> bool:
+    """Use exactly the endpoint the OpenAI transport will call, including legacy URLs."""
+    return is_loopback_url(_base_url(ConversationCreate(provider="openai"), settings))
+
+
+def provider_key(config: ConversationCreate, settings: Settings) -> SecretStr | None:
+    """Require a nonblank configured key except for OpenAI-compatible loopback transports."""
+    key = settings.openai_api_key if config.provider == "openai" else settings.anthropic_api_key
+    if (
+        key is not None
+        and key.get_secret_value().strip()
+        and key.get_secret_value() != "datakeel-local-loopback"
+    ):
+        return key
+    if config.provider == "openai" and local_openai(settings):
+        return None
+    msg = f"No API key configured for {config.provider}"
+    raise ValidationError(msg)

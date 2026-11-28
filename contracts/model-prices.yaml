@@ -105,3 +105,11 @@ models:
     cache_read: 0.30
     cache_write: 3.75
     source: https://platform.claude.com/docs/en/about-claude/pricing
+  # Local execution excludes hardware/energy cost; remote unpriced models still fail closed.
+  - model: llama3.2
+    provider: openai
+    input: 0
+    output: 0
+    cache_read: 0
+    cache_write: 0
+    source: local-loopback-zero-provider-charge-excludes-hardware-and-energy
