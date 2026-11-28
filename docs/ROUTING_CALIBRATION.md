@@ -49,10 +49,19 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 from datakeel.core.routing_calibration_models import (
-    CalibrationObservation, FeatureSignal, ReplayInput, RoutingContext, TierReplay, TierSpec,
+    CalibrationObservation,
+    FeatureSignal,
+    ReplayInput,
+    RoutingContext,
+    TierReplay,
+    TierSpec,
 )
 from datakeel.harness.routing_calibration import fit_isotonic, tune_escalation
-from datakeel.harness.routing_calibration_artifacts import artifact_digest, dump_artifact, load_artifact
+from datakeel.harness.routing_calibration_artifacts import (
+    artifact_digest,
+    dump_artifact,
+    load_artifact,
+)
 from datakeel.harness.routing_calibration_eval import evaluate_conformal, evaluate_isotonic
 from datakeel.harness.routing_conformal import fit_conformal
 
@@ -64,22 +73,41 @@ context = RoutingContext(
     revision="workflow-prompt-sampler-v1",
 )
 
+
 def case(family, difficult):
     small = ("audit", "sort") if difficult else ("sort", "sort")
     return CalibrationObservation(
-        family=family, truth="sort", replay=ReplayInput(context=context, tiers=(
-            TierReplay(prediction=small[0], samples=small, cost=Decimal("2"),
-                       signal=FeatureSignal(score=float(difficult))),
-            TierReplay(prediction="sort", samples=("sort", "sort"), cost=Decimal("5"),
-                       point_cost=Decimal("2.50")),
-        )),
+        family=family,
+        truth="sort",
+        replay=ReplayInput(
+            context=context,
+            tiers=(
+                TierReplay(
+                    prediction=small[0],
+                    samples=small,
+                    cost=Decimal("2"),
+                    signal=FeatureSignal(score=float(difficult)),
+                ),
+                TierReplay(
+                    prediction="sort",
+                    samples=("sort", "sort"),
+                    cost=Decimal("5"),
+                    point_cost=Decimal("2.50"),
+                ),
+            ),
+        ),
     )
+
 
 cal = [case(f"cal-{i}", False) for i in range(4)]
 test = [case("test-easy", False), case("test-hard", True)]
 curve = fit_isotonic([case("fit-easy", False), case("fit-hard", True)], expires_at=expiry)
-tuned = tune_escalation(curve, [case("tune-easy", False), case("tune-hard", True)],
-                        as_of=now, error_penalty=Decimal("20"))
+tuned = tune_escalation(
+    curve,
+    [case("tune-easy", False), case("tune-hard", True)],
+    as_of=now,
+    error_penalty=Decimal("20"),
+)
 table = fit_conformal(cal, alpha=Decimal("0.4"), expires_at=expiry)
 p12 = evaluate_isotonic(tuned, test, as_of=now)
 p13 = evaluate_conformal(table, test, as_of=now, error_table=curve, bin_edges=(0, 0.5, 1))

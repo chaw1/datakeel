@@ -35,6 +35,10 @@ Datakeel 将**可核验数据与受控动作平面**放在同一工作台。侧�
 | [图片与点云质量](MEDIA_QUALITY.md) | 五项图片可用性评分、PLY/PCD 清洗与降采样、离群点过滤及俯视预览 | EN / ZH |
 | [音视频预处理](MEDIA.md) | 基于本机 `ffmpeg`/`ffprobe` 的录音录像切片、合成演示与原始时间区间血缘 | EN / ZH |
 | [文本与图片知识图谱](KG.md) | 实体提及定位、跨块关系归并、图片 OCR/视觉路由、目录关联与外发签批 | EN / ZH |
+| [图谱忠实源片段与 RRF 混合检索](KG_GROUNDING.md) | 服务端 NFC 坐标切片渲染、支持级别分级与有界词法+已接受边 RRF 排序 | EN / ZH |
+| [证据审查查询切片](EVIDENCE_SLICES.md) | 浏览器本地命名筛选配方，支持严格校验的 JSON 导入导出 | EN / ZH |
+| [受控多模态视觉证据代理](VISION_AGENT.md) | 只读 `inspect_image_samples` 看图工具、去 EXIF 缩略图复用与视觉调用计量 | EN / ZH |
+| [版面文档交换与混合分块](DOCUMENT_INTERCHANGE.md) | 保留页几何/标题/表格溯源的 `layout-v1` 解析器与表头保留混合分块 | EN / ZH |
 | [向量证据](VECTOR_FAKE.md) | 离线样例、受控云端向量编码、语义重复与聚类及覆盖缺口算子、只读查询 | EN |
 | [离线向量评测](VECTOR_OFFLINE_EVALUATION.md) | 仅开发态使用的 FAISS 精确对照实验与冷/热/增量合成基准评测 | EN / ZH |
 | [自定义算子](CUSTOM_OPERATORS.md) | 单文件 Python 算子提交、源码静态审查、SHA-256 签批与容器沙箱执行 | EN / ZH |
@@ -48,10 +52,14 @@ Datakeel 将**可核验数据与受控动作平面**放在同一工作台。侧�
 | [数据生产流程](PRODUCTION.zh.md) | 标签集发布、只追加修订、小组/团队派单、审核返工与定稿到标准数据集版本 | [ZH](PRODUCTION.zh.md) · [EN](PRODUCTION.md) |
 | [标注工作台](ANNOTATION_WORKBENCH.zh.md) | 快捷键标注、EXIF 摆正、模板属性表单、离线草稿与团队档项目驾驶舱 | [ZH](ANNOTATION_WORKBENCH.zh.md) · [EN](ANNOTATION_WORKBENCH.md) |
 | [标注质量评估](ANNOTATION_QA.md) | 分类、二维框与文本片段标注的离线一致性指标与抽检验收 | EN / ZH |
+| [预测驱动标签质量排序](LABEL_QUALITY_RANKING.md) | Self-confidence、归一化边际与 DeCoLe 风格分组去耦合置信怀疑度排序 | EN / ZH |
 | [训练集切分与导出](TRAINING.zh.md) | 固定种子分层切分、精确/SimHash/dHash/组键泄漏检查，以及 COCO/YOLO/HF/JSONL 可复现导出 | [ZH](TRAINING.zh.md) · [EN](TRAINING.md) |
+| [有界多模态复核批次](REVIEW_BATCHES.md) | 封顶策划复核批次、跳过桥接边审计与保留标题信息损失检查（与 split 防泄漏严格隔离） | EN / ZH |
 | [大模型训练数据治理](LLM_DATA.zh.md) | SFT/指令/偏好对 JSONL 的试运行检查（结构、语言、去重、PII/密钥、评测集污染）与受控清洗 | [ZH](LLM_DATA.zh.md) · [EN](LLM_DATA.md) |
+| [子文档重叠审计](SUBDOCUMENT_AUDIT.md) | 有界内存本地 SQLite 子文档重复审计（`training-subdocument-audit`）与来源片段见证 | EN / ZH |
 | [数据集说明书](DATASHEETS.md) | 强制逐句引用平台事实的七章说明书，支持 Markdown 与 HTML 下载 | EN / ZH |
 | [数据集版本对比与交付](RELEASES.zh.md) | 版本差分、不可变发布、可复现 tar/目录交付包及 `datakeel reconcile` 离线对账 | [ZH](RELEASES.zh.md) · [EN](RELEASES.md) |
+| [本地 Parquet 审计](PARQUET_AUDIT.md) | `datakeel audit --format parquet` 投影分批读取、硬限校验与按需 PyArrow 导入 | EN / ZH |
 
 ## 企业目录、可追溯问数与数据治理
 
@@ -59,6 +67,8 @@ Datakeel 将**可核验数据与受控动作平面**放在同一工作台。侧�
 | --- | --- | --- |
 | [问数图表与多轮追问](ASK.zh.md) | 确定性图表选择、多轮追问解析、双语时间窗识别与拒答护栏 | [ZH](ASK.zh.md) · [EN](ASK.md) |
 | [外部工程元数据导入](METADATA_IMPORTS.md) | 本地 dbt 产物、Airflow REST v1、鉴权 OpenLineage RunEvent 导入与指标草稿确认 | [ZH](METADATA_IMPORTS.md) · [EN](METADATA_IMPORTS.en.md) |
+| [dbt 语义兼容性诊断](DBT_COMPATIBILITY.md) | 15 个稳定原因码与有界修复建议，解释不可执行 dbt 指标草稿 | EN / ZH |
+| [SQL 指标语义验证](METRIC_VERIFICATION.md) | 离线 `metric-verify` 最小化反例见证、独立参考求值器与跨修订交叉检查 | EN / ZH |
 | [数据标准与落标检查](STANDARDS.md) | 可移植字段标准、双语码表、规则映射建议与落标覆盖率 | EN / ZH |
 | [数据质量规则](QUALITY_RULES.md) | SQLite/PostgreSQL 表契约监控、worker 定时巡检、问题单指派与签名告警 | EN / ZH |
 | [数据资产上架与使用](DATA_ASSETS.md) | 公开/内部/需申请/受限分级、授权申请签批，以及查询/导出/下载独立作用域 | [ZH](DATA_ASSETS.md) · [EN](DATA_ASSETS.en.md) |
@@ -69,7 +79,13 @@ Datakeel 将**可核验数据与受控动作平面**放在同一工作台。侧�
 | 文档 | 说明 | 语言 |
 | --- | --- | --- |
 | [MCP 2.0 网关](MCP.md) | Streamable HTTP、profile、领域资源、治理 Prompts 与只读状态回查 | EN / ZH |
+| [MCP 证据索引与引用读取](MCP_EVIDENCE_REFS.md) | 紧凑 `find_evidence_refs` 卡片、`resource_link` 块与版本钉死权限资源读取 | EN / ZH |
 | [评测闭环](EVALUATION.md) | eval-intents、会话转 Golden 草稿、多模型切片与历史对比 | EN / ZH |
+| [OTLP 层级执行树导出](TRACE_EXPORT_TREE.md) | 脱敏 run → specialist → tool/model OTLP 执行树与 1:1 模型计费保真 | EN / ZH |
+| [路由校准与 Conformal 级联](ROUTING_CALIBRATION.md) | 离线 PAVA 保序不确定性校准与有限样本单解 Conformal 级联弃权路由 | EN / ZH |
+| [流安全与有限任务能力域](FLOW_SECURITY.md) | 有限任务能力代数、fail-closed 单调收紧拦截与工作流溯源绑定 | EN / ZH |
+| [上下文约束保留与蜕变测试](CONTEXT_RETENTION.md) | 类型化约束保留投影与多轮压缩确定性蜕变防回归套件 | EN / ZH |
+| [记忆冲突否决与分段衰减](MEMORY_RETENTION.md) | 确定性冲突否决合并守卫与 3/14/60 天分段留存衰减策略 | EN / ZH |
 | [受控动作结果](ACTIONS.md) | 冻结计划摘要、有效期、可逆性标识、一次性审批以及恢复暂停的 Agent 断点 | EN / ZH |
 | [确定性工作流](WORKFLOWS.md) | YAML 工作流合同、CLI/HTTP/SSE 执行、意图路由校验与审批暂停恢复 | EN / ZH |
 | [委派与记忆](AGENT.md) | 嵌套只读子 Agent、不可信工具信封、canary 泄漏拦截、跨会话记忆与持久预算 | EN / ZH |
@@ -95,6 +111,7 @@ Datakeel 将**可核验数据与受控动作平面**放在同一工作台。侧�
 | [代码规范与工具门禁](CODE_STANDARDS.md) | 格式化、Ruff ALL、严格 Pyright、`import-linter`、文件与函数规模上限、覆盖率及许可策略 | ZH |
 | [离线评测与完整门禁](VERIFICATION.zh.md) | 黄金用例、变异检查、`eval-evidence` 与 `eval-ask`、截图覆盖与 `make check` | [ZH](VERIFICATION.zh.md) · [EN](VERIFICATION.md) |
 | [测试执行提速](TEST_SPEED.md) | worker 并行调度、PostgreSQL 模板克隆与 CI 分片汇总机制 | EN / ZH |
+| [前端分包与加载性能](FRONTEND_PERF.md) | React 路由懒加载、Vite 分包瘦身与实测产物对比 | EN / ZH |
 | [公开仓库导出](PUBLIC_EXPORT.md) | 历史/快照清理导出流程、公开内容扫描规则与全新克隆校验 | EN / ZH |
 | [界面设计「校样 · 出处档案」](design/UI-DIRECTION-B.md) | 校样工作台与三套验证对比度色板的设计规范 | ZH |
 | [待办清单（Backlog）](BACKLOG.md) | 已完成里程碑记录与后续工程改进项 | ZH |

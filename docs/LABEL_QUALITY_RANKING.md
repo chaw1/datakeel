@@ -22,7 +22,8 @@ report = rank_predictions(artifact, snapshot, policy)
 # 取最多十条有独立分组预测支持、且落入相反置信区间的样本。
 supported_groups = {group.group for group in report.groups if group.mode == "group_oof"}
 queue = [
-    item for item in report.ranked
+    item
+    for item in report.ranked
     if item.row.group in supported_groups and item.threshold_conflict is True
 ][:10]
 ```

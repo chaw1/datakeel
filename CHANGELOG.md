@@ -6,6 +6,22 @@ All notable changes are documented here using the Keep a Changelog format.
 
 ### Added
 
+- Bounded local Parquet input for `datakeel audit --format parquet` with column projection, batched streaming, hard record/byte limits, lazy optional PyArrow import, and shard-invariant quality scoring (`docs/PARQUET_AUDIT.md`).
+- Actionable bounded compatibility diagnostics (15 stable reason codes, 100-note / 512-char cap, preserved alongside missing-catalog column notes) for non-executable dbt semantic metric drafts (`docs/DBT_COMPATIBILITY.md`).
+- Compact version-pinned MCP evidence discovery (`find_evidence_refs`) emitting standard `resource_link` blocks alongside lazy re-authorized versioned resource templates across stdio, Streamable HTTP, and legacy SSE (`docs/MCP_EVIDENCE_REFS.md`).
+- Hierarchical sanitized OTLP execution-tree export (`datakeel export-traces`) reconstructing persisted run → specialist → tool/model spans with span links, SHA-256 correlation IDs, and 1:1 model billing preservation (`docs/TRACE_EXPORT_TREE.md`).
+- Browser-local named Evidence review slices with schema versioning, strict JSON import/export, cross-dataset rejection, and resilient storage handling (`docs/EVIDENCE_SLICES.md`).
+- Framework-free finite task-capability security domain (`datakeel/flow_security/`, inspired by CaMeL/Progent) with fail-closed policy intersection (`intersect_policy`), central pre-dispatch interception, and workflow provenance binding (`docs/FLOW_SECURITY.md`).
+- Typed constraint-preserving context projection (`datakeel/ontology/context_atoms.py`) and deterministic multi-round compaction metamorphic harness (`docs/CONTEXT_RETENTION.md`).
+- Bounded-memory source-witnessed subdocument overlap auditor (`analyze_subdocuments` and offline `datakeel training-subdocument-audit`, `docs/SUBDOCUMENT_AUDIT.md`).
+- Native SQL metric semantic verification runner (`datakeel metric-verify`) with an independent reference evaluator, small-table counterexample minimizer, replayable witnesses, and revision cross-checks (`docs/METRIC_VERIFICATION.md`).
+- Prediction-informed label-quality ranking and group-conditioned decoupled confident-learning (DeCoLe-style) suspicion engine with strict out-of-fold provenance guards (`docs/LABEL_QUALITY_RANKING.md`).
+- Server-rendered faithful KG source-span extraction (verbatim vs normalized support) and bounded lexical + accepted-edge RRF hybrid search (`docs/KG_GROUNDING.md`).
+- Deterministic conflict-veto memory consolidation guard and piecewise 3/14/60-day retention decay with hysteresis and rollback clamping (`docs/MEMORY_RETENTION.md`).
+- Offline PAVA isotonic uncertainty calibration and finite-sample Conformal Cascade singleton-only routing evaluation suite (`docs/ROUTING_CALIBRATION.md`).
+- Layout-preserving `layout-v1` document interchange parser and table/heading-aware hybrid chunker with dual raw/NFC provenance hashes (`docs/DOCUMENT_INTERCHANGE.md`).
+- Bounded multimodal review-batch projection with skipped-bridge auditing and retained-caption information-loss verification, isolated from split-safety exclusion components (`docs/REVIEW_BATCHES.md`).
+- Core Ops & Governance UI/UX polish across Workflows, Traces, and Versions workspaces plus React route lazy loading and Vite chunk splitting reducing initial JS gzip by 55% (`docs/FRONTEND_PERF.md`).
 - Controlled read-only multimodal visual evidence tool (`inspect_image_samples`), EXIF-stripped thumbnail reuse, multimodal `ImageBlock` message/provider adapters, and vision call metering (`docs/VISION_AGENT.md`).
 - Deterministic bilingual (EN/ZH) synonym-expanded memory recall, redacted memory export/import CLI with deduplication and `--dry-run` (`datakeel memory export|import`), and one-click `SaveAsMemoryModal` capture in Agent UI (`docs/AGENT.md`).
 - Three-lane Focused/All workspace navigation architecture (`Data` / `AI & Governance` / `Ops`) with persistent view state, `⌘K` module jump commands, upgraded bilingual READMEs, and refreshed v0.28 static docs showcase (`67` pages, internal link verification).

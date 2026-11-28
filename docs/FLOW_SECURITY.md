@@ -43,9 +43,11 @@ profile = PolicySnapshot.model_validate(yaml.safe_load(Path(profile_path).read_t
 task = create_strict_conversation(
     db, ConversationCreate(dataset_id=selected_dataset_id), profile, actor=authenticated_actor
 )
-events = list(send_message(
-    db, task.id, MessageInput(content=user_request, mode="agent"), actor=authenticated_actor
-))
+events = list(
+    send_message(
+        db, task.id, MessageInput(content=user_request, mode="agent"), actor=authenticated_actor
+    )
+)
 ```
 
 宿主在任务生命周期内持有 `task`。获得更窄的服务端声明时调用 `task.narrow(proposal)`，可从返回的冻结快照读取 `.digest`。替换任务、切换执行人或扩大授权需要重新选择任务并创建新会话。模型工具表没有创建或更新句柄的入口。现有 REST 创建接口仍创建普通会话。

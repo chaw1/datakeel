@@ -64,7 +64,7 @@ from datakeel.datasheets.document_interchange import (
 
 doc = parse_document_interchange(Path("layout.json").read_bytes())
 title = span_for_block(doc, "title")
-assert (title.start, title.end, doc.text[title.start:title.end]) == (0, 4, "Café")
+assert (title.start, title.end, doc.text[title.start : title.end]) == (0, 4, "Café")
 assert locate_span(doc, 4, 6) == ()  # 两个由投影插入的换行符
 
 chunks = chunk_document(doc, max_chars=11, max_tokens=32)
@@ -74,7 +74,7 @@ assert chunks[-1].heading_path == ("Café",)
 assert chunks[-1].table_integrity == "row_split"
 
 for chunk in chunks:
-    assert chunk.text == "".join(doc.text[s.start:s.end] for s in chunk.source_spans)
+    assert chunk.text == "".join(doc.text[s.start : s.end] for s in chunk.source_spans)
     blocks = [b for s in chunk.source_spans for b in locate_span(doc, s.start, s.end)]
     assert tuple(sorted({b.page_no for b in blocks})) == chunk.page_numbers
 assert {b.block_id for b in blocks} == {"counts"}

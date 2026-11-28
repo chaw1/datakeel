@@ -35,6 +35,10 @@ The source checkout includes the following capabilities; package versions stay a
 | [Image and point-cloud quality](MEDIA_QUALITY.md) | Five-check image usability scoring, PLY/PCD cleaning, voxel downsampling, outlier filtering and top-down PNG previews | EN / ZH |
 | [Audio and video preprocessing](MEDIA.md) | Local `ffmpeg`/`ffprobe` preprocessing, generated recording fixtures and source-time lineage | EN / ZH |
 | [Text and image knowledge graphs](KG.md) | Entity mentions, cross-chunk relation merging, image OCR/vision routing, catalog associations and outbound consent | EN / ZH |
+| [KG faithful spans & hybrid RRF](KG_GROUNDING.md) | Server-rendered NFC source-span verification and bounded lexical + accepted-edge RRF search | EN / ZH |
+| [Evidence review slices](EVIDENCE_SLICES.md) | Browser-local named filter recipes with strict schema-validated JSON import/export | EN / ZH |
+| [Controlled visual evidence agent](VISION_AGENT.md) | Read-only `inspect_image_samples` tool, EXIF-stripped thumbnails and multimodal vision metering | EN / ZH |
+| [Document interchange & chunking](DOCUMENT_INTERCHANGE.md) | Layout-preserving `layout-v1` JSON provenance parsing and table/heading-aware hybrid chunking | EN / ZH |
 | [Vector evidence](VECTOR_FAKE.md) | Offline fixtures, governed cloud embedding, semantic duplicate, cluster and coverage-gap operators, and read-only queries | EN |
 | [Offline vector evaluation](VECTOR_OFFLINE_EVALUATION.md) | Development-only FAISS exact comparison and cold/hot/incremental synthetic benchmark | EN / ZH |
 | [Custom operators](CUSTOM_OPERATORS.md) | Single-file Python operator submission, static review, SHA-256 approval and container sandbox execution | EN / ZH |
@@ -48,10 +52,14 @@ The source checkout includes the following capabilities; package versions stay a
 | [Production workflows](PRODUCTION.md) | Label sets, immutable revisions, group/team assignment, review/rework and finalization to dataset versions | [EN](PRODUCTION.md) · [ZH](PRODUCTION.zh.md) |
 | [Annotation workbench](ANNOTATION_WORKBENCH.md) | Keyboard editing, EXIF-upright display, template attribute forms, offline drafts and team cockpit | [EN](ANNOTATION_WORKBENCH.md) · [ZH](ANNOTATION_WORKBENCH.zh.md) |
 | [Annotation quality](ANNOTATION_QA.md) | Offline agreement metrics across classification labels, 2D boxes and text spans with sampling acceptance | EN / ZH |
+| [Prediction-informed label ranking](LABEL_QUALITY_RANKING.md) | Self-confidence, normalized margin and DeCoLe-style group-conditioned out-of-fold suspicion ranking | EN / ZH |
 | [Training splits and exports](TRAINING.md) | Seeded/stratified splits, exact/SimHash/dHash/group leakage checks and reproducible COCO/YOLO/HF/JSONL exports | [EN](TRAINING.md) · [ZH](TRAINING.zh.md) |
+| [Bounded multimodal review batches](REVIEW_BATCHES.md) | Capped curation batches with skipped-bridge auditing and retained-caption safety, separate from split safety | EN / ZH |
 | [LLM training-data governance](LLM_DATA.md) | Dry-run checks for SFT/instruction/preference JSONL (structure, language, duplicates, PII/secrets, eval contamination) | [EN](LLM_DATA.md) · [ZH](LLM_DATA.zh.md) |
+| [Subdocument overlap audit](SUBDOCUMENT_AUDIT.md) | Bounded-memory SQLite subdocument duplication audit (`training-subdocument-audit`) with source/span witnesses | EN / ZH |
 | [Dataset datasheets](DATASHEETS.md) | Seven-chapter datasheets enforcing sentence-level fact citations with Markdown and HTML downloads | EN / ZH |
 | [Dataset comparison and delivery](RELEASES.md) | Version diffs, immutable releases, reproducible tar/directory delivery packages and `datakeel reconcile` | [EN](RELEASES.md) · [ZH](RELEASES.zh.md) |
+| [Local Parquet audit](PARQUET_AUDIT.md) | Projected batched Parquet input for `datakeel audit --format parquet` with hard record/byte limits and lazy PyArrow | EN / ZH |
 
 ## Catalog, Ask data and governance
 
@@ -59,6 +67,8 @@ The source checkout includes the following capabilities; package versions stay a
 | --- | --- | --- |
 | [Ask charts and follow-up questions](ASK.md) | Deterministic chart selection, follow-up resolution, bilingual time parsing and refusal guardrails | [EN](ASK.md) · [ZH](ASK.zh.md) |
 | [Import engineering metadata](METADATA_IMPORTS.en.md) | Local dbt artifacts, live/offline Airflow REST v1 metadata, authenticated OpenLineage events and metric drafts | [EN](METADATA_IMPORTS.en.md) · [ZH](METADATA_IMPORTS.md) |
+| [dbt semantic compatibility](DBT_COMPATIBILITY.md) | 15 stable reason codes and bounded actionable diagnostics for non-executable dbt metric drafts | EN / ZH |
+| [SQL metric semantic verification](METRIC_VERIFICATION.md) | Offline `metric-verify` counterexample minimizer, independent reference evaluator and revision cross-checks | EN / ZH |
 | [Data standards and conformance](STANDARDS.md) | Portable field standards, bilingual code lists, rule mapping suggestions and conformance coverage | EN / ZH |
 | [Quality rules](QUALITY_RULES.md) | Immutable SQLite/PostgreSQL table contracts, worker cron checks, issue assignment and signed alerts | EN / ZH |
 | [Publishing and using data assets](DATA_ASSETS.en.md) | Public/internal/request-required/restricted classifications, grant applications, approvals and query/export/download scopes | [EN](DATA_ASSETS.en.md) · [ZH](DATA_ASSETS.md) |
@@ -69,7 +79,13 @@ The source checkout includes the following capabilities; package versions stay a
 | Guide | Description | Languages |
 | --- | --- | --- |
 | [MCP 2.0 Gateway](MCP.md) | Streamable HTTP, profiles, domain resources, governance prompts and read-only status | EN / ZH |
+| [MCP evidence references](MCP_EVIDENCE_REFS.md) | Compact `find_evidence_refs` cards, `resource_link` blocks and version-pinned authorized resource reads | EN / ZH |
 | [Evaluation flywheel](EVALUATION.md) | eval-intents, session-to-Golden drafts, model slices and saved-run comparisons | EN / ZH |
+| [OTLP execution trace tree](TRACE_EXPORT_TREE.md) | Sanitized run → specialist → tool/model OTLP trace hierarchy with 1:1 model billing preservation | EN / ZH |
+| [Routing calibration & conformal cascade](ROUTING_CALIBRATION.md) | Offline PAVA uncertainty calibration and finite-sample singleton-only conformal cascade routing | EN / ZH |
+| [Flow security & task confinement](FLOW_SECURITY.md) | Finite task capabilities, fail-closed monotonic policy intersection and workflow provenance binding | EN / ZH |
+| [Context retention & metamorphic tests](CONTEXT_RETENTION.md) | Typed constraint-preserving context projection and deterministic multi-round compaction tests | EN / ZH |
+| [Memory conflict veto & retention](MEMORY_RETENTION.md) | Deterministic conflict-veto consolidation and piecewise 3/14/60-day retention decay | EN / ZH |
 | [Controlled action outcomes](ACTIONS.md) | Frozen plan digests, expiry, reversibility, one-time approvals and resuming checkpointed Agent pauses | EN / ZH |
 | [Deterministic workflows](WORKFLOWS.md) | YAML workflow contracts, CLI/HTTP/SSE execution, intent routing validation and approval pause recovery | EN / ZH |
 | [Delegation and memory](AGENT.md) | Nested read-only subagents, untrusted tool envelopes, canary guards, cross-conversation memory and persistent budgets | EN / ZH |
@@ -95,6 +111,7 @@ The source checkout includes the following capabilities; package versions stay a
 | [Code standards](CODE_STANDARDS.md) | Formatting, Ruff ALL, strict Pyright, `import-linter`, file/function size limits, coverage thresholds and license policy | ZH |
 | [Offline evaluation and quality gates](VERIFICATION.md) | Golden cases, mutation checks, `eval-evidence` and `eval-ask`, screenshot coverage and `make check` | [EN](VERIFICATION.md) · [ZH](VERIFICATION.zh.md) |
 | [Test execution speed](TEST_SPEED.md) | Worker scheduling, PostgreSQL template cloning and parallel CI shard merging | EN / ZH |
+| [Frontend bundle performance](FRONTEND_PERF.md) | React route lazy loading, Vite chunk splitting and bundle size verification | EN / ZH |
 | [Public repository export](PUBLIC_EXPORT.md) | Clean history/snapshot export workflow, public-content scan rules and fresh-clone validation | EN / ZH |
 | [UI direction & proofreading design](design/UI-DIRECTION-B.md) | Proofreading & provenance archive design tokens and color palettes | ZH |
 | [Backlog](BACKLOG.md) | Completed milestones and open engineering improvements | ZH |
