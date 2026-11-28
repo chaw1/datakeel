@@ -13,6 +13,7 @@ import { datasheetEn } from "./datasheetEn";
 import { deliveryEn } from "./deliveryEn";
 import { dqEn } from "./dqEn";
 import { evidenceEn } from "./evidenceEn";
+import { governanceInsightsEn } from "./governanceInsightsEn";
 import { graphEn } from "./graphEn";
 import { importEn } from "./importEn";
 import { kgEn } from "./kgEn";
@@ -22,7 +23,6 @@ import { mediaEn } from "./mediaEn";
 import { metadataEn } from "./metadataEn";
 import { metricRollbackEn } from "./metricRollbackEn";
 import { objectEn } from "./objectEn";
-import { opsPolishEn } from "./opsPolishEn";
 import { productionEn } from "./productionEn";
 import { releaseEn } from "./releaseEn";
 import { standardsEn } from "./standardsEn";
@@ -39,7 +39,7 @@ import { workspaceEn } from "./workspaceEn";
 
 export const en = {
   ...uiPolishEn,
-  ...opsPolishEn,
+  ...governanceInsightsEn,
   agentExecutionMode: "Execution mode",
   agentModeAuto: "Auto",
   agentModePlan: "Plan",

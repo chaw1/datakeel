@@ -22,6 +22,7 @@ from datakeel.api.routes import (
     delivery,
     evidence,
     governance,
+    governance_insights,
     harness,
     intents,
     kg,
@@ -106,6 +107,7 @@ def create_app(db: Database | None = None, *, run_migrations: bool = True) -> Fa
         agent.router,
         memories.router,
         harness.router,
+        governance_insights.router,
         workflow_runs.router,
     ):
         app.include_router(router)

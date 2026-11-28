@@ -4,6 +4,8 @@ import { ResourceState } from "../components/ResourceState";
 import { Button, PageHeader, Select, Surface } from "../components/ui";
 import { CallChain } from "../features/harness/CallChain";
 import { CallStatistics } from "../features/harness/CallStatistics";
+import { GovernanceLabPanel } from "../features/harness/GovernanceLabPanel";
+import { TraceTreeView } from "../features/harness/TraceTreeView";
 import "../features/harness/harness-polish.css";
 import { CostTable } from "../features/traces/CostTable";
 import { EvalHistoryPanel } from "../features/traces/EvalHistoryPanel";
@@ -85,6 +87,8 @@ export function TracesPage({
       </div>
       <ResourceState {...traces} onRetry={traces.reload} />
       {traces.value && <CallStatistics traces={traces.value} />}
+      <TraceTreeView key={revision} conversationId={conversationId} />
+      <GovernanceLabPanel />
       <OpsOverview
         key={`ops:${String(revision)}`}
         conversationId={conversationId}

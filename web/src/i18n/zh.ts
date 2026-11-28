@@ -13,6 +13,7 @@ import { datasheetZh } from "./datasheetZh";
 import { deliveryZh } from "./deliveryZh";
 import { dqZh } from "./dqZh";
 import { evidenceZh } from "./evidenceZh";
+import { governanceInsightsZh } from "./governanceInsightsZh";
 import { graphZh } from "./graphZh";
 import { importZh } from "./importZh";
 import { kgZh } from "./kgZh";
@@ -22,7 +23,6 @@ import { mediaZh } from "./mediaZh";
 import { metadataZh } from "./metadataZh";
 import { metricRollbackZh } from "./metricRollbackZh";
 import { objectZh } from "./objectZh";
-import { opsPolishZh } from "./opsPolishZh";
 import { productionZh } from "./productionZh";
 import { releaseZh } from "./releaseZh";
 import { standardsZh } from "./standardsZh";
@@ -40,7 +40,7 @@ import { workspaceZh } from "./workspaceZh";
 import type { MessageKey } from "./en";
 export const zh: Record<MessageKey, string> = {
   ...uiPolishZh,
-  ...opsPolishZh,
+  ...governanceInsightsZh,
   agentExecutionMode: "执行模式",
   agentModeAuto: "智能",
   agentModePlan: "一句话规划",

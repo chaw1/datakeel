@@ -1,0 +1,193 @@
+.governance-lab {
+  min-width: 0;
+}
+.governance-lab > header,
+.gov-actions,
+.gov-policy-verdict,
+.gov-policy-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--space) * 2);
+}
+.governance-lab > header {
+  margin-bottom: calc(var(--space) * 3);
+}
+.governance-lab :is(h2, h3, h4, p, dl, dd) {
+  margin: 0;
+}
+.gov-lab-panels {
+  display: grid;
+  gap: calc(var(--space) * 3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  align-items: start;
+}
+.gov-lab-card {
+  display: grid;
+  gap: calc(var(--space) * 3);
+  min-width: 0;
+  padding: calc(var(--space) * 4);
+  border-top: var(--border-stamp);
+}
+.gov-lab-card h3 {
+  font: 600 var(--font-lg) / var(--line-heading) var(--font-body);
+}
+.gov-lab-card p,
+.gov-lab-card small,
+.gov-policy-tools {
+  color: var(--muted);
+  font-size: var(--font-sm);
+}
+.gov-lab-card form,
+.gov-policy-results,
+.gov-calibration-result {
+  display: grid;
+  justify-items: start;
+  gap: calc(var(--space) * 3);
+}
+.gov-lab-card form {
+  padding: calc(var(--space) * 3);
+  background: var(--paper);
+  border-radius: var(--radius-sm);
+}
+.gov-inputs,
+.gov-metrics {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--space) * 3);
+}
+.gov-cost-inputs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.gov-inputs label {
+  display: grid;
+  align-content: space-between;
+  gap: var(--space);
+  min-width: 0;
+  font-size: var(--font-xs);
+}
+.gov-inputs :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}
+.gov-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space);
+  font-size: var(--font-sm);
+}
+.gov-check input {
+  width: auto;
+  accent-color: var(--pencil);
+}
+.gov-policy-result,
+.gov-calibration-table,
+.gov-reliability {
+  width: 100%;
+}
+.gov-policy-result {
+  display: grid;
+  gap: var(--space);
+  padding-top: calc(var(--space) * 2);
+  border-top: var(--border-hairline);
+}
+.gov-policy-verdict h4,
+.gov-calibration-table caption {
+  font: 600 var(--font-sm) / var(--line-heading) var(--font-body);
+}
+.gov-policy-result code {
+  font-size: var(--font-xs);
+  overflow-wrap: anywhere;
+}
+.gov-policy-tools code {
+  color: var(--ink);
+  background: var(--paper);
+  padding: 0 var(--space);
+}
+.gov-policy-result small,
+.gov-reliability {
+  font-size: var(--font-xs);
+  color: var(--muted);
+}
+.gov-metrics,
+.gov-calibration-table,
+.gov-reliability {
+  font-variant-numeric: tabular-nums;
+}
+.gov-metrics > div {
+  min-width: 0;
+  border-inline-start: var(--border-hairline);
+  padding-inline-start: calc(var(--space) * 2);
+}
+.gov-metrics dt {
+  color: var(--muted);
+  font-size: var(--font-xs);
+}
+.gov-metrics dd {
+  color: var(--ink);
+  font: 600 var(--font-xl) / var(--line-heading) var(--font-serif);
+  overflow-wrap: anywhere;
+}
+.gov-lab-card .gov-cost-delta {
+  color: var(--ink);
+  font-size: var(--font-sm);
+}
+.gov-calibration-table {
+  border-collapse: collapse;
+  font-size: var(--font-xs);
+}
+.gov-calibration-table caption,
+.gov-calibration-table th {
+  text-align: start;
+}
+.gov-calibration-table caption {
+  padding-block: var(--space) calc(var(--space) * 2);
+}
+.gov-calibration-table :is(th, td) {
+  padding: var(--space) calc(var(--space) * 2);
+  border-bottom: var(--border-hairline);
+}
+.gov-calibration-table th {
+  color: var(--muted);
+  background: var(--paper);
+  font-weight: 500;
+}
+.gov-rate {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space) * 2);
+}
+.gov-rate > span {
+  width: min(12ch, 45%);
+  background: var(--rule);
+  height: var(--space);
+}
+.gov-rate i {
+  display: block;
+  height: 100%;
+  background: var(--pencil);
+}
+.gov-reliability,
+.gov-reliability > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--space) * 3);
+}
+.gov-reliability > div {
+  gap: var(--space);
+}
+.gov-reliability dd {
+  color: var(--ink);
+}
+@media (max-width: 540px) {
+  .gov-cost-inputs,
+  .gov-inputs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 400px) {
+  .gov-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

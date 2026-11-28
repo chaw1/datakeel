@@ -13,15 +13,17 @@ it("loads selected conversation traces and all three cost grouping dimensions", 
     Promise.resolve(
       new Response(
         JSON.stringify(
-          path.includes("/ops")
-            ? ops
-            : path.includes("/evaluations")
-              ? []
-              : path.includes("/costs")
-                ? [{ ...cost, group_by: path.split("=")[1] }]
-                : path.includes("/traces")
-                  ? [trace]
-                  : [conversation],
+          path.includes("/trace-tree/")
+            ? { spans: [] }
+            : path.includes("/ops")
+              ? ops
+              : path.includes("/evaluations")
+                ? []
+                : path.includes("/costs")
+                  ? [{ ...cost, group_by: path.split("=")[1] }]
+                  : path.includes("/traces")
+                    ? [trace]
+                    : [conversation],
         ),
       ),
     ),
@@ -37,6 +39,21 @@ it("loads selected conversation traces and all three cost grouping dimensions", 
     "/api/harness/traces?conversation_id=conversation-1",
     expect.anything(),
   );
+  expect(
+    await screen.findByText(
+      "No execution spans have been recorded for this conversation.",
+    ),
+  ).toBeVisible();
+  expect(fetch).toHaveBeenCalledWith(
+    "/api/harness/trace-tree/conversation-1",
+    expect.anything(),
+  );
+  await user.click(screen.getByRole("button", { name: "Refresh" }));
+  await waitFor(() => {
+    expect(
+      fetch.mock.calls.filter(([path]) => path.includes("/trace-tree/")),
+    ).toHaveLength(2);
+  });
   const group = screen.getByRole("combobox", { name: "Group costs by" });
   await user.selectOptions(group, "day");
   await waitFor(() => {
@@ -68,6 +85,13 @@ it("shows separate empty trace and cost summaries after successful reads", async
     ),
   );
   render(<TracesPage conversationId="" onConversation={vi.fn()} />);
+  expect(
+    screen.getByText("Select a conversation to inspect its execution tree."),
+  ).toBeVisible();
+  expect(fetch).not.toHaveBeenCalledWith(
+    expect.stringContaining("/trace-tree/"),
+    expect.anything(),
+  );
   expect(
     await screen.findByText("No usage has been recorded yet."),
   ).toBeVisible();
@@ -130,13 +154,15 @@ it("switches the scoped model measurements while preserving workspace cost group
         : [trace];
       return Promise.resolve(new Response(JSON.stringify(calls)));
     }
-    const payload = path.includes("/ops")
-      ? ops
-      : path.includes("/costs")
-        ? [cost]
-        : path.includes("/conversations")
-          ? [conversation]
-          : [];
+    const payload = path.includes("/trace-tree/")
+      ? { spans: [] }
+      : path.includes("/ops")
+        ? ops
+        : path.includes("/costs")
+          ? [cost]
+          : path.includes("/conversations")
+            ? [conversation]
+            : [];
     return Promise.resolve(new Response(JSON.stringify(payload)));
   });
   vi.stubGlobal("fetch", fetch);
@@ -170,4 +196,8 @@ it("switches the scoped model measurements while preserving workspace cost group
   expect(
     fetch.mock.calls.filter(([path]) => path.includes("/costs")),
   ).toHaveLength(1);
+  expect(fetch).toHaveBeenCalledWith(
+    `/api/harness/trace-tree/${other}`,
+    expect.anything(),
+  );
 });

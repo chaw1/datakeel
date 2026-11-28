@@ -205,6 +205,12 @@ ignore_imports =
     datakeel.agent.demo -> datakeel.harness.demo_provider
     datakeel.agent.evidence_demo -> datakeel.harness.evidence_demo
     datakeel.api.routes.harness -> datakeel.harness.service
+    datakeel.api.routes.governance_insights -> datakeel.harness.otel_spans
+    datakeel.api.routes.governance_insights -> datakeel.harness.routing_calibration
+    datakeel.api.routes.governance_insights -> datakeel.harness.routing_calibration_eval
+    datakeel.api.routes.governance_insights -> datakeel.harness.routing_conformal
+    datakeel.api.routes.governance_insights -> datakeel.harness.trace_tree
+    datakeel.api.routes.governance_insights -> datakeel.harness.trace_tree_facts
     datakeel.harness.execution -> datakeel.agent.service
     datakeel.harness.execution -> datakeel.agent.providers
     datakeel.harness.execution -> datakeel.agent.models
