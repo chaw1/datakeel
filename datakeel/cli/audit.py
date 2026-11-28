@@ -12,6 +12,7 @@ import yaml
 from pydantic import ValidationError as ModelValidationError
 from rich.console import Console
 
+from datakeel.cli import episode_audit
 from datakeel.cli.parsers import CommandGroup
 from datakeel.core.errors import DatakeelError
 from datakeel.delivery.audit import audit_dataset
@@ -27,13 +28,18 @@ def register_parser(commands: CommandGroup) -> None:
     command.add_argument("path")
     command.add_argument(
         "--format",
-        choices=["auto", "images", "coco", "yolo", "jsonl", "csv", "parquet"],
+        choices=["auto", "images", "coco", "yolo", "jsonl", "csv", "parquet", "lerobot"],
         default="auto",
     )
     command.add_argument("--json", action="store_true", dest="json_output")
     command.add_argument("--report", type=Path)
     command.add_argument("--fail-under", type=float)
     command.add_argument("--fail-on-leakage", action="store_true")
+    command.add_argument(
+        "--episode-sidecar",
+        metavar="PATH",
+        help="use a root-relative, SHA-256-bound episode index with --format lerobot",
+    )
     parquet = command.add_argument_group("local Parquet input (--format parquet)")
     for role in ("text", "path", "split", "label", "group"):
         parquet.add_argument(
@@ -84,15 +90,29 @@ def markdown_report(result: AuditResult) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _validate_profile(args: argparse.Namespace, parquet: ParquetAuditOptions | None) -> None:
+    if args.format == "lerobot" and parquet is not None:
+        message = "Parquet column and limit options require --format parquet"
+        raise ValueError(message)
+    if args.format != "lerobot" and args.episode_sidecar is not None:
+        message = "--episode-sidecar requires --format lerobot"
+        raise ValueError(message)
+
+
 def dispatch(args: argparse.Namespace) -> None:
     """Exit 0 on completion, 1 on gate violation, or 2 on invalid/unreadable inputs."""
     try:
+        parquet = _parquet_options(args)
+        _validate_profile(args, parquet)
+        if args.format == "lerobot":
+            episode_audit.dispatch(args)
+            return
         request = AuditRequest(
             path=args.path,
             format=args.format,
             fail_under=args.fail_under,
             fail_on_leakage=args.fail_on_leakage,
-            parquet=_parquet_options(args),
+            parquet=parquet,
         )
         with TemporaryDirectory(prefix="datakeel-audit-") as temporary:
             workspace = Path(temporary)
