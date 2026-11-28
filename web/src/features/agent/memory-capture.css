@@ -1,0 +1,36 @@
+.memory-capture-dialog {
+  color: var(--ink);
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  padding: calc(var(--space) * 5);
+  width: min(36rem, calc(100% - var(--space) * 8));
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: 0 12px 40px var(--shadow);
+}
+.memory-capture-dialog::backdrop {
+  background: var(--scrim);
+}
+.memory-capture-dialog form {
+  display: grid;
+  gap: calc(var(--space) * 2);
+}
+.memory-capture-dialog textarea {
+  width: 100%;
+  min-height: 10rem;
+  resize: vertical;
+  padding: calc(var(--space) * 2);
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--pencil);
+}
+.memory-capture-content {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.memory-capture-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: calc(var(--space) * 2);
+}

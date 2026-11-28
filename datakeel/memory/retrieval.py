@@ -5,15 +5,15 @@
 
 import json
 import math
-import re
 from collections import Counter
 from datetime import datetime
 
 from datakeel.core.context_tokens import estimate_tokens
 from datakeel.core.envelopes import MARKER
 from datakeel.core.memory_models import MemoryEntry, MemoryPolicy, MemorySelection
+from datakeel.memory.synonyms import expanded_tokens
+from datakeel.memory.tokenization import tokenize as _tokenize
 
-TOKEN_PATTERN = re.compile(r"[\u3400-\u9fff\uf900-\ufaff\U00020000-\U0002fa1f]+|[a-z0-9]+")
 TOP_K = 3
 SEGMENT_LIMIT = 1200
 SEGMENT_OVERHEAD = 16
@@ -21,14 +21,8 @@ MINIMUM_OVERLAP = 2
 
 
 def tokenize(text: str) -> list[str]:
-    """Keep identifiers, Chinese bigrams and isolated Chinese characters searchable."""
-    result: list[str] = []
-    for match in TOKEN_PATTERN.findall(text.lower()):
-        if match.isascii() or len(match) == 1:
-            result.append(match)
-        else:
-            result.extend(match[index : index + 2] for index in range(len(match) - 1))
-    return result
+    """Keep the public literal tokenizer independent of bilingual expansion."""
+    return _tokenize(text)
 
 
 def current_strength(entry: MemoryEntry, now: datetime, policy: MemoryPolicy) -> float:
@@ -80,8 +74,8 @@ def search_entries(entries: list[MemoryEntry], query: str) -> list[MemoryEntry]:
     literal = query.strip().casefold()
     if not literal:
         return entries
-    corpus = [Counter(tokenize(item.content)) for item in entries]
-    query_tokens = set(tokenize(literal))
+    corpus = [Counter(expanded_tokens(item.content)) for item in entries]
+    query_tokens = set(expanded_tokens(literal))
     ranked: list[tuple[float, float, str, MemoryEntry]] = []
     for entry, tokens in zip(entries, corpus, strict=True):
         substring = literal in entry.content.casefold()
@@ -95,9 +89,12 @@ def search_entries(entries: list[MemoryEntry], query: str) -> list[MemoryEntry]:
 
 def select_entries(entries: list[MemoryEntry], query: str) -> MemorySelection:
     """Rank by BM25 times current strength, then recency and stable identity."""
+    # A one-word alias such as Eastern must not manufacture two-token evidence.
+    if len(set(tokenize(query))) < MINIMUM_OVERLAP:
+        return MemorySelection()
     active = [item for item in entries if not item.archived]
-    corpus = [Counter(tokenize(item.content)) for item in active]
-    query_tokens = set(tokenize(query))
+    corpus = [Counter(expanded_tokens(item.content)) for item in active]
+    query_tokens = set(expanded_tokens(query))
     ranked: list[tuple[float, float, str, MemoryEntry]] = []
     for entry, tokens in zip(active, corpus, strict=True):
         if len(query_tokens.intersection(tokens)) < MINIMUM_OVERLAP:

@@ -5,6 +5,7 @@ import { PlanCard } from "../actions/PlanCard";
 import { AgentRouting } from "./AgentRouting";
 import { IntentCard } from "./IntentCard";
 import { RejectedPlanBar } from "./RejectedPlanBar";
+import { SaveMemoryAction } from "./SaveMemoryAction";
 
 import type { PageContext } from "../../api/intents";
 import type { AgentEvent } from "../../api/types";
@@ -37,7 +38,11 @@ export function AgentObservation({
   onResume,
   onReplan,
   resumePlanId,
+  conversationId,
+  datasetId,
 }: {
+  conversationId?: string;
+  datasetId?: string | null;
   receiptVisible?: boolean;
   onReply?: (content: string) => void;
   onEscalateAgent?: (content: string) => void;
@@ -61,21 +66,43 @@ export function AgentObservation({
     return <AgentRouting event={event} />;
   if (event.event === "intent" && event.intent)
     return (
-      <IntentCard
-        intent={event.intent}
-        busy={busy}
-        context={context}
-        onReply={onReply}
-        onEscalateAgent={onEscalateAgent}
-        onResolved={onResolved}
-        onOpenReceipt={onOpenReceipt}
-      />
+      <>
+        <IntentCard
+          intent={event.intent}
+          busy={busy}
+          context={context}
+          onReply={onReply}
+          onEscalateAgent={onEscalateAgent}
+          onResolved={onResolved}
+          onOpenReceipt={onOpenReceipt}
+        />
+        {event.intent.kind === "answer" && (
+          <SaveMemoryAction
+            content={event.intent.text}
+            busy={busy}
+            conversationId={conversationId}
+            datasetId={
+              datasetId !== undefined ? datasetId : context?.dataset_id
+            }
+          />
+        )}
+      </>
     );
   if (["text", "text_delta"].includes(event.event) && event.text)
     return (
       <div className="assistant-text">
         <span className="eyebrow">{t("assistantMessage")}</span>
         <p>{event.text}</p>
+        {event.event === "text" && (
+          <SaveMemoryAction
+            content={event.text}
+            busy={busy}
+            conversationId={conversationId}
+            datasetId={
+              datasetId !== undefined ? datasetId : context?.dataset_id
+            }
+          />
+        )}
       </div>
     );
   if (event.event === "tool_call" && event.call)

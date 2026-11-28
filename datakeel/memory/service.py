@@ -27,6 +27,7 @@ from datakeel.storage.database import Database
 class _MemoryReadKeywords(TypedDict, total=False):
     actor: str
     include_archived: bool
+    record: bool
 
 
 def create_memory(
@@ -61,7 +62,7 @@ def list_memories(
     read_options = MemoryReadOptions(
         actor=options.get("actor", "local"),
         include_archived=options.get("include_archived", False),
-        record=True,
+        record=options.get("record", True),
     )
     entries = memory_store.list_entries(
         db,

@@ -13,6 +13,48 @@ const props = {
   onResolved: vi.fn(),
   onOpenReceipt: vi.fn(),
 };
+it("opens explicit memory capture on a completed assistant answer", async () => {
+  render(
+    <AgentObservation
+      {...props}
+      event={agentEvent("text", { text: "Review quality thresholds" })}
+    />,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Save as memory" }));
+  expect(screen.getByRole("dialog")).toHaveAccessibleName("Save as memory");
+  expect(screen.getByRole("textbox")).toHaveValue("Review quality thresholds");
+});
+it.each(["text_delta", "tool_result", "stopped"] as const)(
+  "does not offer capture for %s",
+  (event) => {
+    render(
+      <AgentObservation
+        {...props}
+        event={agentEvent(event, { text: "Unfinished or protected content" })}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Save as memory" }),
+    ).not.toBeInTheDocument();
+  },
+);
+it("offers capture for an explicit intent answer and disables it while busy", () => {
+  render(
+    <AgentObservation
+      {...props}
+      busy
+      event={agentEvent("intent", {
+        intent: {
+          kind: "answer",
+          parser: "rules",
+          request: "Review",
+          text: "Quality threshold is 80",
+        },
+      })}
+    />,
+  );
+  expect(screen.getByRole("button", { name: "Save as memory" })).toBeDisabled();
+});
 it("escalates unsupported requests and disables escalation while busy", async () => {
   const onEscalateAgent = vi.fn();
   const event = agentEvent("intent", {

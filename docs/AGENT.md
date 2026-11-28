@@ -54,7 +54,7 @@ Use the Memory page or `POST /api/agent/memories` to create a global entry (`dat
 
 | Parameter / 参数 | Behavior / 行为 |
 | --- | --- |
-| Tokenization / 分词 | Chinese character bigrams; lowercase English words / 中文字二元组、英文小写单词 |
+| Tokenization / 分词 | Offline bilingual canonical phrases, then Chinese character bigrams and lowercase English words / 离线中英同义短语归一，再按中文二元组、英文小写词分词 |
 | Relevance / 相关度 | BM25, k1=1.2, b=0.75; at least 2 distinct overlapping tokens and positive score / 至少两个不同词元重合且分数为正 |
 | Ranking / 排序 | BM25 × current strength; last use descending, never-used last; then ID ascending / 分数降序、最近使用降序、ID 升序 |
 | Selection / 取用 | Global + current dataset; top 3; at most 1200 estimated tokens including segment overhead / 全局加当前数据集，最多三条，含段开销不超过 1200 字节估算词元 |
@@ -72,6 +72,63 @@ Each memory gains strength only after its first actual provider attempt in one u
 Deletion hard-deletes the entry and its archived source entries recursively. Audit retains identities, not content. Future retrieval cannot reinject deleted entries. `done.used_memory_ids` contains only identities; the UI resolves current content and shows deleted entries as unavailable. Historical user messages and explicit write-tool parameters remain original conversation history; deleting memory does not rewrite that history.
 
 删除会递归硬删条目及已归档来源，审计仅留 ID；之后的检索不会再注入该记忆。界面按 `done.used_memory_ids` 查当前内容，已删条目标为不可用。删除记忆不会改写原始历史用户消息或显式写入工具参数。
+
+### Bilingual recall and portable memory / 中英召回与记忆迁移
+
+Memory recall and browsing share deterministic aliases from bundled `contracts/standards/synonyms.yaml`
+and semantic-layer metrics, dimensions, value aliases and glossary terms, plus core bilingual governance
+terms. The longest explicit phrase wins; English matches respect word boundaries. Aliases map once to
+shared canonical tokens, so repeated one-word synonyms cannot inflate overlap. Ambiguous aliases such
+as 营业额 stay literal instead of conflating sales and retail revenue. Unknown text keeps literal tokens.
+This is a finite offline vocabulary, not general translation; no model or vector index is involved.
+
+记忆检索与列表搜索复用内置标准词表、语义层及治理术语，支持“指标口径 / metric definition”、
+“华东区零售额 / East China retail revenue”、“跨划分泄漏 / cross-split leakage”和
+“质量阈值 / quality threshold”双向匹配。优先最长短语，不递归扩写；歧义词保留原文。
+词表外的文本仍按字面匹配，至少两个不同词元、前三条、1200 字节及作用域规则保持不变。
+
+```bash
+datakeel memory export --output memories.json
+datakeel memory export --output global.json --scope global
+datakeel memory export --output dataset.json --scope dataset --dataset-id DATASET_ID
+datakeel memory import memories.json --dry-run
+datakeel memory import memories.json
+```
+
+Exports contain `{"version": 1, "memories": [{"content": "...", "dataset_id": null}]}` only.
+`--scope` accepts `all` (default), `global` or `dataset`; `--dataset-id` selects that exact dataset,
+excluding global entries. Archived/deleted entries and private provenance are omitted. Content is
+redacted again; sensitive dataset IDs fail without echoing their values. Files are replaced atomically
+with private permissions. Import strictly validates the whole document and preflights destination
+datasets before writing. Destination dataset IDs must already exist. Redacted, normalized content is
+deduplicated per scope, including existing archives. `--dry-run` writes neither memory nor read-audit
+records. Each actual entry uses the existing redacting, authorized write service and durable replay
+key; an explicitly deleted imported entry cannot be restored by replaying the same import. Entries
+commit individually, so a later write conflict can leave earlier successful entries; retry skips them.
+
+导出只带脱敏正文与作用域，不带来源会话、强度或历史 ID；导入不会恢复这些历史元数据。
+相同作用域按脱敏后、宽度及大小写归一的内容去重；不同数据集分别保留。
+dry-run 只预览数量，实际写入沿用既有权限、脱敏和写入记录。导入文件中的数据集必须已存在。
+
+Completed assistant messages and read-only intent answers offer **Save as memory / 存为记忆**.
+The dialog lets the user edit up to 6000 characters and select global or the conversation's dataset
+scope. Streaming previews cannot be captured. Nothing is written until Save; the existing
+`POST /api/agent/memories` returns the redacted content shown in the confirmation. Pending requests
+block duplicate submissions; retrying unchanged content reuses its key. The conversation ID supplies
+provenance, and navigating elsewhere does not change an old conversation's memory scope.
+
+完整回复和只读问答提供“存为记忆”，支持编辑、全局或当前会话数据集作用域选择及保存结果确认。
+保存前不写入；界面展示服务端实际脱敏后的正文。失败保留编辑内容，重试复用幂等键。
+
+Track 5 handoff: this section and the final validation results in the task conversation. Only the
+requested fast Python/frontend checks run for this track; full `make check`, bundled Web assets,
+OpenAPI/release integration and changelog updates belong to final wave integration. No schema,
+runtime, Agent backend, navigation or external dependency changes are required.
+
+Validation: `uv run pytest tests/memory tests/cli/test_agent_and_memory.py -q` passed 164 tests;
+the three requested Agent capture/transcript Vitest files passed 35 tests. Ruff lint/format, strict
+Pyright, size, boundaries, schema, public scan, all five import contracts, frontend typecheck,
+tokens/contrast, ESLint and Prettier checks passed. Final wave integration is the next step.
 
 ## One-sentence planning / 一句话做事
 

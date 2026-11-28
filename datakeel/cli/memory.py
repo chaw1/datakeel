@@ -4,6 +4,7 @@
 """Manage explicit, redacted memories from the native command line."""
 
 import argparse
+from pathlib import Path
 
 from pydantic import TypeAdapter
 from rich.console import Console
@@ -12,6 +13,14 @@ from datakeel.actions.registry import action_definition
 from datakeel.cli.parsers import CommandGroup
 from datakeel.core.errors import AuthorizationError
 from datakeel.core.memory_models import MemoryCreate, MemoryDeletion, MemoryEntry, MemoryUpdate
+from datakeel.dataset_store.dataset_service import get_dataset
+from datakeel.memory.portability import (
+    MemoryImportResult,
+    export_archive,
+    plan_import,
+    read_archive,
+    write_archive,
+)
 from datakeel.memory.service import (
     create_memory,
     delete_memory,
@@ -29,7 +38,7 @@ def register_parser(commands: CommandGroup) -> None:
     """Expose memory reads and explicit content mutations with actor selection."""
     group = commands.add_parser("memory")
     subcommands = group.add_subparsers(dest="memory_command", required=True)
-    for name in ("list", "add", "edit", "delete"):
+    for name in ("list", "add", "edit", "delete", "export", "import"):
         command = subcommands.add_parser(name)
         command.add_argument("--actor", default="local")
         command.add_argument("--json", dest="json_output", action="store_true")
@@ -42,6 +51,45 @@ def register_parser(commands: CommandGroup) -> None:
         if name == "list":
             command.add_argument("--q")
             command.add_argument("--include-archived", action="store_true")
+        if name == "export":
+            command.add_argument("--output", type=Path, required=True)
+            command.add_argument("--scope", choices=("all", "global", "dataset"), default="all")
+            command.add_argument("--dataset-id")
+        if name == "import":
+            command.add_argument("input", type=Path)
+            command.add_argument("--dry-run", action="store_true")
+
+
+def _portable(db: Database, args: argparse.Namespace, console: Console) -> None:
+    if args.memory_command == "export":
+        archive = export_archive(
+            list_memories(db, dataset_id=args.dataset_id, actor=args.actor),
+            scope=args.scope,
+            dataset_id=args.dataset_id,
+        )
+        write_archive(args.output, archive)
+        if args.json_output:
+            console.print(archive.model_dump_json(indent=2))
+        else:
+            console.print(f"Exported {len(archive.memories)} memories.")
+        return
+    archive = read_archive(args.input)
+    # Validate every destination before the first individually audited service write.
+    for identifier in sorted({item.dataset_id for item in archive.memories if item.dataset_id}):
+        get_dataset(db, identifier)
+    entries = list_memories(db, actor=args.actor, include_archived=True, record=False)
+    plan = plan_import(archive, entries)
+    if not args.dry_run:
+        for request in plan.requests:
+            create_memory(db, request, actor=args.actor)
+    result = MemoryImportResult(
+        imported=len(plan.requests), skipped=plan.skipped, dry_run=args.dry_run
+    )
+    if args.json_output:
+        console.print(result.model_dump_json(indent=2))
+    else:
+        verb = "Would import" if args.dry_run else "Imported"
+        console.print(f"{verb} {result.imported} memories; skipped {result.skipped} duplicates.")
 
 
 def _delete(db: Database, memory_id: str, actor: str) -> MemoryDeletion:
@@ -82,6 +130,9 @@ def _show_entries(console: Console, entries: list[MemoryEntry]) -> None:
 def dispatch(db: Database, args: argparse.Namespace) -> None:
     """Print complete typed JSON or a readable summary of scoped memory operations."""
     console = Console(soft_wrap=True, markup=False, highlight=False)
+    if args.memory_command in {"export", "import"}:
+        _portable(db, args, console)
+        return
     if args.memory_command == "list":
         entries = list_memories(
             db,

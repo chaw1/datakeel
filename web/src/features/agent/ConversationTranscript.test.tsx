@@ -113,6 +113,31 @@ const transcriptProps = {
   onOpenReceipt: vi.fn(),
 };
 
+it.each(["dataset-1", null])(
+  "captures conversation scope %s even when the page context differs",
+  async (datasetId) => {
+    render(
+      <ConversationTranscript
+        {...transcriptProps}
+        context={{ selected_ids: [], dataset_id: "other-dataset" }}
+        conversation={{
+          ...conversation,
+          config: { ...conversation.config, dataset_id: datasetId },
+          events: [
+            agentEvent("text", { text: "A useful finding" }),
+            agentEvent("done"),
+          ],
+        }}
+      />,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save as memory" }),
+    );
+    expect(screen.getByRole("combobox")).toHaveValue(datasetId ?? "");
+    expect(screen.getByRole("textbox")).toHaveValue("A useful finding");
+  },
+);
+
 it.each(["APPROVED", "EXECUTED"] as const)(
   "resumes the latest %s approval pause using its plan id",
   async (status) => {

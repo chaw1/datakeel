@@ -151,6 +151,8 @@ export function ConversationTranscript({
             busy={busy}
             runningTools={running}
             context={context}
+            conversationId={conversation.id}
+            datasetId={conversation.config.dataset_id ?? null}
             onResolved={onResolved}
             onOpenReceipt={onOpenReceipt}
             onReply={onReply}

@@ -13,6 +13,8 @@ type Props = {
   busy: boolean;
   runningTools?: Set<AgentEvent["id"]>;
   context?: PageContext;
+  conversationId?: string;
+  datasetId?: string | null;
   visibleReceipts: Set<AgentEvent["id"]>;
   onResolved: () => void;
   onOpenReceipt: (target: LineageTarget) => void;
@@ -38,6 +40,8 @@ export function AgentSteps({ events, path = "main", ...props }: Props) {
               busy={props.busy}
               running={props.runningTools?.has(event.id)}
               context={props.context}
+              conversationId={props.conversationId}
+              datasetId={props.datasetId}
               onResolved={props.onResolved}
               onOpenReceipt={props.onOpenReceipt}
               onReply={props.onReply}
