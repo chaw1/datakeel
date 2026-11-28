@@ -19,13 +19,18 @@ from datakeel.core.memory_models import (
 )
 from datakeel.core.models import utcnow
 from datakeel.core.pii import redact_pii
-from datakeel.memory.retrieval import search_entries
+from datakeel.memory.retention import RetentionState
+from datakeel.memory.retrieval import refreshed, search_entries, select_entries
 from datakeel.storage import memory_store
 from datakeel.storage.database import Database
 
 
-class _MemoryReadKeywords(TypedDict, total=False):
+class _MemorySelectionKeywords(TypedDict, total=False):
     actor: str
+    retention: tuple[RetentionState, ...]
+
+
+class _MemoryReadKeywords(_MemorySelectionKeywords, total=False):
     include_archived: bool
     record: bool
 
@@ -58,19 +63,25 @@ def list_memories(
     policy: MemoryPolicy | None = None,
     **options: Unpack[_MemoryReadKeywords],
 ) -> list[MemoryEntry]:
-    """List scoped entries, retaining actor and include_archived keyword compatibility."""
+    """Browse visible entries with optional per-memory retention weights."""
     read_options = MemoryReadOptions(
         actor=options.get("actor", "local"),
         include_archived=options.get("include_archived", False),
         record=options.get("record", True),
     )
-    entries = memory_store.list_entries(
-        db,
-        dataset_id,
-        clock(),
-        policy or MemoryPolicy(),
-        options=read_options,
-    )
+    states = options.get("retention", ())
+    by_id = {state.memory_id: state for state in states}
+    if len(by_id) != len(states):
+        msg = "Provide one retention state per memory"
+        raise ValueError(msg)
+    now = clock()
+    policy = policy or MemoryPolicy()
+    entries = memory_store.list_entries(db, dataset_id, now, policy, options=read_options)
+    if by_id:
+        entries = [
+            refreshed(entry, now, policy, retention=by_id[entry.id]) if entry.id in by_id else entry
+            for entry in entries
+        ]
     return search_entries(entries, query) if query else entries
 
 
@@ -109,11 +120,19 @@ def select_memories(
     *,
     clock: Callable[[], datetime] = utcnow,
     policy: MemoryPolicy | None = None,
-    actor: str = "local",
+    **options: Unpack[_MemorySelectionKeywords],
 ) -> MemorySelection:
-    """Retrieve a fresh bounded prompt without recording a model use yet."""
-    return memory_store.select_memories(
-        db, query, dataset_id, clock(), policy or MemoryPolicy(), actor=actor
+    """Apply optional retention weights to visible candidates before bounded BM25 selection."""
+    actor = options.get("actor", "local")
+    if not (states := options.get("retention")):
+        return memory_store.select_memories(
+            db, query, dataset_id, clock(), policy or MemoryPolicy(), actor=actor
+        )
+    entries = list_memories(
+        db, dataset_id, clock=clock, policy=policy, actor=actor, retention=states, record=False
+    )
+    return select_entries(
+        [entry for entry in entries if entry.dataset_id in {None, dataset_id}], query
     )
 
 
@@ -124,9 +143,11 @@ def reinforce_memories(
     clock: Callable[[], datetime] = utcnow,
     policy: MemoryPolicy | None = None,
     scope: MemoryUseScope | None = None,
+    succeeded: bool = True,
 ) -> None:
-    """Record actual use, strengthening once per scoped question without restoring deletions."""
-    memory_store.reinforce(db, identifiers, clock(), policy or MemoryPolicy(), scope)
+    """Strengthen once per scoped question, skipping attempts explicitly marked as failed."""
+    if succeeded:
+        memory_store.reinforce(db, identifiers, clock(), policy or MemoryPolicy(), scope)
 
 
 def retrieve(

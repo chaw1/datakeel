@@ -11,6 +11,7 @@ from datetime import datetime
 from datakeel.core.context_tokens import estimate_tokens
 from datakeel.core.envelopes import MARKER
 from datakeel.core.memory_models import MemoryEntry, MemoryPolicy, MemorySelection
+from datakeel.memory.retention import RetentionState, decayed_strength
 from datakeel.memory.synonyms import expanded_tokens
 from datakeel.memory.tokenization import tokenize as _tokenize
 
@@ -25,15 +26,32 @@ def tokenize(text: str) -> list[str]:
     return _tokenize(text)
 
 
-def current_strength(entry: MemoryEntry, now: datetime, policy: MemoryPolicy) -> float:
-    """Apply the fixed floor and exponential half-life from the last reinforcement."""
-    days = max(0.0, (now - entry.reinforced_at).total_seconds() / 86400)
-    return max(0.05, entry.strength * 2 ** (-days / policy.half_life_days))
+def current_strength(
+    entry: MemoryEntry,
+    now: datetime,
+    policy: MemoryPolicy,
+    *,
+    retention: RetentionState | None = None,
+) -> float:
+    """Read the explicit decay segment when supplied, or the entry's original half-life."""
+    if retention is None:
+        return decayed_strength(entry.strength, entry.reinforced_at, now, policy.half_life_days)
+    if retention.memory_id != entry.id:
+        msg = "Retention state belongs to a different memory"
+        raise ValueError(msg)
+    return retention.strength_at(now)
 
 
-def refreshed(entry: MemoryEntry, now: datetime, policy: MemoryPolicy) -> MemoryEntry:
-    """Compute a current view without mutating the last reinforcement timestamp."""
-    return entry.model_copy(update={"current_strength": current_strength(entry, now, policy)})
+def refreshed(
+    entry: MemoryEntry,
+    now: datetime,
+    policy: MemoryPolicy,
+    *,
+    retention: RetentionState | None = None,
+) -> MemoryEntry:
+    """Compute the ranking weight while preserving the stored entry and its provenance."""
+    strength = current_strength(entry, now, policy, retention=retention)
+    return entry.model_copy(update={"current_strength": strength})
 
 
 def reinforced(entry: MemoryEntry, now: datetime, policy: MemoryPolicy) -> MemoryEntry:
