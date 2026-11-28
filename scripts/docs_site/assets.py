@@ -103,11 +103,11 @@ def _build_social_card(
     mono_font = _load_font(18)
 
     draw.text((150, 86), "Datakeel", fill="#1B1D22", font=_load_font(44, bold=True))
-    draw.text((84, 166), "Local-first workbench for", fill="#1B1D22", font=headline_font)
-    draw.text((84, 212), "auditable datasets & metrics", fill="#2459A8", font=headline_font)
+    draw.text((84, 166), "Verifiable data &", fill="#1B1D22", font=headline_font)
+    draw.text((84, 212), "controlled action plane", fill="#2459A8", font=headline_font)
     draw.text(
         (84, 276),
-        "Visual QA  |  Traceable SQL  |  Human-Approved MCP",
+        "Delivery QA  |  Metrics  |  Governed Agents",
         fill="#5F5C55",
         font=body_font,
     )

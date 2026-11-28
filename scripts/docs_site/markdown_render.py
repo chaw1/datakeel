@@ -22,7 +22,7 @@ _TAG_RE = re.compile(r"<[^>]+>")
 _HREF_RE = re.compile(r'href="([^"]+)"')
 _SRC_RE = re.compile(r'src="([^"]+)"')
 _NON_SLUG_RE = re.compile(r"[^\w\u4e00-\u9fff\-\s]")
-_SPACE_RE = re.compile(r"\s+")
+_SPACE_RE = re.compile(r"\s")
 
 
 def slugify_heading(raw_text: str, counts: dict[str, int]) -> str:

@@ -75,3 +75,30 @@ it("persists collapsed groups and auto-expands the group of a navigated route", 
     JSON.stringify(["agentsGroup"]),
   );
 });
+
+it("restores a deep link with its lane expanded and ignores retired group IDs", () => {
+  window.history.replaceState(null, "", "#/memory");
+  localStorage.setItem(
+    "datakeel.sidebar.groups",
+    JSON.stringify([
+      "evidenceGroup",
+      "modelsGroup",
+      "dataGroup",
+      "agentsGroup",
+    ]),
+  );
+  const { result } = renderHook(() => useSidebarState());
+  expect(result.current.collapsedGroups).toEqual(["dataGroup"]);
+});
+
+it("reveals an advanced parent lane on browser history navigation", () => {
+  const { result } = renderHook(() => useSidebarState());
+  act(() => {
+    result.current.toggleGroup("agentsGroup");
+  });
+  act(() => {
+    window.history.replaceState(null, "", "#/object/action_run/run-1");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  expect(result.current.collapsedGroups).toEqual([]);
+});

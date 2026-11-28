@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from scripts.docs_site.assets import copy_site_assets
 from scripts.docs_site.catalog import discover_docs
 from scripts.docs_site.landing import render_landing_page
+from scripts.docs_site.links import validate_internal_links
 from scripts.docs_site.markdown_render import render_document
 from scripts.docs_site.models import BuildSummary, SiteConfig
 from scripts.docs_site.seo import write_seo_files
@@ -54,6 +55,7 @@ def build_site(config: SiteConfig) -> BuildSummary:
         _write_page(config.output_dir, entry.url_path, html_doc)
 
     sitemap_urls = write_seo_files(docs, config)
+    validate_internal_links(config)
     return BuildSummary(
         pages_written=len(docs) + 3,
         docs_written=len(docs),

@@ -2,6 +2,25 @@
 
 [简体中文](README.zh.md) · [Repository home](../README.md) · [API reference](API_REFERENCE.md)
 
+## Pick a lane
+
+Datakeel is a **Verifiable Data & Controlled Action Plane**. The sidebar starts in **Focused view** (11 core modules); **All modules** reveals advanced tools. Focused view always retains the active advanced module, including when you follow an object or deep link. Use `⌘K / Ctrl+K` to find any module or object and `⌘J / Ctrl+J` for Page-Aware Copilot.
+
+| Lane | First task | Guides |
+| --- | --- | --- |
+| **Data Delivery & QA** | Inspect evidence, check quality and deliver a verifiable version | [5-minute delivery](DATASET_DELIVERY.md) · [Training sets](TRAINING.md) |
+| **Metrics & Knowledge** | Explain a metric or verify a graph assertion against its source | [Ask data](ASK.md) · [Knowledge graph](KG.md) |
+| **Agents, Workflows & Ops** | Plan work, review approvals, inspect traces and compare evaluations | [Agent](AGENT.md) · [Workflows](WORKFLOWS.md) · [Evaluation](EVALUATION.md) |
+
+## v0.28 source showcase
+
+The source checkout includes the following capabilities; package versions stay at 0.27.1 until integration.
+
+- **MCP 2.0 Gateway:** `streamable-http`, scoped `--profile` catalogs, domain resources, governance prompts and read-only plan/workflow status. Action tools prepare plans; human approval and execution remain outside MCP. [MCP guide](MCP.md)
+- **Zero-friction local & CI:** Ollama-compatible loopback models need no API key. Run `uv run datakeel audit ./my-dataset --fail-on-leakage --fail-under 80` in a temporary local workspace; failed gates return nonzero. [Local models](AGENT.md#local-openai-compatible-models)
+- **Agent Ops & Eval Diff:** inspect operational KPIs, cached tokens and cost in Traces; run `eval-intents`, export sanitized `agent export-golden` drafts, review fixtures and replay to compare regressions and fixes. [Evaluation flywheel](EVALUATION.md)
+- **Controlled adaptation:** HITL rejection replanning, Page-Aware Copilot, provider prompt caching, `$DATAKEEL_HOME/{agents,workflows}/*.yaml` overlays and read-only `parallel_tools`. [Agent extensions](AGENT.md) · [Workflow declarations](WORKFLOWS.md)
+
 ## Start here
 
 - **Try the workspace.** Run the offline demo, then inspect sample evidence and follow a change through review and approval. [Quick start](../README.md#quick-start) · [Guided tour](DEMO.en.md)
@@ -49,6 +68,8 @@
 
 | Guide | Description | Languages |
 | --- | --- | --- |
+| [MCP 2.0 Gateway](MCP.md) | Streamable HTTP, profiles, domain resources, governance prompts and read-only status | EN / ZH |
+| [Evaluation flywheel](EVALUATION.md) | eval-intents, session-to-Golden drafts, model slices and saved-run comparisons | EN / ZH |
 | [Controlled action outcomes](ACTIONS.md) | Frozen plan digests, expiry, reversibility, one-time approvals and resuming checkpointed Agent pauses | EN / ZH |
 | [Deterministic workflows](WORKFLOWS.md) | YAML workflow contracts, CLI/HTTP/SSE execution, intent routing validation and approval pause recovery | EN / ZH |
 | [Delegation and memory](AGENT.md) | Nested read-only subagents, untrusted tool envelopes, canary guards, cross-conversation memory and persistent budgets | EN / ZH |

@@ -1,5 +1,12 @@
 export const workspaceEn = {
   workbench: "Workbench",
+  dataLane: "Data Delivery & QA",
+  knowledgeLane: "Metrics & Knowledge",
+  agentsLane: "Agents, Workflows & Ops",
+  focusedView: "Focused view",
+  allModules: "All modules",
+  navShowAll: "Show all modules",
+  navShowFocused: "Show core modules and the current page",
   dataGroup: "Data",
   evidenceGroup: "Evidence & quality",
   operationsGroup: "Operations",

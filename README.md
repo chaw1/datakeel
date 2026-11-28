@@ -1,8 +1,8 @@
 <!-- mcp-name: io.github.chaw1/datakeel -->
 <p align="center"><img src="web/public/favicon.svg" width="56" height="56" alt="" /></p>
 <h1 align="center">Datakeel</h1>
-<p align="center"><strong>A local-first workbench for auditable AI datasets, traceable business metrics, and human-approved agents</strong></p>
-<p align="center">Proofread multimodal training samples, freeze verifiable SHA-256 releases, trace every metric answer back to registered SQL and lineage, and gate Agent/MCP writes behind human sign-off.</p>
+<p align="center"><strong>Verifiable Data &amp; Controlled Action Plane</strong></p>
+<p align="center">A local-first workspace to deliver verifiable datasets, trace metrics to evidence, and operate agents with frozen plans, human approval gates and measurable evaluations.</p>
 
 <p align="center">
   <a href="https://pypi.org/project/datakeel/"><img alt="PyPI" src="https://img.shields.io/pypi/v/datakeel?color=2459a8" /></a>
@@ -56,6 +56,40 @@ The demo includes four generated collections for file processing, paired image e
 
 </details>
 
+## Three lanes, one workspace
+
+Start in **Focused view** with 11 core modules. Choose **All modules** to show every sidebar entry; opening an advanced page keeps its entry visible even in Focused view. `⌘K / Ctrl+K` finds objects and modules in either view, and existing deep links stay available.
+
+| Lane | Start here | Expand when needed |
+| --- | --- | --- |
+| **Data Delivery & QA** | Workbench, Data library, Evidence, Data quality | Labeling, Quality rules, Catalog, Data assets, Standards, Custom operators |
+| **Metrics & Knowledge** | Ask data, Knowledge graph, Ontology | Follow metric answers and graph assertions back to their sources |
+| **Agents, Workflows & Ops** | Agent, Approvals, Workflows, Traces | Run records, Memory |
+
+## v0.28 showcase
+
+These capabilities are in this source checkout; package versions remain **0.27.1** until the integrated release.
+
+- **MCP 2.0 Gateway.** Connect over `streamable-http` (or stdio / legacy SSE), narrow tools with `--profile` and `--dataset`, read domain resources and governance prompts, then observe human decisions with read-only plan status. MCP prepares action plans; approval and execution stay in the Web UI or CLI. [MCP guide](docs/MCP.md)
+- **Zero-friction local & CI.** Use an Ollama-compatible loopback endpoint without an API key, or audit your own dataset in a temporary local workspace without starting the application. Failed quality/leakage gates return a nonzero exit code. [Local models](docs/AGENT.md#local-openai-compatible-models)
+- **Agent Ops & evaluation flywheel.** The Traces page combines operational KPIs, cache/token/cost records and Eval Diff across saved runs. Benchmark planning with `eval-intents`, export sanitized session drafts with `agent export-golden`, review their fixture bindings, then replay and compare. [Evaluation guide](docs/EVALUATION.md)
+- **Adapt the workflow.** HITL rejection replanning carries the human reason into a fresh plan; Page-Aware Copilot suggests next steps for the current page/object. Provider prompt caching, declarative `$DATAKEEL_HOME/{agents,workflows}/*.yaml` overlays and read-only `parallel_tools` keep extensions measurable and governed. [Agent guide](docs/AGENT.md) · [Workflows](docs/WORKFLOWS.md)
+
+```bash
+# From this source checkout: bring your own dataset into a CI quality gate.
+uv run datakeel audit ./my-dataset --fail-on-leakage --fail-under 80
+# Offline planner benchmark; no API key or live model needed.
+uv run datakeel eval-intents --json
+```
+
+With Ollama serving the installed `llama3.2` model and an initialized Datakeel home:
+
+```bash
+DATAKEEL_OPENAI_BASE_URL=http://127.0.0.1:11434/v1 uv run datakeel agent chat "List my datasets"
+```
+
+Loopback inference defaults to $0 in model accounting, excluding hardware and energy; custom local prices are configurable. The model must support the chat/tool protocol used by your workflow.
+
 ## What you can do
 
 | Workflow | What you can verify | Guide |
@@ -81,7 +115,7 @@ Datakeel complements data warehouses and training frameworks by uniting three wo
 | Visual QA & split leakage | Three-state evidence (`present` / `absent` / `unknown`), visual review, and cross-split dHash / SimHash / exact leakage checks. | Split across separate inspection tools (FiftyOne), labeling UIs (Label Studio), and ad-hoc scripts. |
 | Reproducible dataset delivery | Digest-signed release plans, immutable SHA-256 manifests, and offline `datakeel reconcile` verification. | File version trackers (DVC) hash blobs without review sign-off or leakage proofs. |
 | Traceable metric Q&A | Registered metric definitions, parameterized SQL, lineage links, and explicit clarification/refusal on ambiguity. | Free-form Text-to-SQL assistants generate unreviewed queries with no metric version binding. |
-| Agent & MCP write safety | Read and plan-preparation tools over stdio/SSE; destructive or outbound writes pause for human sign-off. | Generic database MCP connectors execute writes directly or lack digest-bound approval sheets. |
+| Agent & MCP write safety | MCP 2.0 read/prepare gateway over stdio, Streamable HTTP or SSE; irreversible or outbound actions require human sign-off. | Generic database MCP connectors execute writes directly or lack digest-bound approval sheets. |
 
 <details>
 <summary>Frequently asked questions</summary>
@@ -101,7 +135,7 @@ Datakeel runs an API and a fenced worker over SQLite or PostgreSQL and local or 
 
 ## MCP and models
 
-The MCP server exposes audited reads and plan preparation. It can run over local stdio or loopback SSE. Use the same `DATAKEEL_HOME` as the Web UI to work on the same datasets. [Controlled actions](docs/ACTIONS.md)
+The MCP 2.0 gateway exposes audited reads and action-plan preparation over local stdio, loopback Streamable HTTP (`/mcp`) or legacy SSE. Use the same `DATAKEEL_HOME` as the Web UI to work on the same datasets. [Controlled actions](docs/ACTIONS.md)
 
 <details>
 <summary>MCP client configurations</summary>
@@ -128,7 +162,9 @@ For a local stdio client such as Claude Desktop (`claude_desktop_config.json`) o
 }
 ```
 
-For an isolated loopback SSE server, run `uv run datakeel mcp --transport sse --host 127.0.0.1 --port 8766`:
+For the recommended gateway, run `uv run datakeel mcp --transport streamable-http --profile delivery` and connect to `http://127.0.0.1:8766/mcp`. Domain resources, governance prompts and read-only plan/workflow status share the selected scope. [MCP guide](docs/MCP.md)
+
+For a legacy loopback SSE server, run `uv run datakeel mcp --transport sse --host 127.0.0.1 --port 8766`:
 
 ```json
 {

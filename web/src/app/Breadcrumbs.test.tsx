@@ -20,7 +20,9 @@ it("renders multi-level group and ancestor trails and invokes navigate on clicks
   expect(
     screen.getByRole("navigation", { name: "Breadcrumb" }),
   ).toBeInTheDocument();
-  expect(document.querySelector(".breadcrumb-group")).toHaveTextContent("Data");
+  expect(document.querySelector(".breadcrumb-group")).toHaveTextContent(
+    "Data Delivery & QA",
+  );
   expect(document.querySelector(".breadcrumb-current")).toHaveTextContent(
     "Data library",
   );
@@ -39,7 +41,7 @@ it("renders multi-level group and ancestor trails and invokes navigate on clicks
     </I18nContext.Provider>,
   );
   expect(document.querySelector(".breadcrumb-group")).toHaveTextContent(
-    "Operations",
+    "Agents, Workflows & Ops",
   );
   expect(document.querySelector(".breadcrumb-current")).toHaveTextContent(
     "Pipeline",

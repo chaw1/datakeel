@@ -47,7 +47,8 @@ def main() -> None:
     Console().print(
         f"Built Datakeel site in {config.output_dir}: "
         f"{summary.pages_written} HTML pages ({summary.docs_written} docs), "
-        f"{summary.assets_copied} assets, {summary.sitemap_urls} sitemap URLs."
+        f"{summary.assets_copied} assets, {summary.sitemap_urls} sitemap URLs; "
+        "internal links verified."
     )
 
 

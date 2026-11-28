@@ -131,12 +131,18 @@ class LocalizedLanding(BoundaryModel):
     cta_tour: str
     cta_github: str
     qs_bar: str
+    qs_anchor: str
     copy_label: str
     copied_label: str
     hero_caption: str
     pillars_kicker: str
     pillars_h2: str
     pillars_lead: str
+    showcase_kicker: str
+    showcase_h2: str
+    showcase_lead: str
+    showcase_commands: str
+    showcase: tuple[PillarItem, ...]
     visual_kicker: str
     visual_h2: str
     visual_cap1: str

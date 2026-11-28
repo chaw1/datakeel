@@ -112,7 +112,7 @@ export function Breadcrumbs({
       return (
         <>
           <Icon name="chevron" size={12} />
-          <span className="breadcrumb-group">{t("operationsGroup")}</span>
+          <span className="breadcrumb-group">{t("agentsLane")}</span>
           <Icon name="chevron" size={12} />
           <button
             type="button"
@@ -143,7 +143,7 @@ export function Breadcrumbs({
               : (selected?.name ?? t("workspaceLabel"));
     return (
       <>
-        {loc && loc.groupId !== "workbench" && (
+        {loc && (
           <>
             <Icon name="chevron" size={12} />
             <span className="breadcrumb-group">{t(loc.groupLabel)}</span>

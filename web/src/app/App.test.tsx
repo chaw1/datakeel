@@ -39,7 +39,7 @@ function mockWorkspace(metricName = metric.definition.name) {
   return fetch;
 }
 
-it("opens the workbench, six navigation groups, dataset archive and persisted language", async () => {
+it("opens the workbench, three navigation lanes, dataset archive and persisted language", async () => {
   mockWorkspace();
   const user = userEvent.setup();
   render(
@@ -50,7 +50,7 @@ it("opens the workbench, six navigation groups, dataset archive and persisted la
   expect(
     await screen.findByRole("heading", { level: 1, name: /Workbench/ }),
   ).toBeVisible();
-  expect(document.querySelectorAll("[data-nav-group]")).toHaveLength(6);
+  expect(document.querySelectorAll("[data-nav-group]")).toHaveLength(3);
   await user.click(screen.getByRole("link", { name: "Data library" }));
   await user.click(
     await screen.findByRole("button", { name: /Sample collection/ }),

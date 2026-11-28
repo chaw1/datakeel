@@ -1,7 +1,7 @@
 <p align="center"><img src="web/public/favicon.svg" width="56" height="56" alt="" /></p>
 <h1 align="center">Datakeel</h1>
-<p align="center"><strong>本地优先的可审计数据工作台：AI 样本校样、可追溯问数与人工签批智能体</strong></p>
-<p align="center">审阅多模态训练样本、冻结可离线核验的 SHA-256 数据集发布包、把业务数字追溯到已登记 SQL 与血缘，并让 Agent/MCP 写操作经过人工签批。</p>
+<p align="center"><strong>可核验数据与受控动作平面</strong></p>
+<p align="center">本地优先，在同一工作台交付可核验数据集、追溯业务指标，并通过冻结计划、人工签批与持续评测管理智能体。</p>
 
 <p align="center">
   <a href="https://pypi.org/project/datakeel/"><img alt="PyPI" src="https://img.shields.io/pypi/v/datakeel?color=2459a8" /></a>
@@ -55,6 +55,40 @@ uv run datakeel export --format croissant --output croissant.json
 
 </details>
 
+## 三条航道，一个工作台
+
+默认的**聚焦视图**展示 11 个核心模块；切换**全部模块**即可展开所有侧栏入口。打开高级页面时，聚焦视图会自动保留它的入口。`⌘K / Ctrl+K` 在两种视图下都能查找对象与模块，已有深链接继续可用。
+
+| 航道 | 从这里开始 | 按需展开 |
+| --- | --- | --- |
+| **数据质检与交付** | 工作台、数据库、证据、数据质量 | 标注、质量规则、目录、数据资产、标准、自定义算子 |
+| **指标与知识图谱** | 问数、知识图谱、本体 | 从指标答案和图谱断言追溯到来源 |
+| **智能体与评测运维** | 智能体、审批、工作流、调用轨迹 | 运行记录、记忆 |
+
+## v0.28 能力展示
+
+以下能力已在当前源码中提供；集成发布前，包版本仍保持 **0.27.1**。
+
+- **MCP 2.0 网关。** 支持 `streamable-http`、stdio 与兼容 SSE，通过 `--profile`、`--dataset` 收窄工具范围，提供领域资源、治理 Prompts 和只读计划状态回查。MCP 只准备动作计划，人工仍在 Web 或 CLI 签批并执行。 [MCP 指南](docs/MCP.md)
+- **本机与 CI 即开即用。** Ollama 兼容回环端点无需 API Key；`datakeel audit` 用临时本地工作区检查自有数据，无需启动应用，质量或泄漏门禁不通过时返回非零退出码。 [本机模型](docs/AGENT.md#local-openai-compatible-models)
+- **运行观测与评测闭环。** 调用轨迹页提供 Ops 指标、缓存/词元/费用和历史 Eval Diff；`eval-intents` 测规划，`agent export-golden` 将真实会话脱敏导出为草稿，审阅样例绑定后再回放、对比。 [评测指南](docs/EVALUATION.md)
+- **按任务扩展。** HITL 拒绝重规划将人工理由带入新计划；页面感知 Copilot 结合当前页面/对象给出建议。Provider 提示缓存、`$DATAKEEL_HOME/{agents,workflows}/*.yaml` 声明式覆盖与只读 `parallel_tools` 复用同一治理边界。 [智能体指南](docs/AGENT.md) · [工作流](docs/WORKFLOWS.md)
+
+```bash
+# 在当前源码目录中，用自有数据建立 CI 质量门禁。
+uv run datakeel audit ./my-dataset --fail-on-leakage --fail-under 80
+# 离线规划基准，无需 API Key 或真实模型。
+uv run datakeel eval-intents --json
+```
+
+已在 Ollama 安装并启动 `llama3.2`、初始化 Datakeel 本地目录后：
+
+```bash
+DATAKEEL_OPENAI_BASE_URL=http://127.0.0.1:11434/v1 uv run datakeel agent chat "列出我的数据集"
+```
+
+本机推理默认按 $0 记账，不含硬件与电费，可自行配置本地价目；模型须支持所用工作流需要的对话与工具调用协议。
+
 ## 可以用它做什么
 
 | 工作 | 可以核对的结果 | 指南 |
@@ -80,7 +114,7 @@ Datakeel 不替代数仓或模型训练框架，而是把平时分散在多套�
 | 视觉校样与切分泄漏 | 三态证据（有 / 无 / 未知）、图像校样与跨划分精确 / dHash / SimHash 泄漏检查。 | 常分散在可视化工具（FiftyOne）、标注平台（Label Studio）与零散脚本之间。 |
 | 可核验数据集交付 | 冻结发布计划签批、不可变 SHA-256 清单与 `datakeel reconcile` 离线对账。 | 文件版本工具（DVC）只记录哈希，不绑定人工审查结论与泄漏证明。 |
 | 可追溯业务问数 | 绑定已登记指标口径、参数化 SQL 与血缘，遇歧义或越权明确追问或拒答。 | 自由生成型 Text-to-SQL 容易编造口径，缺少指标版本绑定。 |
-| 智能体与 MCP 安全 | stdio / SSE MCP 仅暴露受审计读取与计划准备，不可逆与外发动作停在人工签批单。 | 通用数据库 MCP 常直接执行写入，缺少绑定计划摘要的审批边界。 |
+| 智能体与 MCP 安全 | MCP 2.0 支持 stdio、Streamable HTTP 与 SSE；动作计划只准备，不可逆与外发动作须人工签批。 | 通用数据库 MCP 常直接执行写入，缺少绑定计划摘要的审批边界。 |
 
 <details>
 <summary>常见问题（FAQ）</summary>
@@ -100,7 +134,7 @@ Datakeel 运行 API 与带租约保护的 worker，使用 SQLite 或 PostgreSQL 
 
 ## MCP 与模型
 
-MCP 服务提供可审计查询和计划准备，可通过本机 stdio 或回环 SSE 接入。将 `DATAKEEL_HOME` 设置为 Web 界面使用的目录，即可查看同一批数据。 [受控动作](docs/ACTIONS.md)
+MCP 2.0 网关提供可审计查询和动作计划准备，可通过本机 stdio、回环 Streamable HTTP（`/mcp`）或兼容 SSE 接入。将 `DATAKEEL_HOME` 设置为 Web 界面使用的目录，即可查看同一批数据。 [受控动作](docs/ACTIONS.md)
 
 <details>
 <summary>MCP 客户端配置示例</summary>
@@ -127,7 +161,9 @@ MCP 服务提供可审计查询和计划准备，可通过本机 stdio 或回环
 }
 ```
 
-如需独立的回环 SSE 服务，运行 `uv run datakeel mcp --transport sse --host 127.0.0.1 --port 8766`：
+推荐使用回环网关：`uv run datakeel mcp --transport streamable-http --profile delivery`，客户端连接 `http://127.0.0.1:8766/mcp`。领域资源、治理 Prompts 和只读计划/工作流状态回查共用所选 profile。 [MCP 指南](docs/MCP.md)
+
+如需兼容原有回环 SSE 服务，运行 `uv run datakeel mcp --transport sse --host 127.0.0.1 --port 8766`：
 
 ```json
 {

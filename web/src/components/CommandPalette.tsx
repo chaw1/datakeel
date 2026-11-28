@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 
 import { get } from "../api/client";
+import { moduleCommands } from "../app/navigationCommands";
 import { kindLabels } from "../features/object/descriptors";
 import { objectHref } from "../features/object/navigation";
 import { localizedObjectName } from "../i18n/graphCatalogNames";
 import { useI18n } from "../i18n/useI18n";
-import { shortId } from "../lib/format";
 import { useCompositionGuard } from "../lib/useCompositionGuard";
 import { useResource } from "../lib/useResource";
 
+import { CommandModules } from "./CommandModules";
+import { CommandObjectResults } from "./CommandObjectResults";
 import { CommandPaletteFooter } from "./CommandPaletteFooter";
 import { Icon } from "./Icon";
 import { ResourceState } from "./ResourceState";
@@ -42,6 +44,7 @@ export function CommandPalette({
       : null,
   );
   const items = resource.value ?? [];
+  const modules = moduleCommands(query, t);
   const index = Math.min(chosen, Math.max(0, items.length - 1));
   const selected = items.at(index);
 
@@ -124,6 +127,9 @@ export function CommandPalette({
     } else if (event.key === "Enter" && selected) {
       event.preventDefault();
       openObject(selected);
+    } else if (event.key === "Enter" && query.trim() && modules[0]) {
+      event.preventDefault();
+      navigate(modules[0].href);
     }
   }
   function dialogKey(event: KeyboardEvent<HTMLElement>) {
@@ -133,11 +139,16 @@ export function CommandPalette({
       setOpen(false);
     }
     if (event.key === "Tab") {
-      const nodes = modal.current?.querySelectorAll<HTMLElement>(
-        'input,button:not([tabindex="-1"])',
+      const nodes = Array.from(
+        modal.current?.querySelectorAll<HTMLElement>(
+          'input,button:not([tabindex="-1"]),a[href],summary',
+        ) ?? [],
+      ).filter(
+        (node) =>
+          node.tagName === "SUMMARY" || !node.closest("details:not([open])"),
       );
-      const first = nodes?.[0];
-      const last = nodes?.[nodes.length - 1];
+      const first = nodes.at(0);
+      const last = nodes.at(-1);
       if (event.shiftKey && document.activeElement === first) {
         event.preventDefault();
         last?.focus();
@@ -240,45 +251,27 @@ export function CommandPalette({
                 void paste(value);
               }}
             />
-            <ResourceState
-              loading={resource.loading}
-              error={resource.error}
-              onRetry={resource.reload}
-            />
-            <ul id="command-options" role="listbox" aria-label={t("cmdTitle")}>
-              {items.map((item, position) => (
-                <li key={`${item.kind}:${item.id}`} role="presentation">
-                  <button
-                    id={`command-option-${String(position)}`}
-                    role="option"
-                    aria-selected={position === index}
-                    tabIndex={-1}
-                    onMouseEnter={() => {
-                      setChosen(position);
-                    }}
-                    onClick={() => {
-                      openObject(item);
-                    }}
-                  >
-                    <span className="command-kind">
-                      {t(kindLabels[item.kind])}
-                    </span>
-                    <span className="command-name">
-                      {localizedObjectName(
-                        item.kind,
-                        item.name,
-                        locale,
-                        item.english_name,
-                      )}
-                    </span>
-                    <code title={item.id}>{shortId(item.id)}</code>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {!resource.loading && !items.length && (
-              <p className="empty-state">{t("cmdEmpty")}</p>
-            )}
+            <div className="command-results">
+              <ResourceState
+                loading={resource.loading}
+                error={resource.error}
+                onRetry={resource.reload}
+              />
+              <CommandObjectResults
+                items={items}
+                index={index}
+                onChoose={setChosen}
+                onOpen={openObject}
+              />
+              {!resource.loading && !items.length && (
+                <p className="empty-state">{t("cmdEmpty")}</p>
+              )}
+              <CommandModules
+                commands={modules}
+                query={query}
+                onNavigate={navigate}
+              />
+            </div>
             <CommandPaletteFooter
               selected={selected}
               onStartConversation={startConversation}

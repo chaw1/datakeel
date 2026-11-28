@@ -1,5 +1,12 @@
 export const workspaceZh = {
   workbench: "工作台",
+  dataLane: "数据质检与交付",
+  knowledgeLane: "指标与知识图谱",
+  agentsLane: "智能体与评测运维",
+  focusedView: "聚焦视图",
+  allModules: "全部模块",
+  navShowAll: "显示全部模块",
+  navShowFocused: "显示核心模块与当前页面",
   dataGroup: "数据",
   evidenceGroup: "证据与质量",
   operationsGroup: "操作",

@@ -28,12 +28,12 @@ _TRAILING_PUNCT = " ,.;:\uff0c\u3002\uff1b\uff1a"
 
 _DESCRIPTION_OVERRIDES: dict[str, str] = {
     "docs/README.md": (
-        "Complete Datakeel documentation index covering dataset delivery, visual QA, "
-        "Ask data metrics, lineage, controlled MCP actions, deployment, and API reference."
+        "Three lanes for verifiable data and controlled actions: delivery QA, metrics and "
+        "knowledge, Agent Ops, MCP 2.0, Ollama, CI audit and the evaluation flywheel."
     ),
     "docs/README.zh.md": (
-        "Datakeel 完整中文文档目录\uff1a覆盖数据集交付审查\u3001视觉校样\u3001可追溯问数\u3001"
-        "数据血缘\u3001受控 MCP 动作\u3001部署与接口参考\u3002"
+        "Datakeel 三航道文档中心\uff1a数据质检与交付、指标与知识图谱、智能体与评测运维\uff0c"
+        "涵盖 MCP 2.0、Ollama、本地 CI 审计与评测闭环。"
     ),
 }
 
@@ -67,6 +67,8 @@ _STEM_SECTION: dict[str, str] = {
     "actions": "agents",
     "workflows": "agents",
     "agent": "agents",
+    "mcp": "agents",
+    "evaluation": "agents",
     "one-sentence": "agents",
     "identity-access": "agents",
     "action-declarations": "agents",

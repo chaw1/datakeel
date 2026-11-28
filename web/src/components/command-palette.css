@@ -63,6 +63,34 @@
   overflow: auto;
   min-height: 0;
 }
+.command-results {
+  min-height: 0;
+  overflow: auto;
+}
+.command-module-section summary {
+  cursor: pointer;
+  padding-block: calc(var(--space) * 3);
+  color: var(--pencil);
+}
+.command-modules {
+  display: grid;
+}
+.command-modules a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space) calc(var(--space) * 2);
+  padding: calc(var(--space) * 2);
+  border-bottom: 1px solid var(--rule);
+}
+.command-modules a:hover {
+  background: var(--pencil-wash);
+}
+.command-modules small {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: var(--font-xs);
+}
 .command-dialog [role="option"] {
   width: 100%;
   display: grid;

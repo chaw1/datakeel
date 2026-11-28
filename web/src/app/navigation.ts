@@ -35,63 +35,62 @@ export interface NavItem {
   readonly id: Page;
   readonly label: MessageKey;
   readonly icon: IconName;
+  readonly advanced?: boolean;
 }
 
 export const navGroups = [
   {
-    id: "workbench",
-    label: "workbench",
+    id: "dataGroup",
+    label: "dataLane",
     items: [
       { id: "workbench", label: "workbench", icon: "workbench" },
-      { id: "labeling", label: "wbNav", icon: "annotation" },
-    ],
-  },
-  {
-    id: "dataGroup",
-    label: "dataGroup",
-    items: [
       { id: "datasets", label: "dataLibraryLabel", icon: "database" },
-      { id: "catalog", label: "catalogNav", icon: "catalog" },
-      { id: "data-assets", label: "assetMarket", icon: "asset" },
-      { id: "standards", label: "stdNav", icon: "standards" },
-      { id: "ask", label: "askNav", icon: "ask" },
-    ],
-  },
-  {
-    id: "evidenceGroup",
-    label: "evidenceGroup",
-    items: [
       { id: "evidence", label: "evidenceNav", icon: "evidence" },
-      { id: "kg", label: "kgNav", icon: "kg" },
       { id: "quality", label: "dataQuality", icon: "quality" },
-      { id: "quality-rules", label: "dqNav", icon: "rules" },
+      { id: "labeling", label: "wbNav", icon: "annotation", advanced: true },
+      { id: "quality-rules", label: "dqNav", icon: "rules", advanced: true },
+      { id: "catalog", label: "catalogNav", icon: "catalog", advanced: true },
+      {
+        id: "data-assets",
+        label: "assetMarket",
+        icon: "asset",
+        advanced: true,
+      },
+      { id: "standards", label: "stdNav", icon: "standards", advanced: true },
+      {
+        id: "custom-operators",
+        label: "customOperatorsNav",
+        icon: "operator",
+        advanced: true,
+      },
     ],
   },
   {
-    id: "operationsGroup",
-    label: "operationsGroup",
+    id: "knowledgeGroup",
+    label: "knowledgeLane",
     items: [
-      { id: "custom-operators", label: "customOperatorsNav", icon: "operator" },
-      { id: "workflows", label: "workflowsNav", icon: "workflow" },
-      { id: "approvals", label: "approvalsNav", icon: "check" },
-      { id: "runs", label: "runRecords", icon: "activity" },
+      { id: "ask", label: "askNav", icon: "ask" },
+      { id: "kg", label: "kgNav", icon: "kg" },
+      { id: "ontology", label: "ontologyNav", icon: "ontology" },
     ],
   },
   {
     id: "agentsGroup",
-    label: "agentsGroup",
+    label: "agentsLane",
     items: [
       { id: "agent", label: "agentNav", icon: "agent" },
-      { id: "memory", label: "memoryNav", icon: "memory" },
+      { id: "approvals", label: "approvalsNav", icon: "check" },
+      { id: "workflows", label: "workflowsNav", icon: "workflow" },
       { id: "traces", label: "tracesNav", icon: "trace" },
+      { id: "runs", label: "runRecords", icon: "activity", advanced: true },
+      { id: "memory", label: "memoryNav", icon: "memory", advanced: true },
     ],
   },
-  {
-    id: "modelsGroup",
-    label: "modelsGroup",
-    items: [{ id: "ontology", label: "ontologyNav", icon: "ontology" }],
-  },
-] as const;
+] as const satisfies readonly {
+  id: string;
+  label: MessageKey;
+  items: readonly NavItem[];
+}[];
 
 export type NavGroupId = (typeof navGroups)[number]["id"];
 
@@ -118,7 +117,7 @@ export function parentRouteForObject(kind: ObjectKind): {
   if (kind === "dataset" || kind === "file" || kind === "version") {
     return {
       groupId: "dataGroup",
-      groupLabel: "dataGroup",
+      groupLabel: "dataLane",
       page: "datasets",
       label: "dataLibraryLabel",
     };
@@ -126,7 +125,7 @@ export function parentRouteForObject(kind: ObjectKind): {
   if (kind === "table" || kind === "column" || kind === "metric") {
     return {
       groupId: "dataGroup",
-      groupLabel: "dataGroup",
+      groupLabel: "dataLane",
       page: "catalog",
       label: "catalogNav",
     };
@@ -134,14 +133,14 @@ export function parentRouteForObject(kind: ObjectKind): {
   if (kind === "term") {
     return {
       groupId: "dataGroup",
-      groupLabel: "dataGroup",
+      groupLabel: "dataLane",
       page: "standards",
       label: "stdNav",
     };
   }
   return {
-    groupId: "operationsGroup",
-    groupLabel: "operationsGroup",
+    groupId: "agentsGroup",
+    groupLabel: "agentsLane",
     page: "runs",
     label: "runRecords",
   };
@@ -169,8 +168,8 @@ export function findNavLocation(
   }
   if (page === "tasks" || page === "action-runs") {
     return {
-      groupId: "operationsGroup",
-      groupLabel: "operationsGroup",
+      groupId: "agentsGroup",
+      groupLabel: "agentsLane",
       itemId: "runs",
       itemLabel: "runRecords",
     };
@@ -187,7 +186,7 @@ export function findNavLocation(
   ) {
     return {
       groupId: "dataGroup",
-      groupLabel: "dataGroup",
+      groupLabel: "dataLane",
       itemId: "datasets",
       itemLabel: "dataLibraryLabel",
     };

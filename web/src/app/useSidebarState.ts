@@ -34,9 +34,16 @@ function readGroups(): NavGroupId[] {
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
+    const route = readRoute();
+    const activeGroup = findNavLocation(
+      route.page,
+      route.object?.kind,
+    )?.groupId;
     return parsed.filter(
       (item): item is NavGroupId =>
-        typeof item === "string" && validGroupIds.has(item),
+        typeof item === "string" &&
+        validGroupIds.has(item) &&
+        item !== activeGroup,
     );
   } catch {
     return [];

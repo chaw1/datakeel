@@ -2,6 +2,25 @@
 
 [English](README.md) · [仓库首页](../README.zh.md) · [接口参考](API_REFERENCE.zh.md)
 
+## 先选一条航道
+
+Datakeel 将**可核验数据与受控动作平面**放在同一工作台。侧栏默认用**聚焦视图**展示 11 个核心模块，**全部模块**展开高级工具。聚焦视图始终保留当前高级模块的入口，从对象档案或深链接进入也不迷路。`⌘K / Ctrl+K` 查找任意对象或模块，`⌘J / Ctrl+J` 打开页面感知 Copilot。
+
+| 航道 | 第一项任务 | 指南 |
+| --- | --- | --- |
+| **数据质检与交付** | 审证据、查质量，交付可核验的版本 | [5 分钟交付案例](DATASET_DELIVERY.zh.md) · [训练集](TRAINING.zh.md) |
+| **指标与知识图谱** | 解释一个指标，或核对图谱断言的来源 | [问数](ASK.zh.md) · [知识图谱](KG.md) |
+| **智能体与评测运维** | 规划任务、签批动作、查轨迹并对比评测 | [智能体](AGENT.md) · [工作流](WORKFLOWS.md) · [评测](EVALUATION.md) |
+
+## v0.28 源码能力展示
+
+以下能力已在当前源码中提供，集成发布前包版本保持 0.27.1。
+
+- **MCP 2.0 网关：** `streamable-http`、`--profile` 范围、领域资源、治理 Prompts 与只读计划/工作流状态；动作工具只准备计划，人工在 MCP 之外签批并执行。 [MCP 指南](MCP.md)
+- **本机与 CI 即开即用：** Ollama 兼容回环模型无需 API Key。`uv run datakeel audit ./my-dataset --fail-on-leakage --fail-under 80` 使用临时本地工作区，门禁不通过返回非零。 [本机模型](AGENT.md#local-openai-compatible-models)
+- **Agent Ops 与 Eval Diff：** 调用轨迹页看运行指标、缓存词元和费用；`eval-intents` 测规划，`agent export-golden` 脱敏导出草稿，审阅样例绑定后回放、比较退步与修复。 [评测闭环](EVALUATION.md)
+- **受控扩展：** HITL 拒绝重规划、页面感知 Copilot、Provider 提示缓存、`$DATAKEEL_HOME/{agents,workflows}/*.yaml` 声明式覆盖与只读 `parallel_tools`。 [智能体扩展](AGENT.md) · [工作流声明](WORKFLOWS.md)
+
 ## 从这里开始
 
 - **试用工作台。** 启动离线演示，查看样本证据，再跟随一项改动完成审阅和签批。 [快速上手](../README.zh.md#快速上手) · [演示导览](DEMO.md)
@@ -49,6 +68,8 @@
 
 | 文档 | 说明 | 语言 |
 | --- | --- | --- |
+| [MCP 2.0 网关](MCP.md) | Streamable HTTP、profile、领域资源、治理 Prompts 与只读状态回查 | EN / ZH |
+| [评测闭环](EVALUATION.md) | eval-intents、会话转 Golden 草稿、多模型切片与历史对比 | EN / ZH |
 | [受控动作结果](ACTIONS.md) | 冻结计划摘要、有效期、可逆性标识、一次性审批以及恢复暂停的 Agent 断点 | EN / ZH |
 | [确定性工作流](WORKFLOWS.md) | YAML 工作流合同、CLI/HTTP/SSE 执行、意图路由校验与审批暂停恢复 | EN / ZH |
 | [委派与记忆](AGENT.md) | 嵌套只读子 Agent、不可信工具信封、canary 泄漏拦截、跨会话记忆与持久预算 | EN / ZH |

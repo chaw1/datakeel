@@ -99,14 +99,58 @@ def _llms_featured_links(config: SiteConfig) -> list[str]:
     ]
 
 
+def _llms_showcase_section(config: SiteConfig) -> list[str]:
+    return [
+        "## v0.28 Source Showcase",
+        "",
+        (
+            "Verifiable Data & Controlled Action Plane. "
+            "Package versions remain 0.27.1 until integration."
+        ),
+        (
+            "- Navigation: Focused view starts with 11 core modules in Data Delivery & QA, "
+            "Metrics & Knowledge, and Agents, Workflows & Ops. All modules reveals advanced "
+            "entries; active advanced pages stay visible. Cmd/Ctrl+K finds objects and modules."
+        ),
+        (
+            f"- [MCP 2.0 Gateway]({config.absolute_url('docs/mcp/')}): streamable-http, stdio "
+            "and legacy SSE; --profile and --dataset scopes, domain resources, governance "
+            "prompts and read-only plan/workflow status. Action tools only prepare plans; "
+            "human approval and execution remain in the Web UI or CLI."
+        ),
+        (
+            f"- [Zero-key local models]({config.absolute_url('docs/agent/')}"
+            "#local-openai-compatible-models): Ollama-compatible loopback endpoints need no "
+            "API key. Install and serve a tool-capable model; local inference accounting "
+            "defaults to $0, excluding hardware and energy."
+        ),
+        (
+            "- Zero-friction CI: `datakeel audit ./my-dataset --fail-on-leakage --fail-under 80` "
+            "uses a temporary local workspace without a running application; failed gates "
+            "return nonzero."
+        ),
+        (
+            f"- [Agent Ops & evaluation flywheel]({config.absolute_url('docs/evaluation/')}): "
+            "Traces Ops KPIs, cached tokens/cost and Eval Diff; eval-intents benchmarks "
+            "planning, agent export-golden creates sanitized drafts for fixture review and replay."
+        ),
+        (
+            f"- [Agent extensions]({config.absolute_url('docs/agent/')}): HITL rejection "
+            "replanning, Page-Aware Copilot, provider prompt caching, declarative "
+            "$DATAKEEL_HOME/{agents,workflows}/*.yaml overlays and read-only parallel_tools."
+        ),
+        "",
+    ]
+
+
 def build_llms_txt(docs: Sequence[DocEntry], config: SiteConfig) -> str:
     """Build a concise llms.txt index following the llms.txt specification."""
     lines = [
         "# Datakeel",
         "",
         (
-            "> Local-first, Apache-2.0 workbench for auditable AI datasets, traceable business "
-            "metrics with lineage, and human-approved Agent/MCP controlled actions."
+            "> Verifiable Data & Controlled Action Plane: a local-first Apache-2.0 workspace "
+            "for dataset QA and delivery, traceable metrics, and governed agents."
         ),
         "",
         "## Quick Start",
@@ -125,6 +169,7 @@ def build_llms_txt(docs: Sequence[DocEntry], config: SiteConfig) -> str:
         f"- [Extended LLM Reference]({config.absolute_url('llms-full.txt')})",
         "",
         *_llms_featured_links(config),
+        *_llms_showcase_section(config),
     ]
     by_section: dict[str, list[DocEntry]] = defaultdict(list)
     section_names: dict[str, str] = {}
@@ -191,7 +236,7 @@ def build_llms_full_txt(docs: Sequence[DocEntry], config: SiteConfig) -> str:
         f"- Repository: {config.repo_url}",
         "- Stack: Python 3.12, FastAPI, SQLite / PostgreSQL, Local / S3 storage, React SPA, MCP",
         "",
-        "## Three Core Workflows",
+        "## Three Focused Lanes",
         "",
     ]
     for pillar in pillars_for("en"):
@@ -209,13 +254,16 @@ def build_llms_full_txt(docs: Sequence[DocEntry], config: SiteConfig) -> str:
         lines.extend([f"### {faq.question}", faq.answer, ""])
 
     lines.extend(_llms_walkthrough_section(config))
+    lines.extend(_llms_showcase_section(config))
     lines.extend(
         [
             "## MCP Server Integration",
             "",
             (
                 "Datakeel exposes audited read and plan-preparation tools over local stdio "
-                "(`uv run datakeel mcp`) or loopback SSE (`uv run datakeel mcp --transport sse`). "
+                "(`uv run datakeel mcp`), loopback Streamable HTTP "
+                "(`uv run datakeel mcp --transport streamable-http --profile delivery`) "
+                "or legacy SSE. "
                 "MCP never exposes approval or write-execution tools; humans sign plans."
             ),
             "",

@@ -5,8 +5,10 @@ import { Icon } from "../components/Icon";
 import { useI18n } from "../i18n/useI18n";
 
 import { findNavLocation, navGroups } from "./navigation";
+import { useNavigationFocus } from "./useNavigationFocus";
+import "./navigation.css";
 
-import type { NavGroupId, Page } from "./navigation";
+import type { NavGroupId, NavItem, Page } from "./navigation";
 import type { Dataset } from "../api/types";
 import type { ObjectKind } from "../features/object/navigation";
 
@@ -32,6 +34,7 @@ export function Sidebar({
   onToggleGroup?: (groupId: NavGroupId) => void;
 }) {
   const { t } = useI18n();
+  const { allModules, toggleModules } = useNavigationFocus();
   const [internalCollapsed, setInternalCollapsed] = useState(false);
   const [internalGroups, setInternalGroups] = useState<NavGroupId[]>([]);
   const isCollapsed = collapsed ?? internalCollapsed;
@@ -83,9 +86,31 @@ export function Sidebar({
           <Icon name="sidebar" size={15} />
         </button>
       </div>
-      <nav className="nav" aria-label={t("mainNavigation")}>
+      <button
+        type="button"
+        className="nav-view-toggle"
+        aria-label={t(allModules ? "allModules" : "focusedView")}
+        aria-expanded={allModules}
+        aria-controls="primary-navigation"
+        title={t(allModules ? "navShowFocused" : "navShowAll")}
+        onClick={toggleModules}
+      >
+        <Icon name={allModules ? "grid" : "layers"} size={15} />
+        <span>{t(allModules ? "allModules" : "focusedView")}</span>
+        <Icon name="chevron" size={12} />
+      </button>
+      <nav
+        id="primary-navigation"
+        className="nav"
+        aria-label={t("mainNavigation")}
+      >
         {navGroups.map((group) => {
-          const groupCollapsed = activeCollapsedGroups.includes(group.id);
+          const items: readonly NavItem[] = group.items;
+          const activeAdvanced = items.some(
+            (item) => item.id === activeItemId && item.advanced,
+          );
+          const groupCollapsed =
+            activeCollapsedGroups.includes(group.id) && !activeAdvanced;
           return (
             <div
               className="nav-group"
@@ -97,6 +122,7 @@ export function Sidebar({
                 type="button"
                 className="nav-group-toggle"
                 aria-expanded={!groupCollapsed}
+                aria-controls={`nav-${group.id}`}
                 onClick={() => {
                   handleToggleGroup(group.id);
                 }}
@@ -106,38 +132,46 @@ export function Sidebar({
               </button>
               <div
                 className="nav-group-items"
+                id={`nav-${group.id}`}
                 hidden={!isCollapsed && groupCollapsed}
               >
-                {group.items.map((item) => {
-                  const isActive =
-                    page === item.id ||
-                    (activeItemId === item.id && page !== "object");
-                  return (
-                    <a
-                      key={item.id}
-                      href={`#/${item.id}`}
-                      className={`nav-item ${isActive || activeItemId === item.id ? "active" : ""}`}
-                      aria-current={page === item.id ? "page" : undefined}
-                      aria-label={t(item.label)}
-                      title={t(item.label)}
-                    >
-                      <Icon name={item.icon} />
-                      <span className="nav-item-label">{t(item.label)}</span>
-                      {item.id === "datasets" && (
-                        <span className="nav-count">{datasets.length}</span>
-                      )}
-                      {item.id === "approvals" && (
-                        <span
-                          className="nav-count"
-                          aria-label={t("workingCount", { count: pending })}
-                          data-pending-count={pending}
-                        >
-                          {pending}
-                        </span>
-                      )}
-                    </a>
-                  );
-                })}
+                {items
+                  .filter(
+                    (item) =>
+                      allModules || !item.advanced || item.id === activeItemId,
+                  )
+                  .map((item) => {
+                    const isActive =
+                      page === item.id ||
+                      (activeItemId === item.id && page !== "object");
+                    return (
+                      <a
+                        key={item.id}
+                        href={`#/${item.id}`}
+                        className={`nav-item ${isActive || activeItemId === item.id ? "active" : ""}`}
+                        aria-current={
+                          activeItemId === item.id ? "page" : undefined
+                        }
+                        aria-label={t(item.label)}
+                        title={t(item.label)}
+                      >
+                        <Icon name={item.icon} />
+                        <span className="nav-item-label">{t(item.label)}</span>
+                        {item.id === "datasets" && (
+                          <span className="nav-count">{datasets.length}</span>
+                        )}
+                        {item.id === "approvals" && (
+                          <span
+                            className="nav-count"
+                            aria-label={t("workingCount", { count: pending })}
+                            data-pending-count={pending}
+                          >
+                            {pending}
+                          </span>
+                        )}
+                      </a>
+                    );
+                  })}
               </div>
             </div>
           );

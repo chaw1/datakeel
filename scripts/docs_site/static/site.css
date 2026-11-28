@@ -349,6 +349,18 @@ pre {
   line-height: 1.6;
 }
 
+.showcase-commands {
+  max-width: 100%;
+  margin-top: 18px;
+  padding: 14px 16px;
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--code-bg);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
 .copy-btn {
   padding: 3px 9px;
   border-radius: 4px;
