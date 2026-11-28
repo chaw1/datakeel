@@ -36,6 +36,10 @@ class _AccelModule(Protocol):
         self, hashes: Sequence[int], threshold: int, prefix_bits: int, mode: MatchMode
     ) -> list[HashPair]: ...
 
+    def compare_cross(
+        self, hashes: Sequence[int], partitions: Sequence[int], threshold: int
+    ) -> list[HashPair]: ...
+
 
 def _load_accel() -> _AccelModule:
     return cast("_AccelModule", import_module("datakeel_accel"))
@@ -144,6 +148,93 @@ def compare_hashes(
             )
     return HashComparison(
         pairs=tuple(compare_python(hashes, threshold, prefix_bits, mode)),
+        implementation="python",
+        implementation_version=PYTHON_VERSION,
+    )
+
+
+def _validate_cross(hashes: Sequence[int], partitions: Sequence[int], threshold: int) -> None:
+    _validate(hashes, threshold, 0, "exact")
+    if len(partitions) != len(hashes) or any(
+        not _in_range(value, (1 << HASH_BITS) - 1) for value in partitions
+    ):
+        msg = "Partitions must match hashes in length and contain unsigned 64-bit integers"
+        raise ValidationError(msg)
+
+
+def _cross_segments(
+    hashes: Sequence[int], partitions: Sequence[int], threshold: int
+) -> list[tuple[int, int, dict[int, dict[int, list[int]]]]]:
+    count = threshold + 1 if threshold < HASH_BITS else 1
+    width, extra = divmod(HASH_BITS, count)
+    segments: list[tuple[int, int, dict[int, dict[int, list[int]]]]] = []
+    offset = 0
+    for segment in range(count):
+        bits = width + int(segment < extra)
+        mask = (1 << bits) - 1 if threshold < HASH_BITS else 0
+        buckets: dict[int, dict[int, list[int]]] = defaultdict(lambda: defaultdict(list))
+        for index, value in enumerate(hashes):
+            buckets[(value >> offset) & mask][partitions[index]].append(index)
+        segments.append((offset, mask, buckets))
+        offset += bits
+    return segments
+
+
+def compare_cross_python(
+    hashes: Sequence[int], partitions: Sequence[int], threshold: int = 8
+) -> list[HashPair]:
+    """Find exact direct pairs across partitions without materializing within-split pairs."""
+    _validate_cross(hashes, partitions, threshold)
+    if len(set(partitions)) <= 1:
+        return []
+    segments = _cross_segments(hashes, partitions, threshold)
+    pairs: list[HashPair] = []
+    for left, value in enumerate(hashes):
+        candidates = {
+            right
+            for offset, mask, buckets in segments
+            for partition, indices in buckets[(value >> offset) & mask].items()
+            if partition != partitions[left]
+            for right in indices
+            if right > left
+        }
+        pairs.extend(
+            (left, right, distance)
+            for right in sorted(candidates)
+            if (distance := (value ^ hashes[right]).bit_count()) <= threshold
+        )
+    return pairs
+
+
+def compare_cross_hashes(
+    hashes: Sequence[int],
+    partitions: Sequence[int],
+    threshold: int = 8,
+    *,
+    accel: AccelMode | None = None,
+) -> HashComparison:
+    """Select lossless cross-partition comparison, supporting older optional installations."""
+    _validate_cross(hashes, partitions, threshold)
+    selection = accel if accel is not None else get_settings().accel
+    if selection != "off":
+        try:
+            extension = _load_accel()
+            kernel = extension.compare_cross
+        except (ImportError, OSError, AttributeError) as error:
+            if selection == "required":
+                msg = (
+                    "DATAKEEL_ACCEL=required needs the optional datakeel-accel compare_cross "
+                    "kernel; rebuild and install it from accel/ with maturin"
+                )
+                raise ExecutionError(msg) from error
+        else:
+            return HashComparison(
+                pairs=tuple(kernel(hashes, partitions, threshold)),
+                implementation="rust",
+                implementation_version=extension.__version__,
+            )
+    return HashComparison(
+        pairs=tuple(compare_cross_python(hashes, partitions, threshold)),
         implementation="python",
         implementation_version=PYTHON_VERSION,
     )

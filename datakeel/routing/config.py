@@ -68,7 +68,9 @@ def _provider_errors(
     models.update(config.fallbacks)
     models.update(config.fallbacks.values())
     declared = {price.model: price.provider for price in prices.models}
-    local_only = {price.model for price in prices.models if price.source.startswith("local-loopback-")}
+    local_only = {
+        price.model for price in prices.models if price.source.startswith("local-loopback-")
+    }
     errors: list[str] = []
     for model in sorted(models):
         location = f"providers.{provider}.models.{model}"

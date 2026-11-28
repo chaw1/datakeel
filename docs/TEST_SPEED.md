@@ -12,6 +12,60 @@ GitHub CI runs the same commands split across parallel jobs; see [CI layout](#ci
 `-m 'not integration'` 不变，总覆盖率仍须达到 85%，合并报告后仍执行领域覆盖率检查。
 GitHub CI 把同一组命令拆到多个并行 job 上执行，见下文「CI 分片」。
 
+## Local feedback: check-fast / 本地快速反馈
+
+`make check-fast` targets a sub-60-second edit/verify cycle on a prepared development
+machine. Prepare the normal locked Python environment, install frontend dependencies with
+`npm ci --prefix web --ignore-scripts`, and run `make check-rust` once to build and install
+the optional extension. Dependency installation and Rust compilation are separate from
+this feedback budget; missing tools or an outdated extension fail explicitly.
+
+`make check-fast` 面向已准备好的本地开发环境，目标是在 60 秒内完成一次编辑后的检查。
+先准备锁定的 Python 环境，用上述命令安装前端依赖，再用 `make check-rust` 构建并安装
+扩展。安装和 Rust 编译不计入反馈预算；工具缺失或旧扩展不会被跳过。
+
+The target first runs `check-public`, then supervises at most four independent subprocesses:
+
+- Repository-wide Ruff format/lint, strict Pyright for all `datakeel` and the optional
+  extension interface, source-size, persistence-row boundaries, frozen schema and
+  `lint-imports` checks, with their existing settings and thresholds.
+- Every command in `web/package.json`'s `lint` chain, plus `npm run typecheck`. Lint
+  stages are independent reads and run concurrently, with the same arguments, web working
+  directory and locked local executables. ESLint starts early because it dominates the
+  sequential script. No frontend source or generated assets are rewritten.
+- The complete `tests/operators/evidence`, `tests/training` and `tests/quality` directories,
+  plus regression tests for this runner, source-size traversal and the cross-split benchmark.
+  The exact fixed list is `FAST_TESTS` in [the runner](../scripts/check_fast.py). Pytest is
+  serial inside its subprocess (`-n0`); the existing `not integration` default remains.
+
+入口先执行 `check-public`，再以最多四个子进程并发运行上述全仓静态检查、完整前端 lint
+链和类型检查，以及固定的本地测试子集。前端各步只读，参数和检查项目完整保留；按实际
+耗时提前派发 ESLint。测试选择不依赖 Git diff、历史覆盖率或缓存，不会改变完整门禁的收集。
+
+Every selected check runs even when another fails. Nonzero exits, missing executables and
+60-second per-command timeouts fail the target. `artifacts/check-fast.json` retains commands,
+working directories, diagnostics and individual/combined wall times. The report's combined
+time excludes the preceding public scan; use `/usr/bin/time -p make check-fast` for the
+whole command. Runtime depends on machine load; the budget is a measured feedback target.
+
+任一步失败不会取消其它已选择的检查；非零退出、工具缺失和单命令 60 秒超时均报错。
+JSON 保留命令、工作目录、输出和耗时；整条命令计时需包含前置公开扫描。
+
+Measured 2026-11-28 on Apple M5 Pro (15 logical CPUs, 48 GiB), macOS 26.3.2 and
+CPython 3.12.13: the complete command passed in **52.97 seconds**, including the public
+scan, all fifteen supervised checks and 1,056 passing pytest cases. This is one observed
+run on a shared machine with installed dependencies; no lint-result cache was used.
+
+2026-11-28 本机实测整条命令 52.97 秒全绿，包含公开扫描、十五个子进程检查和 1,056 个
+测试；依赖已安装，未使用 lint 结果缓存。共享机器负载会影响实际时间。
+
+`make check` and all its existing prerequisites and recipes are unchanged. It remains the
+authoritative release gate, including Rust hygiene, the complete test collection, total and
+module coverage, scale smoke and its negative control, frontend tests/build and license audits. The fast
+subset establishes no full-suite coverage claim.
+
+`make check` 的既有依赖和命令均未改动，仍是正式发布门禁；快测子集不能证明全量覆盖率。
+
 ## Scheduling options / 调度方式比较
 
 | Option / 方式 | Behavior / 行为 | Fit here / 本仓取舍 |

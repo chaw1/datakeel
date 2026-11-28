@@ -4,6 +4,7 @@
 """Enforce source-size limits independently of style rules."""
 
 import ast
+from collections.abc import Iterator
 from pathlib import Path
 
 from rich.console import Console
@@ -24,20 +25,38 @@ KG_EVAL_PACKAGE_LIMIT = 1500
 EXTRACTION_RUNTIME_PACKAGE_LIMIT = 600
 
 
+def _functions(tree: ast.AST) -> Iterator[ast.FunctionDef | ast.AsyncFunctionDef]:
+    pending = [tree]
+    while pending:
+        node = pending.pop()
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            yield node
+        # Function definitions are statements. Expressions and match patterns cannot
+        # contain them; still descend through classes, handlers and match-case bodies.
+        pending.extend(
+            child
+            for child in ast.iter_child_nodes(node)
+            if not isinstance(child, (ast.expr, ast.pattern))
+        )
+
+
+def _python_violations(path: Path, limit: int) -> list[str]:
+    source = path.read_text()
+    problems = [f"{path}: file exceeds {limit} lines"] if len(source.splitlines()) > limit else []
+    for node in _functions(ast.parse(source)):
+        length = (node.end_lineno or node.lineno) - node.lineno + 1
+        if length > FUNCTION_LIMIT:
+            problems.append(f"{path}:{node.lineno}: {node.name} has {length} lines")
+    return problems
+
+
 def violations() -> list[str]:
     """Find oversized hand-written Python and TypeScript components."""
     problems: list[str] = []
     for root in ("datakeel", "tests", "scripts", "examples"):
         for path in Path(root).rglob("*.py"):
-            source = path.read_text()
             limit = TEST_FILE_LIMIT if root == "tests" else PYTHON_FILE_LIMIT
-            if len(source.splitlines()) > limit:
-                problems.append(f"{path}: file exceeds {limit} lines")
-            for node in ast.walk(ast.parse(source)):
-                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                    length = (node.end_lineno or node.lineno) - node.lineno + 1
-                    if length > FUNCTION_LIMIT:
-                        problems.append(f"{path}:{node.lineno}: {node.name} has {length} lines")
+            problems.extend(_python_violations(path, limit))
     problems.extend(
         f"{path}: component exceeds {COMPONENT_LIMIT} lines"
         for path in Path("web/src").rglob("*.tsx")

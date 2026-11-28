@@ -6,18 +6,18 @@ use rayon::prelude::*;
 type Pair = (usize, usize, u32);
 
 #[derive(Clone, Copy)]
-struct Segment {
-    offset: u32,
-    mask: u64,
+pub(super) struct Segment {
+    pub(super) offset: u32,
+    pub(super) mask: u64,
 }
 
 impl Segment {
-    fn key(self, hash: u64) -> u64 {
+    pub(super) fn key(self, hash: u64) -> u64 {
         (hash >> self.offset) & self.mask
     }
 }
 
-fn segments(threshold: u32) -> Vec<Segment> {
+pub(super) fn segments(threshold: u32) -> Vec<Segment> {
     let count = threshold + 1;
     let mut offset = 0;
     (0..count)

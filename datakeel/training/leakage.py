@@ -16,7 +16,11 @@ from datakeel.core.training_models import (
     SplitSet,
     TrainingSample,
 )
-from datakeel.operators.evidence.near_duplicate_hashes import compare_hashes
+from datakeel.operators.evidence.near_duplicate_hashes import (
+    HashPair,
+    compare_cross_hashes,
+    compare_hashes,
+)
 
 type SignalPair = tuple[int, int, LeakageKind, int, str]
 UNIFORM_COLOR_THRESHOLD = 12
@@ -53,14 +57,26 @@ def _equal_pairs(samples: tuple[TrainingSample, ...], field: str) -> Iterator[Si
             )
 
 
-def _image_pairs(samples: tuple[TrainingSample, ...], threshold: int) -> Iterator[SignalPair]:
+def _hash_pairs(
+    values: list[tuple[int, int]], threshold: int, partitions: tuple[int, ...] | None
+) -> tuple[HashPair, ...]:
+    hashes = [value for _, value in values]
+    return (
+        compare_hashes(hashes, threshold, mode="exact")
+        if partitions is None
+        else compare_cross_hashes(hashes, [partitions[index] for index, _ in values], threshold)
+    ).pairs
+
+
+def _image_pairs(
+    samples: tuple[TrainingSample, ...], threshold: int, partitions: tuple[int, ...] | None
+) -> Iterator[SignalPair]:
     values = [
         (index, value)
         for index, sample in enumerate(samples)
         if (value := sample.image_hash) is not None
     ]
-    comparison = compare_hashes([value for _, value in values], threshold, mode="exact")
-    for left, right, distance in comparison.pairs:
+    for left, right, distance in _hash_pairs(values, threshold, partitions):
         if not _image_confirmation(samples[values[left][0]], samples[values[right][0]]):
             continue
         yield (
@@ -81,20 +97,27 @@ def signal_pairs(
     samples: tuple[TrainingSample, ...], request: SplitRequest
 ) -> Iterator[SignalPair]:
     """Yield all direct measured edges, using lossless comparison rather than prefix blocking."""
+    yield from _signal_pairs(samples, request, None)
+
+
+def _signal_pairs(
+    samples: tuple[TrainingSample, ...], request: SplitRequest, partitions: tuple[int, ...] | None
+) -> Iterator[SignalPair]:
     yield from _equal_pairs(samples, "exact")
     yield from _equal_pairs(samples, "group")
-    yield from _image_pairs(samples, request.image_threshold)
-    yield from _text_pairs(samples, request.text_threshold)
+    yield from _image_pairs(samples, request.image_threshold, partitions)
+    yield from _text_pairs(samples, request.text_threshold, partitions)
 
 
-def _text_pairs(samples: tuple[TrainingSample, ...], threshold: int) -> Iterator[SignalPair]:
+def _text_pairs(
+    samples: tuple[TrainingSample, ...], threshold: int, partitions: tuple[int, ...] | None
+) -> Iterator[SignalPair]:
     values = [
         (index, value)
         for index, sample in enumerate(samples)
         if (value := sample.text_hash) is not None
     ]
-    comparison = compare_hashes([value for _, value in values], threshold=threshold, mode="exact")
-    for left, right, distance in comparison.pairs:
+    for left, right, distance in _hash_pairs(values, threshold, partitions):
         left_sample, right_sample = samples[values[left][0]], samples[values[right][0]]
         if left_sample.file.sha256 and left_sample.file.sha256 == right_sample.file.sha256:
             continue
@@ -126,8 +149,9 @@ def _text_confirmation(left: TrainingSample, right: TrainingSample) -> bool:
 def leakage_report(samples: tuple[TrainingSample, ...], split: SplitSet) -> LeakageReport:
     """Measure direct cross-partition signals, preserving older snapshots without text hashes."""
     assignments: dict[str, SplitName] = {member.sample_id: member.split for member in split.members}
+    partitions = tuple(("train", "val", "test").index(assignments[s.file.id]) for s in samples)
     pairs: list[LeakagePair] = []
-    for left, right, kind, distance, detail in signal_pairs(samples, split.request):
+    for left, right, kind, distance, detail in _signal_pairs(samples, split.request, partitions):
         if kind == "text" and split.algorithm_version == "1.2-primary-no-text":
             continue
         left_id, right_id = samples[left].file.id, samples[right].file.id

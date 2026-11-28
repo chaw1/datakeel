@@ -152,3 +152,59 @@ Python 两项百万哈希尝试均在真实 600 秒进程时限结束时被终�
 On the generated 1,000-image evidence corpus, the default prefix mode recovered 48/52 direct pairs and 47/51 validation-to-training pairs. Exact mode recovered 52/52 and 51/51, with precision and recall both 1.0. Evidence macro precision/recall also reached 1.0 in exact mode; prefix macro precision was 1.0 and recall 0.989542. Both evaluations run the actual extraction DAG and query contracts, with the same independently generated gold. The evaluation subprocess deliberately discards inherited service/configuration variables; it uses `auto` backend selection in its isolated environment and records the actual implementation.
 
 在生成的 1,000 张图片证据集上，默认 prefix 模式找到了 48/52 对直接样本、47/51 对 val→train 样本。exact 找到了 52/52 和 51/51，两类 precision、recall 均为 1.0。exact 证据宏平均 precision、recall 同样为 1.0；prefix 宏平均 precision 为 1.0、recall 为 0.989542。两次评测都执行真实抽取 DAG 和查询合同，对照同一份独立生成的 gold。评测子进程会清除继承的服务/配置变量，在隔离环境里使用 `auto` 选择实现并记录实际归属。
+
+## Cross-split leakage search / 跨分区泄漏搜索
+
+`datakeel_accel.compare_cross(hashes, partitions, threshold=8)` returns the same sorted
+`(left_index, right_index, distance)` triples as exact comparison followed by filtering
+unequal partition labels. Hashes and labels are unsigned 64-bit integers; lengths must
+match and the inclusive threshold remains 0–64. Labels need not be contiguous or sorted.
+The kernel releases the GIL and uses the existing Rayon dependency; no crates were added.
+
+`compare_cross` 在分段索引内按分区组织候选，只比较不同分区的连续组，不生成随后要丢弃的
+同分区样本对。它仍使用 `threshold + 1` 段保证召回、完整距离确认、跨段去重和最终排序；
+阈值 64 时直接比较不同分区，单一分区立即返回空结果。全部真实跨分区结果仍可能有平方
+规模，这个 API 不截断结果、不扩展传递关系。
+
+Training leakage reports use this kernel for dHash and text SimHash. Uniform-image color
+confirmation, short numeric-template confirmation, missing-hash index mapping, exact/group
+signals, legacy snapshots and final report ordering are unchanged. Split construction still
+uses all direct edges so connected components cannot be separated by partition pruning.
+Image decoding and text normalization remain in Python.
+
+`DATAKEEL_ACCEL=off` uses the deterministic partition-aware Python fallback without importing
+the extension. `auto` also falls back when an older extension lacks `compare_cross`;
+`required` raises an installation error. Rust tests and Python brute-force parity tests cover
+all 65 thresholds, interleaved/repeated labels, empty/single-split inputs, unsigned extremes,
+direct cross-prefix matches and invalid inputs. Report tests compare with the original
+unfiltered signals under all three backend settings, including legacy snapshots.
+
+训练报告沿用 `DATAKEEL_ACCEL` 配置；禁用时不导入扩展，自动模式兼容尚未提供新内核的
+旧安装，强制模式明确报错。分组生成仍保留全量边，报告中的颜色、模板确认和旧快照规则不变。
+
+Reproduce the local synthetic kernel benchmark after `make check-rust`:
+
+```sh
+uv run python -m scripts.cross_split_benchmark --size 1500 --repeats 5
+```
+
+Measured 2026-11-28 on Apple M5 Pro (15 logical CPUs, 48 GiB), macOS 26.3.2,
+CPython 3.12.13 and the release extension built with Rust 1.96.0. These are five-call
+medians on generated data, including validation and Python result conversion, excluding
+generation/imports and result-digest computation. All backend output digests matched.
+They are kernel measurements on a shared machine, without a statistical confidence claim.
+
+| Generated workload (1,500 hashes) | Python cross / ms | Rust cross / ms | Previous Rust + filter / ms |
+| --- | ---: | ---: | ---: |
+| Random, 15 planted cross-prefix pairs | 3.812 | 0.867 | 0.957 |
+| Identical hashes, 99% / 1% split (22,275 pairs) | 11.508 | 3.999 | 235.056 |
+| Identical hashes, one split (0 pairs) | 0.495 | 0.220 | 236.660 |
+
+The skewed repeat case was 58.8× faster than the former native post-filtering path and
+2.9× faster than the improved Python fallback. Distributions with many cross-split matches
+still pay the cost of producing them; these figures do not estimate real-image throughput.
+The benchmark fails before reporting a speedup if any backend's result digest differs.
+
+偏斜重复样本相对旧 Rust 后过滤路径提速 58.8 倍，相对改进后的 Python 回退提速 2.9 倍；
+这些是人工输入上的内核数据，不代表真实图片流水线吞吐。任意实现的输出摘要不一致时，
+基准直接失败，不生成成功的速度报告。

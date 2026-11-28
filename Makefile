@@ -12,6 +12,11 @@ check: check-public check-rust check-python check-scale check-web check-licenses
 check-public:
 	uv run python scripts/check_public_worktree.py
 
+# Local feedback only; the complete release gate above remains authoritative.
+.PHONY: check-fast
+check-fast: check-public
+	uv run python -m scripts.check_fast
+
 check-rust:
 	@command -v cargo >/dev/null 2>&1 || { echo "Rust toolchain required: install cargo, rustfmt and clippy with https://rustup.rs/"; exit 1; }
 	cd accel && cargo fmt --check

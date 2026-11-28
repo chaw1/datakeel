@@ -3,9 +3,11 @@
 
 """Direct pair evidence and independent clean controls for all four checked signals."""
 
+import pytest
+
 from datakeel.core.models import FileItem, utcnow
 from datakeel.core.training_models import SplitRatios, SplitRequest, SplitSet, TrainingSample
-from datakeel.training.leakage import leakage_report
+from datakeel.training.leakage import leakage_report, signal_pairs
 from datakeel.training.splitting import distributions, split_samples
 
 
@@ -159,3 +161,50 @@ def test_generated_split_co_locates_text_duplicate_components() -> None:
         )
     }
     assert len({unguarded[identity] for identity in ("a", "b", "c")}) > 1
+
+
+@pytest.mark.parametrize("accel", ["off", "auto", "required"])
+@pytest.mark.parametrize("legacy", [False, True])
+def test_partition_pruning_matches_unfiltered_signals_with_missing_hashes_and_confirmations(
+    monkeypatch: pytest.MonkeyPatch, accel: str, *, legacy: bool
+) -> None:
+    """Sparse image/text indices, uniform colors and numeric templates retain exact reports."""
+    monkeypatch.setenv("DATAKEEL_ACCEL", accel)
+    samples = tuple(
+        _sample(
+            str(i),
+            ("train", "val", "test")[i % 3],
+            image_hash=0 if i % 4 else None,
+            image_uniform=i % 2 == 0,
+            image_color=(0, 0, i * 13),
+            text_hash=1 << 63 if i % 5 else None,
+            text_template_hash="template",
+            text_content_hash=str(i % 2),
+            group="shared" if i % 7 == 0 else None,
+        )
+        for i in range(18)
+    )
+    split = _split(samples)
+    if legacy:
+        split = split.model_copy(update={"algorithm_version": "1.2-primary-no-text"})
+    assignments = {member.sample_id: member.split for member in split.members}
+    expected = sorted(
+        (kind, samples[left].file.id, samples[right].file.id, distance, detail)
+        for left, right, kind, distance, detail in signal_pairs(samples, split.request)
+        if assignments[samples[left].file.id] != assignments[samples[right].file.id]
+        and not (legacy and kind == "text")
+    )
+    report = leakage_report(samples, split)
+    assert [(p.kind, p.left_id, p.right_id, p.distance, p.detail) for p in report.pairs] == expected
+
+
+def test_report_never_calls_unpartitioned_hash_search(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The report prunes in the kernel while split construction retains all component edges."""
+    samples = tuple(_sample(str(i), "train", image_hash=0, text_hash=0) for i in range(30))
+    split = _split(samples)
+
+    def unexpected(*_args: object, **_kwargs: object) -> None:
+        pytest.fail("Leakage reporting searched within a partition")
+
+    monkeypatch.setattr("datakeel.training.leakage.compare_hashes", unexpected)
+    assert not leakage_report(samples, split).pairs

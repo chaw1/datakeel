@@ -3,6 +3,7 @@
 
 //! Comparison and training fingerprint kernels. Image decoding stays in Python.
 
+mod cross;
 mod kernel;
 mod training;
 
@@ -31,6 +32,23 @@ fn compare(
         _ => return Err(PyValueError::new_err("mode must be 'prefix' or 'exact'")),
     };
     Ok(py.detach(|| kernel::pairs(&hashes, threshold, prefix_bits, exact)))
+}
+
+/// Return all threshold-qualified pairs whose unsigned partition labels differ.
+#[pyfunction]
+#[pyo3(signature = (hashes, partitions, threshold=8))]
+fn compare_cross(
+    py: Python<'_>,
+    hashes: Vec<u64>,
+    partitions: Vec<u64>,
+    threshold: u32,
+) -> PyResult<Vec<(usize, usize, u32)>> {
+    if threshold > 64 || hashes.len() != partitions.len() {
+        return Err(PyValueError::new_err(
+            "threshold must be between 0 and 64 and partitions must match hashes in length",
+        ));
+    }
+    Ok(py.detach(|| cross::pairs(&hashes, &partitions, threshold)))
 }
 
 /// Fingerprint already-normalized training text and pack eight original MinHash bands.
@@ -62,6 +80,7 @@ fn training_dice(py: Python<'_>, left: &[u8], right: &[u8]) -> PyResult<f64> {
 fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("__version__", env!("CARGO_PKG_VERSION"))?;
     module.add_function(wrap_pyfunction!(compare, module)?)?;
+    module.add_function(wrap_pyfunction!(compare_cross, module)?)?;
     module.add_function(wrap_pyfunction!(training_fingerprint, module)?)?;
     module.add_function(wrap_pyfunction!(training_shingles, module)?)?;
     module.add_function(wrap_pyfunction!(training_dice, module)?)
