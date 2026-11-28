@@ -9,6 +9,7 @@ import sqlite3
 import subprocess
 import sys
 import threading
+from collections.abc import Callable
 from contextlib import closing
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -23,6 +24,7 @@ from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import (
 from datakeel.core.errors import ExecutionError
 from datakeel.core.harness_models import BudgetRequest, TokenSegment, TokenUsage, TraceInput
 from datakeel.harness.otel import export_traces
+from datakeel.harness.otel_spans import safe_id
 from datakeel.harness.service import reserve, settle
 from datakeel.persistence import migrate
 from datakeel.storage.database import Database
@@ -53,13 +55,13 @@ class Capture:
         self.authorizations: list[str | None] = []
 
 
+type StartServer = Callable[[list[Response]], tuple[Capture, str]]
+
+
 @pytest.fixture
-def server() -> Iterator[type[Capture]]:
+def start_server() -> Iterator[StartServer]:
     """Start real loopback HTTP servers with unique synthetic response scripts."""
     running: list[HTTPServer] = []
-
-    class Factory(type):
-        """Class-level capture factory matching the test fixture style."""
 
     def start(responses: list[Response]) -> tuple[Capture, str]:
         capture = Capture(responses)
@@ -81,7 +83,7 @@ def server() -> Iterator[type[Capture]]:
                 self.end_headers()
                 self.wfile.write(response.body)
 
-            def log_message(self, _format: str, *args: object) -> None:
+            def log_message(self, format: str, *args: object) -> None:  # noqa: A002  # stdlib API
                 """Keep synthetic requests out of test output."""
 
         httpd = HTTPServer(("127.0.0.1", 0), Handler)
@@ -89,8 +91,7 @@ def server() -> Iterator[type[Capture]]:
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         return capture, f"http://127.0.0.1:{httpd.server_port}/v1/traces"
 
-    Factory.start = staticmethod(start)  # type: ignore[attr-defined]
-    yield Factory
+    yield start
     for httpd in running:
         httpd.shutdown()
         httpd.server_close()
@@ -142,12 +143,12 @@ def configure(monkeypatch: pytest.MonkeyPatch, endpoint: str) -> None:
 
 def test_http_when_200_accepts_protobuf_and_expected_header(
     db: Database,
-    server: type[Capture],
+    start_server: StartServer,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A real HTTP 200 empty OTLP response accepts all spans without leaking headers."""
-    capture, endpoint = server.start([Response()])
+    capture, endpoint = start_server([Response()])
     configure(monkeypatch, endpoint)
     seed_trace(db)
     assert export_traces(db) == 2
@@ -158,12 +159,12 @@ def test_http_when_200_accepts_protobuf_and_expected_header(
 
 
 def test_http_when_200_rejects_spans_fails_once_without_retry(
-    db: Database, server: type[Capture], monkeypatch: pytest.MonkeyPatch
+    db: Database, start_server: StartServer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Partial success is failure even though the upstream SDK treats HTTP 200 as success."""
     response = ExportTraceServiceResponse()
     response.partial_success.rejected_spans = 1
-    capture, endpoint = server.start([Response(body=response.SerializeToString())])
+    capture, endpoint = start_server([Response(body=response.SerializeToString())])
     configure(monkeypatch, endpoint)
     seed_trace(db)
     assert export_failed(db)
@@ -172,10 +173,10 @@ def test_http_when_200_rejects_spans_fails_once_without_retry(
 
 @pytest.mark.parametrize("status", [204, 302, 400])
 def test_http_when_status_is_not_200_fails_without_successful_retry(
-    db: Database, server: type[Capture], monkeypatch: pytest.MonkeyPatch, status: int
+    db: Database, start_server: StartServer, monkeypatch: pytest.MonkeyPatch, status: int
 ) -> None:
     """204 and 302 are not success; 400 is never retried."""
-    capture, endpoint = server.start([Response(status=status)])
+    capture, endpoint = start_server([Response(status=status)])
     configure(monkeypatch, endpoint)
     seed_trace(db)
     assert export_failed(db)
@@ -184,10 +185,10 @@ def test_http_when_status_is_not_200_fails_without_successful_retry(
 
 @pytest.mark.parametrize("status", [429, 502, 503, 504])
 def test_http_when_transient_status_receives_retry_after_then_succeeds(
-    db: Database, server: type[Capture], monkeypatch: pytest.MonkeyPatch, status: int
+    db: Database, start_server: StartServer, monkeypatch: pytest.MonkeyPatch, status: int
 ) -> None:
     """The fixed SDK retries only bounded transient statuses and honors Retry-After."""
-    capture, endpoint = server.start(
+    capture, endpoint = start_server(
         [Response(status=status, retry_after="0"), Response(status=200)]
     )
     configure(monkeypatch, endpoint)
@@ -197,10 +198,10 @@ def test_http_when_transient_status_receives_retry_after_then_succeeds(
 
 
 def test_http_when_retry_is_exhausted_fails_without_overall_success(
-    db: Database, server: type[Capture], monkeypatch: pytest.MonkeyPatch
+    db: Database, start_server: StartServer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A permanently unavailable collector cannot produce an accepted count."""
-    capture, endpoint = server.start([Response(status=503, retry_after="0")])
+    capture, endpoint = start_server([Response(status=503, retry_after="0")])
     configure(monkeypatch, endpoint)
     monkeypatch.setenv("OTEL_EXPORTER_OTLP_TRACES_TIMEOUT", "0.01")
     seed_trace(db)
@@ -209,10 +210,10 @@ def test_http_when_retry_is_exhausted_fails_without_overall_success(
 
 
 def test_http_when_protobuf_is_malformed_fails(
-    db: Database, server: type[Capture], monkeypatch: pytest.MonkeyPatch
+    db: Database, start_server: StartServer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A syntactically invalid success response is not accepted."""
-    capture, endpoint = server.start([Response(body=b"not-protobuf")])
+    capture, endpoint = start_server([Response(body=b"not-protobuf")])
     configure(monkeypatch, endpoint)
     seed_trace(db)
     assert export_failed(db)
@@ -220,10 +221,10 @@ def test_http_when_protobuf_is_malformed_fails(
 
 
 def test_http_when_no_traces_sends_no_request(
-    db: Database, server: type[Capture], monkeypatch: pytest.MonkeyPatch
+    db: Database, start_server: StartServer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Zero selected traces produce zero spans and no empty request."""
-    capture, endpoint = server.start([Response()])
+    capture, endpoint = start_server([Response()])
     configure(monkeypatch, endpoint)
     assert export_traces(db) == 0
     assert capture.paths == []
@@ -253,7 +254,7 @@ def sqlite_facts(path: Path) -> tuple[str, ...]:
 
 
 def test_cli_when_sqlite_is_read_only_exports_filtered_spans_without_side_effects(
-    tmp_path: Path, server: type[Capture], monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, start_server: StartServer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The real CLI reads existing settled facts and leaves their SQLite storage untouched."""
     home = tmp_path / "cli-home"
@@ -266,7 +267,7 @@ def test_cli_when_sqlite_is_read_only_exports_filtered_spans_without_side_effect
     database.engine.dispose()
     facts_before = sqlite_facts(path)
     files_before = sorted(entry.name for entry in home.iterdir())
-    capture, endpoint = server.start([Response()])
+    capture, endpoint = start_server([Response()])
     configure(monkeypatch, endpoint)
     monkeypatch.setenv("DATAKEEL_HOME", str(home))
 
@@ -289,14 +290,11 @@ def test_cli_when_sqlite_is_read_only_exports_filtered_spans_without_side_effect
     assert root.parent_span_id == b""
     assert child.parent_span_id == root.span_id
     assert child.trace_id == root.trace_id
-    assert (
-        next(
-            attribute.value.string_value
-            for attribute in child.attributes
-            if attribute.key == "gen_ai.conversation.id"
-        )
-        == "fixture"
-    )
+    assert next(
+        attribute.value.string_value
+        for attribute in child.attributes
+        if attribute.key == "gen_ai.conversation.id"
+    ) == safe_id("fixture")
     assert sqlite_facts(path) == facts_before
     assert sorted(entry.name for entry in home.iterdir()) == files_before
 

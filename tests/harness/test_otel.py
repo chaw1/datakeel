@@ -10,19 +10,23 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, cast
 
 import pytest
-from opentelemetry.sdk.resources import Resource
-from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
 from opentelemetry.sdk.trace.export import SpanExporter, SpanExportResult
 from sqlalchemy import text
 
 from datakeel.core.errors import ExecutionError, NotFoundError, ValidationError
 from datakeel.core.harness_models import ModelCallTrace, TokenSegment, TokenUsage
-from datakeel.harness.otel import _groups, _record_group, export_traces
+from datakeel.harness.otel import export_traces
 from datakeel.harness.otel_checked import CheckedSpanProcessor
+from datakeel.harness.otel_spans import safe_id, to_readable
+from datakeel.harness.trace_tree import execution_spans
+from datakeel.harness.trace_tree_facts import TraceGroup
 from datakeel.storage.database import Database
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from pathlib import Path
+
+    from opentelemetry.sdk.trace import ReadableSpan
 
 
 class MemoryExporter(SpanExporter):
@@ -34,9 +38,9 @@ class MemoryExporter(SpanExporter):
         self.batches: list[tuple[ReadableSpan, ...]] = []
         self.shutdown_called = False
 
-    def export(self, spans: tuple[ReadableSpan, ...]) -> SpanExportResult:
+    def export(self, spans: Sequence[ReadableSpan]) -> SpanExportResult:
         """Record each complete batch."""
-        self.batches.append(spans)
+        self.batches.append(tuple(spans))
         return self.result
 
     def shutdown(self) -> None:
@@ -93,16 +97,15 @@ def export(items: list[ModelCallTrace]) -> tuple[MemoryExporter, CheckedSpanProc
     """Record groups through the real SDK and capture all resulting spans."""
     exporter = MemoryExporter()
     processor = CheckedSpanProcessor(exporter)
-    provider = TracerProvider(
-        resource=Resource.create({"service.name": "datakeel", "service.version": "test"}),
-        active_span_processor=processor,
-        shutdown_on_exit=False,
-    )
-    tracer = provider.get_tracer("test")
-    for group in _groups(items):
-        _record_group(tracer, group)
-    assert provider.force_flush()
-    provider.shutdown()
+    grouped: dict[str, list[ModelCallTrace]] = {}
+    for item in items:
+        group = item.accounting_conversation_id or item.conversation_id
+        grouped.setdefault(group, []).append(item)
+    for key, models in grouped.items():
+        for span in execution_spans(TraceGroup(id=key, models=tuple(models))):
+            processor.on_end(to_readable(span))
+    assert processor.force_flush()
+    processor.shutdown()
     return exporter, processor
 
 
@@ -133,8 +136,8 @@ def test_mapping_when_conversation_has_usage_preserves_dual_semantics_and_approx
     assert child.attributes is not None
     assert child.attributes["gen_ai.operation.name"] == "chat"
     assert child.attributes["openinference.span.kind"] == "LLM"
-    assert child.attributes["gen_ai.conversation.id"] == "conversation-1"
-    assert child.attributes["session.id"] == "conversation-1"
+    assert child.attributes["gen_ai.conversation.id"] == safe_id("conversation-1")
+    assert child.attributes["session.id"] == safe_id("conversation-1")
     assert child.attributes["gen_ai.usage.input_tokens"] == 100
     assert child.attributes["llm.token_count.completion"] == 10
     assert child.attributes["gen_ai.usage.cache_read.input_tokens"] == 40
@@ -143,6 +146,7 @@ def test_mapping_when_conversation_has_usage_preserves_dual_semantics_and_approx
     assert child.start_time == round(item.created_at.timestamp() * 1_000_000_000) - 12_500_000
     assert child.end_time == round(item.created_at.timestamp() * 1_000_000_000)
     assert child.parent is not None
+    assert root.context is not None
     assert child.parent.span_id == root.context.span_id
 
 
@@ -160,7 +164,7 @@ def test_mapping_when_run_or_plan_has_no_fake_official_session(
     """Run and plan IDs remain Datakeel attributes, never fabricated sessions."""
     child, _ = spans(export([trace(call_type=call_type, agent_path=path)]))
     assert child.attributes is not None
-    assert child.attributes.get(identity_key) == "conversation-1"
+    assert child.attributes.get(identity_key) == safe_id("conversation-1")
     assert "gen_ai.conversation.id" not in child.attributes
     assert "session.id" not in child.attributes
 
@@ -192,14 +196,15 @@ def test_usage_when_unknown_without_observation_omits_usage_and_zero_cache() -> 
     assert child.status.status_code.name == "UNSET"
 
 
-def test_usage_when_actual_zero_is_known_preserves_zero_but_omits_cache() -> None:
+def test_usage_when_actual_zero_is_known_preserves_zero_cache() -> None:
     """A known zero is different from missing usage."""
     item = trace(usage=TokenUsage())
     child, _ = spans(export([item]))
     assert child.attributes is not None
     assert child.attributes["gen_ai.usage.input_tokens"] == 0
     assert child.attributes["gen_ai.usage.output_tokens"] == 0
-    assert "gen_ai.usage.cache_read.input_tokens" not in child.attributes
+    assert child.attributes["gen_ai.usage.cache_read.input_tokens"] == 0
+    assert child.attributes["gen_ai.usage.cache_write.input_tokens"] == 0
 
 
 @pytest.mark.parametrize(
@@ -212,6 +217,9 @@ def test_usage_when_actual_zero_is_known_preserves_zero_but_omits_cache() -> Non
         ("decode_error", "parse_failure"),
         ("timeout", "timeout"),
         ("quota", "quota_exceeded"),
+        ("服务商额度不足", "quota_exceeded"),
+        ("http_503", "provider_error"),
+        ("invalid_response", "parse_failure"),
         ("recording_error", "recording_error"),
         ("error", "unknown"),
     ],
@@ -227,7 +235,7 @@ def test_errors_when_reason_is_known_use_closed_low_cardinality_mapping(
     assert child.status.status_code.name == "ERROR"
 
 
-@pytest.mark.parametrize("reason", ["length", "truncated", "draft", "repair", "unrecognized"])
+@pytest.mark.parametrize("reason", ["length", "truncated", "draft", "repair"])
 def test_errors_when_reason_is_not_known_failure_preserve_fact_without_guessing(
     reason: str,
 ) -> None:
@@ -239,14 +247,61 @@ def test_errors_when_reason_is_not_known_failure_preserve_fact_without_guessing(
     assert "error.type" not in child.attributes
 
 
+@pytest.mark.parametrize(
+    "private", ["dkc_" + "1234567890ab" * 2, "83ae8fa6-455b-4606-96ca-f4e80bf78992"]
+)
+def test_mapping_when_strings_are_untrusted_exports_only_ids_and_closed_categories(
+    private: str,
+) -> None:
+    """Free text masquerading as a category, model, ID or tariff stays off the wire."""
+    item = trace().model_copy(
+        update={
+            "id": private,
+            "conversation_id": private,
+            "accounting_conversation_id": private,
+            "reservation_id": private,
+            "parent_tool_call_id": private,
+            "provider": private,
+            "model": private,
+            "agent_path": "main/" + private + "#1",
+            "stop_reason": private,
+            "price_version": private,
+        }
+    )
+    model, root = spans(export([item]))
+    assert model.attributes is not None
+    assert root.attributes is not None
+    assert model.attributes["datakeel.stop_reason"] == "unknown"
+    assert model.attributes["gen_ai.response.finish_reasons"] == ("unknown",)
+    assert model.attributes["gen_ai.provider.name"] == "unknown"
+    assert model.attributes["datakeel.agent_path"] == "unknown"
+    assert model.attributes["datakeel.trace.id"] == safe_id(private)
+    assert root.attributes["datakeel.accounting_conversation_id"] == safe_id(private)
+    assert safe_id(private) != private
+    assert private not in model.name + repr(model.attributes) + repr(root.attributes)
+
+
+def test_cost_when_double_cannot_represent_charge_preserves_exact_nanodollars() -> None:
+    """A charge above the double's integer precision still has a lossless measurement."""
+    cost = Decimal("9007199.254740993")
+    item = trace().model_copy(update={"cost_usd": cost})
+    model, _ = spans(export([item]))
+    assert model.attributes is not None
+    assert model.attributes["datakeel.cost_nanos"] == 9007199254740993
+
+
 def test_root_times_when_input_unordered_uses_child_min_max_and_nanosecond_rounding() -> None:
     """Persisted reconstruction is deterministic for shuffled input and sub-microseconds."""
     early = trace("early", latency=0.0000015, created_at=datetime(2026, 11, 3, 0, 0, 1, tzinfo=UTC))
     late = trace("late", latency=0, created_at=datetime(2026, 11, 3, 0, 0, 2, tzinfo=UTC))
     first, second, root = spans(export([late, early]))
     assert (first.name, second.name) == ("chat fake-script", "chat fake-script")
-    assert root.start_time == min(value.start_time for value in (first, second))
-    assert root.end_time == max(value.end_time for value in (first, second))
+    assert first.start_time is not None
+    assert second.start_time is not None
+    assert first.end_time is not None
+    assert second.end_time is not None
+    assert root.start_time == min(first.start_time, second.start_time)
+    assert root.end_time == max(first.end_time, second.end_time)
     assert first.start_time == first.end_time
     assert second.start_time == second.end_time - 2
 
@@ -257,10 +312,17 @@ def test_groups_when_accounting_ids_differ_create_one_neutral_root_per_group() -
         trace("one", conversation="child", accounting="root"),
         trace("two", conversation="other"),
     ]
-    assert len(_groups(items)) == 2
     exporter, processor = export(items)
     assert processor.accepted == 4
-    assert sum(span.name == "datakeel.accounting_group" for span in spans(exporter)) == 2
+    first, first_root, second, second_root = spans(exporter)
+    assert first_root.name == second_root.name == "datakeel.accounting_group"
+    assert first.context is not None
+    assert first_root.context is not None
+    assert second.context is not None
+    assert second_root.context is not None
+    assert first.context.trace_id == first_root.context.trace_id
+    assert second.context.trace_id == second_root.context.trace_id
+    assert first.context.trace_id != second.context.trace_id
 
 
 def test_attribute_keys_when_sensitive_fields_exist_use_exact_allowlist() -> None:
@@ -274,6 +336,9 @@ def test_attribute_keys_when_sensitive_fields_exist_use_exact_allowlist() -> Non
         "datakeel.depth",
         "datakeel.tool_calls",
         "datakeel.cost_usd",
+        "datakeel.cost_nanos",
+        "datakeel.timing",
+        "datakeel.unknown_parent",
         "datakeel.price_version",
         "datakeel.budget_exceeded",
         "datakeel.billing_status",
@@ -332,7 +397,7 @@ def test_processor_when_export_fails_or_raises_never_reports_accepted() -> None:
         assert processor.accepted == 0
 
     class RaisingExporter(MemoryExporter):
-        def export(self, spans: tuple[ReadableSpan, ...]) -> SpanExportResult:
+        def export(self, spans: Sequence[ReadableSpan]) -> SpanExportResult:
             msg = "fixture"
             raise RuntimeError(msg)
 
