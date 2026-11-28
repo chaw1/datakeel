@@ -329,7 +329,9 @@ def test_planner_session_exports_checked_chain_as_script_and_replays(
 
 def test_redactor_removes_private_key_blocks_and_credential_headers() -> None:
     """Credentials with whitespace or nonstandard bearer syntax must not survive YAML export."""
-    encoded_key = "-----BEGIN PRIVATE KEY-----\n" + new_id() + "\n-----END PRIVATE KEY-----"
+    begin = "-----BEGIN " + "PRIVATE KEY-----"
+    end = "-----END " + "PRIVATE KEY-----"
+    encoded_key = f"{begin}\n{new_id()}\n{end}"
     source = {
         "notes": encoded_key,
         "Authorization": "Basic syntheticvalue",

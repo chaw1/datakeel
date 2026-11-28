@@ -7709,6 +7709,8 @@ export interface components {
             id: string;
             /** Intent Kinds */
             intent_kinds?: string[];
+            /** Latency Ms */
+            latency_ms?: number | null;
             /** Operations */
             operations: string[];
             /** Output Version Files */
@@ -7744,6 +7746,8 @@ export interface components {
             created_at: string;
             /** Id */
             id: string;
+            /** Model */
+            model?: string | null;
             /** Passed */
             passed: number;
             /** Passed Delta */
@@ -7762,6 +7766,8 @@ export interface components {
             total: number;
             /** Total Cost Usd */
             total_cost_usd: string;
+            /** Total Latency Ms */
+            total_latency_ms?: number | null;
             /** Total Tokens */
             total_tokens: number;
         };

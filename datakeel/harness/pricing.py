@@ -10,8 +10,8 @@ import yaml
 from datakeel.core.errors import ValidationError
 from datakeel.core.harness_pricing import ModelPrice, PriceTable
 from datakeel.core.settings import get_settings
-from datakeel.http.local_pricing import local_price
 from datakeel.harness.resources import contract_path
+from datakeel.http.local_pricing import local_price
 
 PRICE_PATH = contract_path("model-prices.yaml")
 

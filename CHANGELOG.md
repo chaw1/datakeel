@@ -6,6 +6,10 @@ All notable changes are documented here using the Keep a Changelog format.
 
 ### Added
 
+- MCP 2.0 gateway (`datakeel mcp`): `streamable-http` loopback transport alongside `stdio`/`sse`, domain resource templates (`datakeel://datasets`, `datasets/{dataset_id}/summary`, `workflows`, `approvals/pending`), 5 built-in governance MCP prompts, `--profile` and `--dataset-id` scoping, and read-only plan/workflow observation tools (`get_plan_status`, `list_pending_plans`, `list_workflows`, `get_workflow_run`) with human sign-off boundaries intact (`docs/MCP.md`).
+- First-class local loopback model support (`127.0.0.1` / `localhost` / `::1`) with zero-API-key execution and `$0` local tariffs, plus one-command BYOD/CI dataset auditing (`datakeel audit <path> --json --report <file> --fail-under <score> --fail-on-leakage`) reusing native quality and cross-split leakage engines.
+- Harness 2.0 evaluation flywheel (`docs/EVALUATION.md`): `datakeel eval-intents` bilingual planner benchmark suite (`contracts/intents/benchmark.yaml`), `datakeel agent export-golden` redacted session-to-Golden YAML exporter, and Golden CLI `--case`/`--tag` filtering, `--model` override, and Markdown A/B comparison reports.
+
 - Declarative user specialist/workflow overlays in `$DATAKEEL_HOME/{agents,workflows}`, optional specialist instructions, and offline `datakeel agent validate` with per-file JSON diagnostics. Read-only `parallel_tools` steps preserve request context, bounded concurrency and deterministic outputs; the bilingual `release-readiness` workflow gathers quality/report/evidence and branches at score 80.
 
 - Authoritative approval-rejection replanning with reason/guidance feedback, paired tool outcomes, audited denial checks and Agent/Copilot recovery controls; page-aware bilingual Copilot suggestions; bounded Anthropic prompt-cache breakpoints and deterministic, gateway-safe OpenAI cache keys.
