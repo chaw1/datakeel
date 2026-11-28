@@ -21,7 +21,7 @@ from datakeel.core.kg_registry import register_kg_schema
 from datakeel.kg.endpoints import ResolvedEndpoints, resolve_endpoints
 from datakeel.kg.identity import entity_asset_ref, merge_drafts
 from datakeel.kg.text import normalize_name
-from datakeel.kg.verification import entity_spans, find_spans, nearest_span
+from datakeel.kg.verification import entity_spans, locate_replay_quote
 
 
 def _spellings(entity: ExtractedEntity, schema: KGSchema) -> tuple[str, ...]:
@@ -36,9 +36,22 @@ def _spellings(entity: ExtractedEntity, schema: KGSchema) -> tuple[str, ...]:
 
 def _anchor(source: KGSource, span: TextSpan | None) -> EvidenceAnchor:
     return EvidenceAnchor(
-        asset_ref=source.file,
-        content_revision=source.content_revision,
-        selector=span or Whole(),
+        asset_ref=source.file, content_revision=source.content_revision, selector=span or Whole()
+    )
+
+
+def _detail(
+    source: KGSource,
+    head: TextSpan | None,
+    issues: tuple[VerificationIssue, ...],
+    tail: TextSpan | None = None,
+    evidence: TextSpan | None = None,
+) -> VerificationDetail:
+    location = VerificationLocation(
+        source=source.file, head=head, tail=tail, evidence=evidence, issues=issues
+    )
+    return VerificationDetail(
+        head=head, tail=tail, evidence=evidence, issues=issues, locations=(location,)
     )
 
 
@@ -54,20 +67,22 @@ def _mention_drafts(
             anchors=(_anchor(source, span),),
             extractor=source.extractor,
             verification="verified" if span else "needs_review",
-            verification_detail=VerificationDetail(
-                head=span,
-                issues=() if span else (VerificationIssue(code="head", role="head"),),
-                locations=(
-                    VerificationLocation(
-                        source=source.file,
-                        head=span,
-                        issues=() if span else (VerificationIssue(code="head", role="head"),),
-                    ),
-                ),
+            verification_detail=_detail(
+                source, span, () if span else (VerificationIssue(code="head", role="head"),)
             ),
         )
         for span in spans or (None,)
     )
+
+
+def _endpoint_span(
+    source: KGSource, spellings: tuple[str, ...], evidence: TextSpan | None
+) -> TextSpan | None:
+    start, end = (
+        (evidence.start, evidence.end) if evidence else (source.block_start, source.block_end)
+    )
+    matches = entity_spans(source.text[start:end], spellings)
+    return TextSpan(start=start + matches[0].start, end=start + matches[0].end) if matches else None
 
 
 def _relation_draft(
@@ -76,17 +91,9 @@ def _relation_draft(
     if resolved.head is None or resolved.tail is None:
         msg = "Resolved endpoints are required for relation assembly"
         raise ValueError(msg)
-    matches = find_spans(source.text, relation.evidence)
-    inside = tuple(
-        span
-        for span in matches
-        if span.start >= source.block_start and span.end <= (source.block_end or len(source.text))
-    )
-    evidence = nearest_span(
-        inside or matches, TextSpan(start=source.block_start, end=source.block_start + 1)
-    )
-    head = nearest_span(entity_spans(source.text, _spellings(resolved.head, schema)), evidence)
-    tail = nearest_span(entity_spans(source.text, _spellings(resolved.tail, schema)), evidence)
+    evidence = locate_replay_quote(source, relation.evidence).span
+    head = _endpoint_span(source, _spellings(resolved.head, schema), evidence)
+    tail = _endpoint_span(source, _spellings(resolved.tail, schema), evidence)
     issues: list[VerificationIssue] = []
     if evidence is None:
         issues.append(VerificationIssue(code="evidence"))
@@ -106,21 +113,7 @@ def _relation_draft(
         anchors=tuple(dict.fromkeys(anchors)),
         extractor=source.extractor,
         verification="needs_review" if issues else "verified",
-        verification_detail=VerificationDetail(
-            issues=tuple(issues),
-            evidence=evidence,
-            head=head,
-            tail=tail,
-            locations=(
-                VerificationLocation(
-                    source=source.file,
-                    evidence=evidence,
-                    head=head,
-                    tail=tail,
-                    issues=tuple(issues),
-                ),
-            ),
-        ),
+        verification_detail=_detail(source, head, tuple(issues), tail=tail, evidence=evidence),
     )
 
 

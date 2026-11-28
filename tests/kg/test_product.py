@@ -16,7 +16,7 @@ from datakeel.kg.assembly import assemble_extraction
 from datakeel.kg.identity import assertion_identity, entity_asset_ref, merge_drafts
 from datakeel.kg.loader import get_schema
 from datakeel.kg.text import decode_text, normalize_name
-from datakeel.kg.verification import entity_spans, find_spans, nearest_span
+from datakeel.kg.verification import entity_spans, find_spans, locate_replay_quote, nearest_span
 
 
 def _source(text: str, file_id: str = "document") -> KGSource:
@@ -255,6 +255,8 @@ def test_entity_mentions_include_exact_and_normalized_occurrences() -> None:
         ("Jo\u0301se", "Jóse", (0, 5)),
         ("x\uff21\u030ay", "Å", (1, 3)),
         ("각", "\u1100\u1161\u11a8", (0, 1)),
+        ("o\uff76\uff9ex", "ガ", (1, 3)),
+        ("o\u3131\u314fx", "가", (1, 3)),
     ],
 )
 def test_combining_sequences_match_without_losing_source_boundaries(
@@ -291,3 +293,55 @@ def test_repeated_sentence_binds_each_block_to_its_own_occurrence() -> None:
         if location.evidence
     } == {0, len(sentence)}
     assert len(relation.anchors) == 6
+
+
+@pytest.mark.parametrize(
+    ("text", "block_start"),
+    [("Acme uses Widget. Other.", 18), ("Acme uses Widget. Acme uses Widget.", 0)],
+)
+def test_replay_requires_one_quote_inside_its_block(text: str, block_start: int) -> None:
+    """Out-of-block and ambiguous quotations remain reviewable without a borrowed span."""
+    source = _source(text).model_copy(update={"block_start": block_start})
+    product = assemble_extraction(_raw(), get_schema(), source)
+    draft = next(item for item in product.drafts if item.predicate == "kg.uses")
+    assert draft.verification == "needs_review"
+    assert draft.verification_detail is not None
+    assert draft.verification_detail.evidence is None
+    assert locate_replay_quote(source, "Acme uses Widget.").support == "candidate_only"
+
+
+def test_replay_prefers_local_normalized_match_over_distant_exact_match() -> None:
+    """Both match levels keep the NFC coordinates of their own extraction block."""
+    exact, normalized = "Acme uses Widget.", "\uff21cme  USES Widget."
+    source = _source(exact + normalized)
+    first = source.model_copy(update={"block_end": len(exact)})
+    second = source.model_copy(update={"block_start": len(exact)})
+    assert locate_replay_quote(first, exact).support == "verbatim"
+    match = locate_replay_quote(second, exact)
+    assert match.support == "normalized"
+    assert match.span == TextSpan(start=len(exact), end=len(source.text))
+
+
+def test_relation_endpoints_must_appear_in_selected_quote() -> None:
+    """A name elsewhere in the block does not ground the tail of a relation."""
+    source = _source("Widget is elsewhere. Acme uses it.")
+    product = assemble_extraction(_raw(evidence="Acme uses it."), get_schema(), source)
+    draft = next(item for item in product.drafts if item.predicate == "kg.uses")
+    assert draft.verification_detail is not None
+    assert draft.verification_detail.tail is None
+    assert draft.verification == "needs_review"
+
+
+def test_replay_rejects_partial_casefold_expansion_and_whitespace_only() -> None:
+    """Each reported character must map to complete source characters."""
+    source = _source("ß   ﬃ")
+    for fragment in ("s", "ff", " "):
+        assert locate_replay_quote(source, fragment).span is None
+    assert locate_replay_quote(source, "SS").span == TextSpan(start=0, end=1)
+
+
+def test_replay_rejects_out_of_bounds_extraction_block() -> None:
+    """Corrupt extraction bounds cannot be silently clamped by slicing."""
+    source = _source("abc").model_copy(update={"block_end": 4})
+    with pytest.raises(ValueError, match="block is outside the source"):
+        locate_replay_quote(source, "abc")
