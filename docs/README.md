@@ -60,6 +60,10 @@ The source checkout includes the following capabilities; package versions stay a
 | [Dataset datasheets](DATASHEETS.md) | Seven-chapter datasheets enforcing sentence-level fact citations with Markdown and HTML downloads | EN / ZH |
 | [Dataset comparison and delivery](RELEASES.md) | Version diffs, immutable releases, reproducible tar/directory delivery packages and `datakeel reconcile` | [EN](RELEASES.md) · [ZH](RELEASES.zh.md) |
 | [Local Parquet audit](PARQUET_AUDIT.md) | Projected batched Parquet input for `datakeel audit --format parquet` with hard record/byte limits and lazy PyArrow | EN / ZH |
+| [LeRobot episode & clock audit](EPISODE_AUDIT.md) | LeRobot v2.1/v3.0 episode-interval leakage, shared-MP4 adjacency safety and multi-camera clock verification (`episode-witness-v1`) | EN / ZH |
+| [Stratified corpus-shift audit](CORPUS_SHIFT.md) | Offline `datakeel corpus-shift` global/per-source JSD, effective category count and vanished minority-class drift witnesses | EN / ZH |
+| [Offline signed release attestation](RELEASE_EVIDENCE.md) | Ed25519 DSSE / in-toto v1 release attestation, streaming `reconcile --attestation` and EU AI Act Article 53 transparency drafts | EN / ZH |
+| [Version diff & evidence timeline](VERSION_EVIDENCE_REVIEW.md) | Windowed dual-track `episode-witness-v1` timeline review, return-to-row focus and safe approval navigation | EN / ZH |
 
 ## Catalog, Ask data and governance
 
@@ -80,6 +84,7 @@ The source checkout includes the following capabilities; package versions stay a
 | --- | --- | --- |
 | [MCP 2.0 Gateway](MCP.md) | Streamable HTTP, profiles, domain resources, governance prompts and read-only status | EN / ZH |
 | [MCP evidence references](MCP_EVIDENCE_REFS.md) | Compact `find_evidence_refs` cards, `resource_link` blocks and version-pinned authorized resource reads | EN / ZH |
+| [MCP protected external-token auth](MCP_PROTECTED_EVIDENCE.md) | Per-user RS256 JWT validation, RFC 9728 metadata and strict evidence-only Streamable HTTP authorization | EN / ZH |
 | [Evaluation flywheel](EVALUATION.md) | eval-intents, session-to-Golden drafts, model slices and saved-run comparisons | EN / ZH |
 | [OTLP execution trace tree](TRACE_EXPORT_TREE.md) | Sanitized run → specialist → tool/model OTLP trace hierarchy with 1:1 model billing preservation | EN / ZH |
 | [Routing calibration & conformal cascade](ROUTING_CALIBRATION.md) | Offline PAVA uncertainty calibration and finite-sample singleton-only conformal cascade routing | EN / ZH |

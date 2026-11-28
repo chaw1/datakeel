@@ -60,6 +60,10 @@ Datakeel 将**可核验数据与受控动作平面**放在同一工作台。侧�
 | [数据集说明书](DATASHEETS.md) | 强制逐句引用平台事实的七章说明书，支持 Markdown 与 HTML 下载 | EN / ZH |
 | [数据集版本对比与交付](RELEASES.zh.md) | 版本差分、不可变发布、可复现 tar/目录交付包及 `datakeel reconcile` 离线对账 | [ZH](RELEASES.zh.md) · [EN](RELEASES.md) |
 | [本地 Parquet 审计](PARQUET_AUDIT.md) | `datakeel audit --format parquet` 投影分批读取、硬限校验与按需 PyArrow 导入 | EN / ZH |
+| [LeRobot 分集区间与多相机时钟审计](EPISODE_AUDIT.md) | LeRobot v2.1/v3.0 跨集区间泄漏、共享 MP4 相邻防误报与多相机时钟核验（`episode-witness-v1`） | EN / ZH |
+| [分层语料代际漂移审计](CORPUS_SHIFT.md) | 离线 `datakeel corpus-shift` 全局/分源 JSD、有效类别数与消失少数类见证审计 | EN / ZH |
+| [离线发布取证验签与透明摘要草案](RELEASE_EVIDENCE.md) | Ed25519 DSSE / in-toto v1 离线签发、流式 `reconcile --attestation` 验签与 EU AI Act Article 53 摘要草案 | EN / ZH |
+| [版本差异与双轨证据时间轴审阅](VERSION_EVIDENCE_REVIEW.md) | 窗口化 `episode-witness-v1` 双轨时间轴审阅、原行焦点返回与安全签批导航 | EN / ZH |
 
 ## 企业目录、可追溯问数与数据治理
 
@@ -80,6 +84,7 @@ Datakeel 将**可核验数据与受控动作平面**放在同一工作台。侧�
 | --- | --- | --- |
 | [MCP 2.0 网关](MCP.md) | Streamable HTTP、profile、领域资源、治理 Prompts 与只读状态回查 | EN / ZH |
 | [MCP 证据索引与引用读取](MCP_EVIDENCE_REFS.md) | 紧凑 `find_evidence_refs` 卡片、`resource_link` 块与版本钉死权限资源读取 | EN / ZH |
+| [MCP 受保护外部令牌授权](MCP_PROTECTED_EVIDENCE.md) | 逐请求 RS256 JWT 验签、RFC 9728 元数据与受保护只读证据 Streamable HTTP 网关 | EN / ZH |
 | [评测闭环](EVALUATION.md) | eval-intents、会话转 Golden 草稿、多模型切片与历史对比 | EN / ZH |
 | [OTLP 层级执行树导出](TRACE_EXPORT_TREE.md) | 脱敏 run → specialist → tool/model OTLP 执行树与 1:1 模型计费保真 | EN / ZH |
 | [路由校准与 Conformal 级联](ROUTING_CALIBRATION.md) | 离线 PAVA 保序不确定性校准与有限样本单解 Conformal 级联弃权路由 | EN / ZH |
