@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { createSplit, trainingPath } from "../../api/training";
+import { Icon } from "../../components/Icon";
 import { ResourceState } from "../../components/ResourceState";
 import { Badge, Button } from "../../components/ui";
 import { useI18n } from "../../i18n/useI18n";
@@ -11,6 +12,7 @@ import { ReleaseDetail } from "../releases/ReleaseDetail";
 
 import { DeliveryCorrection } from "./DeliveryCorrection";
 import { DeliveryLeakage } from "./DeliveryLeakage";
+import { DeliveryPartitions } from "./DeliveryPartitions";
 import { DeliveryVersionChanges } from "./DeliveryVersionChanges";
 
 import type { LeakageReport, SplitRequest, SplitSet } from "../../api/training";
@@ -26,11 +28,6 @@ const reviewRequest = {
   stratify: true,
   stratification_source: "all",
 } satisfies SplitRequest;
-const partitionLabel = {
-  train: "trainingTrain",
-  val: "trainingVal",
-  test: "trainingTest",
-} as const;
 
 function labelCounts(split: SplitSet) {
   const totals = new Map<string, number>();
@@ -155,20 +152,6 @@ export function DeliveryCandidate({
                     : "deliveryUnchecked",
             )}
           </Badge>
-          {split && (
-            <div
-              className="delivery-partitions"
-              role="group"
-              aria-label={t("trainingDistribution")}
-            >
-              {split.distributions.map((partition) => (
-                <span key={partition.split}>
-                  {t(partitionLabel[partition.split])}{" "}
-                  <strong>{partition.count}</strong>
-                </span>
-              ))}
-            </div>
-          )}
           {uncheckedCount > 0 && (
             <p className="muted">
               {t("deliveryUnknownSplits", { count: uncheckedCount })}
@@ -184,6 +167,13 @@ export function DeliveryCandidate({
           {t(split ? "deliveryRecheck" : "deliveryCheck")}
         </Button>
       </div>
+      {split && (
+        <DeliveryPartitions
+          datasetId={datasetId}
+          split={split}
+          baselineId={baseline?.id}
+        />
+      )}
       <ResourceState
         loading={splits.loading || report.loading || busy}
         error={error || splits.error || report.error}
@@ -254,15 +244,36 @@ export function DeliveryCandidate({
         />
       )}
       {release && (
-        <div>
-          <a
-            className="text-button"
-            href={objectHref({ kind: "action_run", id: release.runId })}
-          >
-            {t("deliveryReceipt")}
-          </a>
+        <section className="delivery-signed" aria-label={t("receipt")}>
+          <div className="delivery-signed-header">
+            <h4>
+              <Icon name="report" />
+              {t("receipt")}
+            </h4>
+            <a
+              className="text-button"
+              href={objectHref({
+                kind: "action_run",
+                id: release.runId,
+                tab: "facts",
+              })}
+            >
+              {t("deliveryReceipt")}
+              <Icon name="arrow" size={15} />
+            </a>
+          </div>
+          <dl className="delivery-receipt-ids">
+            <div>
+              <dt>{t("runId")}</dt>
+              <dd>{release.runId}</dd>
+            </div>
+            <div>
+              <dt>{t("vpReceiptId")}</dt>
+              <dd>{release.id}</dd>
+            </div>
+          </dl>
           <ReleaseDetail releaseId={release.id} />
-        </div>
+        </section>
       )}
     </div>
   );

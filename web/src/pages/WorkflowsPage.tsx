@@ -1,20 +1,16 @@
 import { useState } from "react";
 
-import { Icon } from "../components/Icon";
 import { ResourceState } from "../components/ResourceState";
 import { Button, PageHeader } from "../components/ui";
-import {
-  workflowDescription,
-  workflowName,
-} from "../features/workflows/labels";
 import { useWorkflowRun } from "../features/workflows/useWorkflowRun";
+import { WorkflowCatalog } from "../features/workflows/WorkflowCatalog";
 import { WorkflowForm } from "../features/workflows/WorkflowForm";
 import { WorkflowHistory } from "../features/workflows/WorkflowHistory";
 import { WorkflowTimeline } from "../features/workflows/WorkflowTimeline";
 import { useI18n } from "../i18n/useI18n";
 import { useResource } from "../lib/useResource";
 
-import type { Dataset } from "../api/types";
+import type { Dataset, OntologyRegistry } from "../api/types";
 import type { WorkflowDefinition, WorkflowRun } from "../api/workflows";
 
 import "../features/workflows/workflows.css";
@@ -29,6 +25,8 @@ export function WorkflowsPage({
   const { t } = useI18n();
   const params = new URLSearchParams(window.location.hash.split("?")[1]);
   const definitions = useResource<WorkflowDefinition[]>("/api/workflows");
+  const registry = useResource<OntologyRegistry>("/api/ontology");
+  const readTools = new Set(registry.value?.functions.map((fn) => fn.id));
   const history = useResource<WorkflowRun[]>("/api/workflows/runs");
   const [selectedId, setSelectedId] = useState(params.get("workflow") ?? "");
   const id = selectedId || definitions.value?.[0]?.id || "";
@@ -42,6 +40,7 @@ export function WorkflowsPage({
   const [showForm, setShowForm] = useState(!params.has("run"));
   function refresh() {
     definitions.reload();
+    registry.reload();
     definition.reload();
     history.reload();
     session.reload();
@@ -63,36 +62,21 @@ export function WorkflowsPage({
         onRetry={refresh}
       />
       <div className="workflows-layout">
-        <section
-          className="workflow-list"
-          aria-label={t("workflowDefinitions")}
-        >
-          <h2>{t("workflowDefinitions")}</h2>
-          {definitions.value?.map((item) => (
-            <button
-              key={item.id}
-              className={`card ui-surface workflow-card ${showForm && id === item.id ? "selected" : ""}`}
-              disabled={session.busy}
-              onClick={() => {
-                setSelectedId(item.id);
-                setShowForm(true);
-                window.history.replaceState(
-                  null,
-                  "",
-                  `/#/workflows?${new URLSearchParams({ workflow: item.id }).toString()}`,
-                );
-              }}
-            >
-              <Icon name="activity" />
-              <strong>{workflowName(item.id, t, item.name)}</strong>
-              <span>{workflowDescription(item.id, t, item.description)}</span>
-              <code>{item.id}</code>
-            </button>
-          ))}
-          {definitions.value?.length === 0 && (
-            <p className="muted">{t("workflowNoDefinitions")}</p>
-          )}
-        </section>
+        <WorkflowCatalog
+          definitions={definitions.value}
+          selected={showForm ? id : null}
+          busy={session.busy}
+          readTools={readTools}
+          onSelect={(workflowId) => {
+            setSelectedId(workflowId);
+            setShowForm(true);
+            window.history.replaceState(
+              null,
+              "",
+              `/#/workflows?${new URLSearchParams({ workflow: workflowId }).toString()}`,
+            );
+          }}
+        />
         <div className="workflow-main">
           {session.error && (
             <div className="error-banner" role="alert">
@@ -135,6 +119,7 @@ export function WorkflowsPage({
               {session.value && (
                 <WorkflowTimeline
                   run={session.value}
+                  readTools={readTools}
                   busy={session.busy}
                   onResume={() => {
                     void session.resume();
@@ -145,7 +130,7 @@ export function WorkflowsPage({
           )}
         </div>
       </div>
-      <WorkflowHistory runs={history.value ?? []} />
+      {history.value && <WorkflowHistory runs={history.value} />}
     </>
   );
 }

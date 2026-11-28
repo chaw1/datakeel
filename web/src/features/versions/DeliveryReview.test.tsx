@@ -213,9 +213,12 @@ it("checks imported splits, creates an exact corrected version, and signs the ch
   expect(
     view.getByRole("button", { name: "Export delivery package" }),
   ).toBeVisible();
+  const receipt = within(view.getByRole("region", { name: "Receipt" }));
+  expect(receipt.getByText(release.manifest_sha256)).toBeVisible();
+  expect(receipt.getByText(actionRun.id)).toBeVisible();
   expect(
-    view.getByRole("link", { name: "Open signed release receipt" }),
-  ).toBeVisible();
+    receipt.getByRole("link", { name: "Open signed release receipt" }),
+  ).toHaveAttribute("href", `#/object/action_run/${actionRun.id}?tab=facts`);
 });
 
 it("reopens a saved split and keeps a partial selection from becoming a correction plan", async () => {

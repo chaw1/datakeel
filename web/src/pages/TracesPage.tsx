@@ -2,10 +2,12 @@ import { useState } from "react";
 
 import { ResourceState } from "../components/ResourceState";
 import { Button, PageHeader, Select, Surface } from "../components/ui";
+import { CallChain } from "../features/harness/CallChain";
+import { CallStatistics } from "../features/harness/CallStatistics";
+import "../features/harness/harness-polish.css";
 import { CostTable } from "../features/traces/CostTable";
 import { EvalHistoryPanel } from "../features/traces/EvalHistoryPanel";
 import { OpsOverview } from "../features/traces/OpsOverview";
-import { TraceList } from "../features/traces/TraceList";
 import { useI18n } from "../i18n/useI18n";
 import { useResource } from "../lib/useResource";
 
@@ -35,18 +37,54 @@ export function TracesPage({
     costs.reload();
   }
   return (
-    <>
+    <div className="harness-workspace">
       <PageHeader
         title={t("pageCount", {
           name: t("tracesNav"),
           count: traces.value?.length ?? 0,
         })}
+        subtitle={t("traceDescription")}
         actions={
           <Button icon="refresh" onClick={refresh}>
             {t("refresh")}
           </Button>
         }
       />
+      <div className="harness-scope">
+        <label>
+          {t("traceConversation")}
+          <Select
+            aria-label={t("traceConversation")}
+            value={conversationId}
+            onChange={(event) => {
+              onConversation(event.target.value);
+            }}
+            onBlur={(event) => {
+              onConversation(event.target.value);
+            }}
+          >
+            <option value="">{t("allConversations")}</option>
+            {conversationId &&
+              !conversations.value?.some(
+                (item) => item.id === conversationId,
+              ) && <option value={conversationId}>{conversationId}</option>}
+            {conversations.value?.map((conversation) => (
+              <option value={conversation.id} key={conversation.id}>
+                {conversation.messages
+                  .find((message) => message.role === "user")
+                  ?.content.slice(0, 55) || conversation.id}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <ResourceState
+          loading={false}
+          error={conversations.error}
+          onRetry={conversations.reload}
+        />
+      </div>
+      <ResourceState {...traces} onRetry={traces.reload} />
+      {traces.value && <CallStatistics traces={traces.value} />}
       <OpsOverview
         key={`ops:${String(revision)}`}
         conversationId={conversationId}
@@ -54,7 +92,10 @@ export function TracesPage({
       <EvalHistoryPanel key={`eval:${String(revision)}`} />
       <Surface as="section" className="cost-summary">
         <div className="card-heading">
-          <h2>{t("costSummary")}</h2>
+          <div>
+            <h2>{t("costSummary")}</h2>
+            <p>{t("tracePolishScopeCosts")}</p>
+          </div>
           <Select
             aria-label={t("groupCostsBy")}
             value={group}
@@ -75,40 +116,17 @@ export function TracesPage({
           <CostTable costs={costs.value} onConversation={onConversation} />
         )}
       </Surface>
-      <div className="section-heading trace-heading">
-        <h2>
-          {t("modelCalls")}
-          {traces.value && (
-            <span className="count-pill">{traces.value.length}</span>
-          )}
-        </h2>
-        <Select
-          aria-label={t("traceConversation")}
-          value={conversationId}
-          onChange={(event) => {
-            onConversation(event.target.value);
-          }}
-          onBlur={(event) => {
-            onConversation(event.target.value);
-          }}
-        >
-          <option value="">{t("allConversations")}</option>
-          {conversations.value?.map((conversation) => (
-            <option value={conversation.id} key={conversation.id}>
-              {conversation.messages
-                .find((message) => message.role === "user")
-                ?.content.slice(0, 55) || conversation.id}
-            </option>
-          ))}
-        </Select>
-      </div>
-      <ResourceState
-        loading={false}
-        error={conversations.error}
-        onRetry={conversations.reload}
-      />
-      <ResourceState {...traces} onRetry={traces.reload} />
-      {traces.value && <TraceList traces={traces.value} />}
-    </>
+      <section className="harness-models" aria-label={t("modelCalls")}>
+        <div className="section-heading trace-heading">
+          <h2>
+            {t("modelCalls")}
+            {traces.value && (
+              <span className="count-pill">{traces.value.length}</span>
+            )}
+          </h2>
+        </div>
+        {traces.value && <CallChain traces={traces.value} />}
+      </section>
+    </div>
   );
 }

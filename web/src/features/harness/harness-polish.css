@@ -1,0 +1,319 @@
+.harness-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(var(--space) * 5);
+}
+.harness-workspace .page-heading,
+.harness-workspace :is(.ops-overview, .eval-history) {
+  margin: 0;
+}
+.harness-workspace h2 {
+  font-size: var(--font-xl);
+  line-height: var(--line-heading);
+}
+.harness-workspace :is(a, select, button, summary):focus-visible {
+  outline: 2px solid var(--pencil);
+  outline-offset: 2px;
+}
+.harness-scope label {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  gap: calc(var(--space) * 3);
+  align-items: center;
+  color: var(--muted);
+  font-size: var(--font-xs);
+}
+.harness-scope select {
+  min-width: 0;
+  max-width: 100%;
+}
+.harness-metrics {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  background: var(--sheet);
+  border: var(--border-hairline);
+  border-top: var(--border-stamp);
+  border-radius: var(--radius-sm);
+}
+.harness-metrics > div {
+  display: grid;
+  align-content: start;
+  gap: calc(var(--space) * 2);
+  padding: calc(var(--space) * 4) calc(var(--space) * 5);
+  min-width: 0;
+}
+.harness-latency {
+  border-inline-start: var(--border-hairline);
+}
+.harness-metrics h2 {
+  display: flex;
+  gap: calc(var(--space) * 2);
+  align-items: center;
+  margin: 0;
+  color: var(--muted);
+  font: 500 var(--font-sm) / var(--line-heading) var(--font-body);
+}
+.harness-metrics h2 svg {
+  color: var(--pencil);
+}
+.harness-spend strong {
+  color: var(--ink);
+  font: 600 var(--font-3xl) / var(--line-heading) var(--font-serif);
+  overflow-wrap: anywhere;
+}
+.harness-metrics,
+.harness-workspace :is(.trace-metrics, .cost-table) {
+  font-variant-numeric: tabular-nums;
+}
+.harness-metrics > div > span {
+  color: var(--muted);
+  font-size: var(--font-xs);
+}
+.harness-metrics [data-estimated="true"] {
+  color: var(--warn);
+}
+.harness-latency dl,
+.harness-latency dd {
+  margin: 0;
+}
+.harness-latency dl > div,
+.harness-latency dd {
+  display: grid;
+  align-items: center;
+  gap: calc(var(--space) * 3);
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.harness-latency dd {
+  grid-template-columns: minmax(0, 1fr) minmax(8ch, auto);
+  text-align: end;
+  font-family: var(--font-mono);
+}
+.harness-latency dt {
+  color: var(--muted);
+  font-size: var(--font-xs);
+}
+.harness-latency-track {
+  height: 5px;
+  background: var(--rule);
+}
+.harness-latency-track span {
+  display: block;
+  height: 100%;
+  background: var(--pencil);
+}
+.harness-workspace .trace-metrics {
+  gap: var(--space);
+  border: 0;
+  padding: 0;
+  margin: calc(var(--space) * 3) 0;
+}
+.harness-workspace .trace-metrics > div {
+  min-width: 0;
+  padding: calc(var(--space) * 3);
+  background: var(--paper);
+}
+.harness-workspace .trace-metrics dt {
+  margin-bottom: var(--space);
+}
+.harness-workspace .trace-metrics dd {
+  color: var(--ink);
+}
+.harness-workspace .ops-overview .trace-metrics {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.harness-workspace .ops-overview .trace-metrics > div:first-child {
+  border-inline-start: 3px solid var(--pencil);
+}
+.harness-workspace .ops-overview > :is(h3, p) {
+  margin-block: calc(var(--space) * 3);
+}
+.harness-workspace .cost-table {
+  min-width: 590px;
+}
+.harness-workspace .cost-table :is(td, th):not(:first-child) {
+  text-align: end;
+}
+.harness-workspace .cost-table tbody tr:hover {
+  background: var(--surface-hover);
+}
+.harness-workspace .eval-history {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--space) * 3);
+  overflow-wrap: anywhere;
+}
+.harness-workspace .eval-history > :not(section) {
+  grid-column: 1 / -1;
+  margin-block: 0;
+}
+.harness-workspace .eval-history > .section-heading {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: calc(var(--space) * 3);
+}
+.harness-workspace .eval-history label {
+  display: grid;
+  gap: var(--space);
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--font-xs);
+}
+.harness-workspace .eval-history select {
+  width: 100%;
+  min-width: 0;
+}
+.harness-workspace .eval-history .trace-metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.harness-workspace .eval-history > section {
+  min-width: 0;
+  border: var(--border-hairline);
+  border-radius: var(--radius-xs);
+  padding: calc(var(--space) * 3);
+}
+.harness-workspace .eval-history > section > h3 {
+  margin: 0;
+}
+.harness-workspace .eval-case {
+  border: 0;
+  border-top: var(--border-hairline);
+  margin: calc(var(--space) * 3) 0 0;
+  padding: calc(var(--space) * 3) 0 0;
+  font-size: var(--font-sm);
+}
+.harness-workspace .eval-case :is(p, span) {
+  color: var(--muted);
+  font-size: var(--font-xs);
+}
+.harness-workspace .eval-case ul {
+  margin-block: var(--space);
+  padding-inline-start: calc(var(--space) * 4);
+}
+.harness-workspace .trace-heading {
+  margin: 0 0 calc(var(--space) * 3);
+}
+.harness-chains {
+  display: grid;
+  gap: calc(var(--space) * 4);
+}
+.harness-chain {
+  min-width: 0;
+  background: var(--sheet);
+  border: var(--border-hairline);
+  border-radius: var(--radius-sm);
+}
+.harness-chain > summary {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space) * 2);
+  padding: calc(var(--space) * 3) calc(var(--space) * 4);
+  color: var(--ink);
+  background: var(--paper);
+  font-weight: 600;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.harness-chain > summary::-webkit-details-marker {
+  display: none;
+}
+.harness-chain > summary svg {
+  flex: none;
+  color: var(--pencil);
+}
+.harness-chain[open] > summary svg {
+  transform: rotate(90deg);
+}
+.harness-chain-count {
+  margin-inline-start: auto;
+  font-size: var(--font-xs);
+  font-weight: 400;
+  color: var(--muted);
+}
+.harness-chain ol {
+  list-style: none;
+  margin: 0;
+  padding: 0 calc(var(--space) * 4);
+}
+.harness-chain li {
+  position: relative;
+  margin-inline-start: var(--space);
+  padding: calc(var(--space) * 4) 0 calc(var(--space) * 4)
+    calc(var(--space) * 5);
+  border-inline-start: var(--border-hairline);
+}
+.harness-chain li::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--space) * 5);
+  inset-inline-start: calc(0px - var(--space));
+  width: calc(var(--space) * 2);
+  height: calc(var(--space) * 2);
+  border-radius: 50%;
+  background: var(--pencil);
+}
+.harness-chain li[data-delegated="true"]::before {
+  background: var(--sheet);
+  outline: 2px solid var(--pencil);
+}
+.harness-call-context {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: calc(var(--space) * 2);
+  color: var(--muted);
+  font-size: var(--font-xs);
+  overflow-wrap: anywhere;
+}
+.harness-workspace .trace-card {
+  padding: calc(var(--space) * 2) 0 0;
+  border: 0;
+  box-shadow: none;
+  background: var(--sheet);
+  overflow-wrap: anywhere;
+}
+.harness-workspace .trace-card .section-heading {
+  flex-wrap: wrap;
+  gap: calc(var(--space) * 2);
+}
+.harness-workspace .trace-card .detail-grid {
+  padding: calc(var(--space) * 3);
+  margin-block: calc(var(--space) * 2) 0;
+  background: var(--paper);
+}
+.harness-workspace .trace-card summary {
+  cursor: pointer;
+  color: var(--pencil);
+}
+@media (max-width: 1050px) {
+  .harness-workspace .ops-overview .trace-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .harness-workspace .eval-history {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  .harness-metrics,
+  .harness-workspace .eval-history > .section-heading {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .harness-latency {
+    border-inline-start: 0;
+    border-top: var(--border-hairline);
+  }
+  .harness-workspace .ops-overview .trace-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .harness-chain-count {
+    flex: 0 0 auto;
+  }
+  .harness-scope label {
+    display: grid;
+    width: 100%;
+    gap: var(--space);
+  }
+}

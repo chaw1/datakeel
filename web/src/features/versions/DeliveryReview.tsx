@@ -1,11 +1,11 @@
 import { useState } from "react";
 
 import { get } from "../../api/client";
-import { EmptyState, Select, Surface } from "../../components/ui";
+import { EmptyState, Surface } from "../../components/ui";
 import { useI18n } from "../../i18n/useI18n";
-import { date, shortId } from "../../lib/format";
 
 import { DeliveryCandidate } from "./DeliveryCandidate";
+import { SnapshotCard } from "./SnapshotCard";
 import "./delivery-review.css";
 
 import type { Version } from "../../api/types";
@@ -19,7 +19,7 @@ export function DeliveryReview({
   versions: Version[];
   onChanged?: () => void;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [selection, setSelection] = useState("");
   const [baselineId, setBaselineId] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<Version | null>(null);
@@ -33,12 +33,6 @@ export function DeliveryReview({
   const baselines = ordered.filter((item) => item.id !== candidateId);
   const baseline = baselineId === null ? (baselines[0]?.id ?? "") : baselineId;
   const baselineVersion = baselines.find((item) => item.id === baseline);
-  const optionText = (item: Version) =>
-    t("deliveryVersionLabel", {
-      id: shortId(item.id),
-      count: item.file_count,
-      date: date(item.created_at, locale),
-    });
 
   async function corrected(versionId: string) {
     setBaselineId(candidateId);
@@ -70,43 +64,24 @@ export function DeliveryReview({
       {ordered.length === 0 ? (
         <EmptyState title={t("trainingNoVersions")} />
       ) : (
-        <div className="version-controls">
-          <label>
-            {t("deliveryCandidate")}
-            <Select
-              value={candidateId}
-              onChange={(event) => {
-                setSelection(event.target.value);
-                setBaselineId(null);
-                setError("");
-              }}
-            >
-              {!candidate && (
-                <option value={candidateId}>{shortId(candidateId)}</option>
-              )}
-              {ordered.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {optionText(item)}
-                </option>
-              ))}
-            </Select>
-          </label>
-          <label>
-            {t("deliveryBaseline")}
-            <Select
-              value={baselineVersion?.id ?? ""}
-              onChange={(event) => {
-                setBaselineId(event.target.value);
-              }}
-            >
-              <option value="">{t("deliveryNoBaseline")}</option>
-              {baselines.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {optionText(item)}
-                </option>
-              ))}
-            </Select>
-          </label>
+        <div className="version-snapshot-pair">
+          <SnapshotCard
+            datasetId={datasetId}
+            items={ordered}
+            selectedId={candidateId}
+            onSelect={(id) => {
+              setSelection(id);
+              setBaselineId(null);
+              setError("");
+            }}
+          />
+          <SnapshotCard
+            datasetId={datasetId}
+            items={baselines}
+            selectedId={baselineVersion?.id ?? ""}
+            baseline
+            onSelect={setBaselineId}
+          />
         </div>
       )}
       {!candidate && !!candidateId && !error && (

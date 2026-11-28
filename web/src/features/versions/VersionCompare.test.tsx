@@ -63,6 +63,10 @@ it("shows five change counts and summary deltas and requests bounded category pa
   await user.click(screen.getByRole("button", { name: "Compare versions" }));
   expect(await screen.findByText("added-0.txt")).toBeVisible();
   expect(screen.getByText("1 → 4")).toBeVisible();
+  await user.click(
+    screen.getByLabelText("Inspect SHA-256 for added-0.txt in new-version"),
+  );
+  expect(screen.getByText(file.sha256)).toBeVisible();
   for (const [category, label] of categoryLabels) {
     const count = {
       added: 51,

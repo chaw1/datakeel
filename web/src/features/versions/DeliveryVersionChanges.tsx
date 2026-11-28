@@ -31,11 +31,11 @@ export function DeliveryVersionChanges({
       <ResourceState {...diff} onRetry={diff.reload} />
       {diff.value && (
         <dl className="delivery-diff">
-          <div>
+          <div data-category="added">
             <dt>{t("versionAdded")}</dt>
             <dd>{diff.value.counts.added}</dd>
           </div>
-          <div>
+          <div data-category="removed">
             <dt>{t("versionRemoved")}</dt>
             <dd>{diff.value.counts.removed}</dd>
           </div>

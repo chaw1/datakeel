@@ -12,6 +12,12 @@ export function VersionSummary({
   after: Summary;
 }) {
   const { t } = useI18n();
+  const decisions = [
+    ...new Set([
+      ...Object.keys(before.evidence_decisions ?? {}),
+      ...Object.keys(after.evidence_decisions ?? {}),
+    ]),
+  ].sort();
   return (
     <dl className="version-summary">
       <div>
@@ -35,10 +41,27 @@ export function VersionSummary({
       <div>
         <dt>{t("versionEvidenceDecisions")}</dt>
         <dd>
-          <code>
-            {JSON.stringify(before.evidence_decisions)} →{" "}
-            {JSON.stringify(after.evidence_decisions)}
-          </code>
+          {decisions.length ? (
+            <ul className="version-decision-counts">
+              {decisions.map((name) => (
+                <li key={name}>
+                  <span>
+                    {name === "candidate" ||
+                    name === "accepted" ||
+                    name === "rejected"
+                      ? t(name)
+                      : name}
+                  </span>
+                  <strong>
+                    {before.evidence_decisions?.[name] ?? 0} →{" "}
+                    {after.evidence_decisions?.[name] ?? 0}
+                  </strong>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <span className="muted">{t("vpEvidenceEmpty")}</span>
+          )}
         </dd>
       </div>
     </dl>

@@ -89,3 +89,45 @@ it.each(["en", "zh"] as const)(
     );
   },
 );
+
+it("shows saved step duration and the chosen branch in the timeline", () => {
+  const start = "2026-10-24T00:00:00Z";
+  render(
+    <WorkflowTimeline
+      run={{
+        ...pausedWorkflow,
+        steps: [
+          {
+            id: "route",
+            type: "branch",
+            status: "SUCCEEDED",
+            started_at: start,
+            finished_at: "2026-10-24T00:00:00.325Z",
+            output: { matched: false, next: "find" },
+          },
+          { ...pausedWorkflow.steps[0], started_at: start, finished_at: null },
+          {
+            ...pausedWorkflow.steps[1],
+            started_at: start,
+            finished_at: "invalid",
+          },
+          {
+            ...pausedWorkflow.steps[2],
+            started_at: start,
+            finished_at: "2026-10-23T23:59:59Z",
+          },
+        ],
+      }}
+      readTools={new Set(["search_files"])}
+      busy={false}
+      onResume={vi.fn()}
+    />,
+  );
+  expect(
+    screen.getByText("Condition not met → Find low-quality files"),
+  ).toBeVisible();
+  expect(screen.getByText("325 ms")).toBeVisible();
+  expect(screen.getAllByText("Step duration")).toHaveLength(1);
+  expect(screen.getByText("Read-only tool")).toBeVisible();
+  expect(screen.getByText("Approval gate")).toBeVisible();
+});

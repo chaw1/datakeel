@@ -1,6 +1,7 @@
 import { useState } from "react";
 
-import { Button, Input, Select, Surface } from "../../components/ui";
+import { Icon } from "../../components/Icon";
+import { Badge, Button, Input, Select, Surface } from "../../components/ui";
 import { useI18n } from "../../i18n/useI18n";
 import { useCompositionGuard } from "../../lib/useCompositionGuard";
 
@@ -42,6 +43,24 @@ export function WorkflowForm({
       <p className="muted">
         {workflowDescription(definition.id, t, definition.description)}
       </p>
+      <div
+        className="workflow-origins"
+        role="group"
+        aria-label={t("wfPolishStartOptions")}
+      >
+        <span>{t("wfPolishStartOptions")}</span>
+        <Badge>
+          <Icon name="user" size={14} />
+          {t("wfPolishManual")}
+        </Badge>
+        {definition.triggers.keywords.length > 0 && (
+          <Badge>
+            <Icon name="agent" size={14} />
+            {t("wfPolishSuggestion")}
+          </Badge>
+        )}
+      </div>
+      <h3>{t("workflowInputs")}</h3>
       <form
         className="workflow-form"
         onSubmit={(event) => {

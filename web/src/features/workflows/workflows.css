@@ -5,10 +5,17 @@
   align-items: start;
 }
 .workflow-list,
+.workflow-entries,
 .workflow-form,
 .workflow-field {
   display: grid;
   gap: calc(var(--space) * 3);
+}
+.workflow-catalog-heading {
+  margin: 0;
+}
+.workflow-catalog-toggle {
+  display: none;
 }
 .workflow-list h2,
 .workflow-history h2 {
@@ -22,20 +29,74 @@
   gap: calc(var(--space) * 2);
   width: 100%;
 }
+.workflow-card:not(:disabled):hover {
+  border-color: var(--pencil);
+  background: var(--surface-hover);
+}
 .workflow-card.selected {
   border-color: var(--pencil);
+  border-inline-start: 3px solid var(--pencil);
+  padding-inline-start: calc(var(--space) * 4 - 2px);
   background: var(--pencil-wash);
 }
-.workflow-card span,
-.workflow-card code {
+.workflow-card-title {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space) * 2);
+}
+.workflow-card-title strong {
+  flex: 1;
+  color: var(--ink);
+  font-size: var(--font-md);
+  line-height: var(--line-heading);
+}
+.workflow-card-title svg {
+  flex: none;
+  color: var(--pencil);
+}
+.workflow-card code,
+.workflow-card-description,
+.workflow-flags,
+.workflow-origins,
+.workflow-timeline-title > span,
+.workflow-step-meta {
   font-size: var(--font-xs);
   line-height: var(--line-body);
   color: var(--muted);
+}
+.workflow-card,
+.workflow-main,
+.workflow-step-heading strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.workflow-flags,
+.workflow-origins,
+.workflow-step-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space) calc(var(--space) * 2);
+}
+.workflow-flags {
+  margin-top: var(--space);
+  padding-top: calc(var(--space) * 2);
+  border-top: var(--border-hairline);
+}
+.workflow-origins {
+  gap: calc(var(--space) * 2);
+  padding-bottom: calc(var(--space) * 4);
+  border-bottom: var(--border-hairline);
+}
+.workflow-form-card h3,
+.workflow-timeline-title h3 {
+  font-size: var(--font-lg);
 }
 .workflow-form-card,
 .workflow-run,
 .workflow-history {
   padding: calc(var(--space) * 5);
+  border-top: 2px solid var(--ink);
 }
 .workflow-form-card h2,
 .workflow-run h2 {
@@ -56,8 +117,8 @@
 .workflow-field textarea {
   width: 100%;
   padding: calc(var(--space) * 2.5);
-  border: 1px solid var(--rule);
-  border-radius: 5px;
+  border: var(--border-hairline);
+  border-radius: var(--radius-sm);
   background: var(--sheet);
   color: var(--ink);
 }
@@ -86,6 +147,7 @@
 }
 .workflow-approval {
   border: 1px solid var(--rule);
+  border-left: 3px solid var(--warn);
   background: var(--warn-wash);
   padding: calc(var(--space) * 4);
   margin-bottom: calc(var(--space) * 5);
@@ -96,60 +158,207 @@
 .workflow-actions {
   justify-content: flex-start;
 }
+.workflow-timeline-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space);
+  border-bottom: var(--border-hairline);
+  padding-bottom: calc(var(--space) * 2);
+}
+.workflow-timeline-title h3 {
+  margin: 0;
+}
 .workflow-timeline {
   list-style: none;
   padding: 0;
   margin: calc(var(--space) * 4) 0 0;
 }
 .workflow-timeline li {
+  position: relative;
   display: flex;
   gap: calc(var(--space) * 3);
-  border-top: 1px solid var(--rule);
-  padding: calc(var(--space) * 4) 0;
+  padding-bottom: calc(var(--space) * 5);
+}
+.workflow-timeline li:last-child {
+  padding-bottom: 0;
+}
+.workflow-timeline li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: var(--control-sm);
+  bottom: 0;
+  left: calc(var(--control-sm) / 2);
+  border-inline-start: var(--border-hairline);
 }
 .workflow-step-number {
-  flex: 0 0 28px;
-  height: 28px;
-  border: 1px solid var(--rule);
+  display: grid;
+  place-items: center;
+  flex: 0 0 var(--control-sm);
+  height: var(--control-sm);
+  border: var(--border-hairline);
   border-radius: 50%;
-  text-align: center;
-  font-family: var(--font-mono);
+  font: 500 var(--font-xs) / var(--line-solid) var(--font-mono);
   color: var(--muted);
+  background: var(--paper);
+}
+.workflow-timeline [data-step-status="SUCCEEDED"] .workflow-step-number {
+  color: var(--ok);
+  background: var(--ok-wash);
+  border-color: var(--ok);
+}
+.workflow-timeline [data-step-status="PAUSED"] .workflow-step-number {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+.workflow-timeline [data-step-status="FAILED"] .workflow-step-number {
+  color: var(--red);
+  border-color: var(--red);
 }
 .workflow-step-body {
   min-width: 0;
   flex: 1;
 }
-.workflow-step-heading code {
-  font-size: var(--font-xs);
-  line-height: var(--line-body);
-  color: var(--muted);
+.workflow-step-heading {
+  gap: var(--space) calc(var(--space) * 3);
+}
+.workflow-step-meta {
+  margin: var(--space) 0;
+}
+.workflow-elapsed {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space);
+  font-variant-numeric: tabular-nums;
 }
 .workflow-output-summary {
   font-size: var(--font-sm);
   line-height: var(--line-body);
   overflow-wrap: anywhere;
   color: var(--ink);
-  margin-top: calc(var(--space) * 2);
+  margin: calc(var(--space) * 2) 0 0;
+}
+.workflow-timeline
+  [data-step-type="branch"][data-step-status="SUCCEEDED"]
+  .workflow-output-summary {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space) * 2);
+  color: var(--pencil);
+  background: var(--pencil-wash);
+  padding: calc(var(--space) * 2) calc(var(--space) * 3);
+  border-inline-start: 2px solid var(--pencil);
+}
+.workflow-output-summary svg {
+  flex: none;
 }
 .workflow-step-body details {
   margin-top: calc(var(--space) * 2);
   font-size: var(--font-xs);
   line-height: var(--line-body);
 }
+.workflow-step-body summary {
+  width: fit-content;
+  color: var(--pencil);
+  cursor: pointer;
+}
 .workflow-step-body pre {
   max-height: 280px;
   overflow: auto;
+  overflow-wrap: anywhere;
   white-space: pre-wrap;
+  background: var(--paper);
+  padding: calc(var(--space) * 3);
 }
 .workflow-history {
   margin-top: calc(var(--space) * 6);
 }
 .workflow-history h2 {
-  margin-bottom: calc(var(--space) * 4);
+  margin: 0 0 calc(var(--space) * 4);
 }
-.workflow-history .table-scroll {
-  overflow-x: auto;
+.workflow-distribution-bar {
+  display: flex;
+  overflow: hidden;
+  height: calc(var(--space) * 2);
+  border-radius: var(--radius-xs);
+  gap: 1px;
+}
+.workflow-distribution [data-state="PENDING"] {
+  background: var(--muted);
+}
+.workflow-distribution [data-state="RUNNING"] {
+  background: var(--pencil);
+}
+.workflow-distribution [data-state="PAUSED"] {
+  background: var(--warn);
+}
+.workflow-distribution [data-state="FAILED"] {
+  background: var(--red);
+}
+.workflow-distribution [data-state="INTERRUPTED"] {
+  background: var(--label-5);
+}
+.workflow-distribution [data-state="SUCCEEDED"] {
+  background: var(--ok);
+}
+.workflow-history-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--space) * 2);
+  margin: calc(var(--space) * 3) 0 calc(var(--space) * 4);
+}
+.workflow-history-filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--space) * 2);
+  min-height: var(--control-sm);
+  font-size: var(--font-xs);
+  padding: var(--space) calc(var(--space) * 2);
+  background: var(--sheet);
+  border: var(--border-hairline);
+  border-radius: var(--radius-xs);
+  color: var(--muted);
+}
+.workflow-history-filters button:hover,
+.workflow-history-filters [aria-pressed="true"] {
+  color: var(--pencil);
+  border-color: var(--pencil);
+}
+.workflow-history-filters [aria-pressed="true"] {
+  background: var(--pencil-wash);
+}
+.workflow-state-dot {
+  height: calc(var(--space) * 2);
+  width: calc(var(--space) * 2);
+  border-radius: 50%;
+}
+.workflow-history table {
+  white-space: normal;
+}
+.workflow-history tbody th {
+  background: inherit;
+  border-top: 0;
+  font-size: var(--font-sm);
+  overflow-wrap: anywhere;
+}
+.workflow-history tbody code {
+  display: block;
+  margin-top: var(--space);
+  color: var(--muted);
+  font: 400 var(--font-xs) / var(--line-table) var(--font-mono);
+}
+.workflow-history time {
+  font-variant-numeric: tabular-nums;
+}
+.workflow-history tbody tr:hover {
+  background: var(--surface-hover);
+}
+.workflows-layout
+  :is(a, button, input, select, textarea, summary):focus-visible,
+.workflow-history :is(a, button):focus-visible {
+  outline: 2px solid var(--pencil);
+  outline-offset: 2px;
 }
 .workflow-suggestion {
   border: 1px solid var(--rule);
@@ -183,14 +392,65 @@
   margin: calc(var(--space) * 2) 0 0;
   padding-left: calc(var(--space) * 5);
 }
+
 @media (max-width: 880px) {
   .workflows-layout {
     grid-template-columns: minmax(0, 1fr);
   }
-  .workflow-list {
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  .workflow-entries {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
   }
-  .workflow-list h2 {
-    grid-column: 1 / -1;
+  .workflow-catalog-heading > span,
+  .workflow-entries[data-expanded="false"] {
+    display: none;
+  }
+  .workflow-catalog-toggle {
+    width: 100%;
+    min-height: var(--control-lg);
+    display: flex;
+    align-items: center;
+    gap: calc(var(--space) * 2);
+    background: var(--sheet);
+    color: var(--pencil);
+    border: var(--border-hairline);
+    border-radius: var(--radius-sm);
+    padding: calc(var(--space) * 2) calc(var(--space) * 3);
+    font-size: var(--font-sm);
+  }
+  .workflow-catalog-toggle svg:last-child {
+    margin-inline-start: auto;
+    transform: rotate(90deg);
+  }
+  .workflow-catalog-toggle[aria-expanded="true"] svg:last-child {
+    transform: rotate(-90deg);
+  }
+  .workflow-card {
+    align-content: start;
+  }
+}
+@media (max-width: 600px) {
+  .workflows-layout {
+    gap: calc(var(--space) * 4);
+  }
+  .workflow-card,
+  .workflow-history,
+  .workflow-form-card,
+  .workflow-run {
+    padding: calc(var(--space) * 3);
+  }
+  .workflow-card.selected {
+    padding-inline-start: calc(var(--space) * 3 - 2px);
+  }
+  .workflow-timeline li {
+    gap: calc(var(--space) * 2);
+  }
+  .workflow-history .table-scroll :is(td, th) {
+    padding-inline: var(--space);
+  }
+  .workflow-history td .ui-badge {
+    white-space: normal;
+  }
+  .workflow-history .workflow-history-filters {
+    gap: var(--space);
   }
 }

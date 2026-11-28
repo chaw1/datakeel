@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 
@@ -113,3 +113,61 @@ it.each([
     ).toHaveLength(2);
   },
 );
+
+it("switches the scoped model measurements while preserving workspace cost groups", async () => {
+  const other = "outside-history";
+  const fetch = vi.fn((path: string) => {
+    if (path.startsWith("/api/harness/traces")) {
+      const calls = path.includes(other)
+        ? [
+            {
+              ...trace,
+              conversation_id: other,
+              model: "new-model",
+              cost_usd: "0.09",
+            },
+          ]
+        : [trace];
+      return Promise.resolve(new Response(JSON.stringify(calls)));
+    }
+    const payload = path.includes("/ops")
+      ? ops
+      : path.includes("/costs")
+        ? [cost]
+        : path.includes("/conversations")
+          ? [conversation]
+          : [];
+    return Promise.resolve(new Response(JSON.stringify(payload)));
+  });
+  vi.stubGlobal("fetch", fetch);
+  const onConversation = vi.fn();
+  const view = render(
+    <TracesPage
+      conversationId={conversation.id}
+      onConversation={onConversation}
+    />,
+  );
+  const region = { name: "Model call metrics" };
+  expect(
+    within(await screen.findByRole("region", region)).getByText("$0.000240"),
+  ).toBeVisible();
+  view.rerender(
+    <TracesPage conversationId={other} onConversation={onConversation} />,
+  );
+  expect(
+    screen.getByRole("combobox", { name: "Filter conversation" }),
+  ).toHaveDisplayValue(other);
+  expect(
+    within(await screen.findByRole("region", region)).getByText("$0.090000"),
+  ).toBeVisible();
+  expect(screen.getByRole("heading", { name: "new-model" })).toBeVisible();
+  expect(
+    screen.queryByRole("heading", { name: trace.model }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "View trace for conversation-1" }),
+  ).toBeVisible();
+  expect(
+    fetch.mock.calls.filter(([path]) => path.includes("/costs")),
+  ).toHaveLength(1);
+});

@@ -79,9 +79,10 @@ export function DeliveryLeakage({
   const pairs = groupPairs(report.pairs);
   return (
     <section aria-label={t("trainingLeakage")} className="delivery-leakage">
-      <p className="muted">
-        {t("deliverySeenPairs", { count: report.pairs.length })}
-      </p>
+      <header className="delivery-risk-heading">
+        <h4>{t("vpPairCount", { count: pairs.length })}</h4>
+        <span>{t("deliverySeenPairs", { count: report.pairs.length })}</span>
+      </header>
       <ol className="delivery-pairs">
         {pairs.slice(0, visible).map((signals) => {
           const [pair] = signals;

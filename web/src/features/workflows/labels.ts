@@ -2,11 +2,13 @@ import type { Translate } from "../../i18n/context";
 import type { MessageKey } from "../../i18n/en";
 
 const names: Partial<Record<string, MessageKey>> = {
+  "release-readiness": "wfPolishReadiness",
   "dataset-health": "workflowHealth",
   "metric-change": "workflowMetric",
   "low-quality-cleanup": "workflowCleanup",
 };
 const descriptions: Partial<Record<string, MessageKey>> = {
+  "release-readiness": "wfPolishReadinessDescription",
   "dataset-health": "workflowHealthDescription",
   "metric-change": "workflowMetricDescription",
   "low-quality-cleanup": "workflowCleanupDescription",
@@ -20,6 +22,7 @@ const inputs: Partial<Record<string, MessageKey>> = {
   quality_max: "workflowQualityMax",
 };
 const steps: Partial<Record<string, MessageKey>> = {
+  parallel_tools: "wfPolishParallel",
   tool: "workflowTool",
   wait: "workflowWait",
   branch: "workflowBranch",

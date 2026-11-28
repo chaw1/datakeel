@@ -6,6 +6,7 @@ import { DeliveryReview } from "./DeliveryReview";
 import { VersionCompare } from "./VersionCompare";
 import { Versions } from "./Versions";
 import "./versions.css";
+import "./version-polish.css";
 
 import type { Version } from "../../api/types";
 
@@ -27,16 +28,21 @@ export function VersionWorkspace({
         datasetId={datasetId}
         onChanged={onChanged}
       />
-      <TrainingSets datasetId={datasetId} versions={versions} />
-      <VersionCompare versions={versions} datasetId={datasetId} />
+      <VersionCompare
+        key={datasetId}
+        versions={versions}
+        datasetId={datasetId}
+      />
       <Releases
         versions={versions}
         datasetId={datasetId}
         onChanged={onChanged}
       />
-      <section aria-label={t("versionHistory")}>
+      <section className="version-history" aria-label={t("versionHistory")}>
+        <h3>{t("immutableManifestSnapshots")}</h3>
         <Versions versions={versions} datasetId={datasetId} />
       </section>
+      <TrainingSets datasetId={datasetId} versions={versions} />
     </div>
   );
 }

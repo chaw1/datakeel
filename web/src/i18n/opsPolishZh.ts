@@ -1,0 +1,47 @@
+import { harnessZh } from "./harnessZh";
+
+import type { opsPolishEn } from "./opsPolishEn";
+
+export const opsPolishZh: Record<keyof typeof opsPolishEn, string> = {
+  ...harnessZh,
+  wfPolishSteps: "{count} 个步骤",
+  wfPolishReads: "{count} 个只读步骤",
+  wfPolishGates: "{count} 道审批门禁",
+  wfPolishReadStep: "只读工具",
+  wfPolishParallel: "并行读取",
+  wfPolishGate: "审批门禁",
+  wfPolishStartOptions: "启动方式",
+  wfPolishManual: "手动发起",
+  wfPolishSuggestion: "智能助手建议",
+  wfPolishDuration: "步骤耗时",
+  wfPolishDistribution: "运行状态分布",
+  wfPolishFilter: "按状态筛选运行记录",
+  wfPolishAllRuns: "全部运行 · {count}",
+  wfPolishStatusCount: "{status} · {count}",
+  wfPolishReadiness: "发布就绪检查",
+  wfPolishReadinessDescription:
+    "检查质量评分、报告和证据，判断数据集是否达到发布质量门槛。",
+  tracePolishCallMetrics: "模型调用指标",
+  tracePolishReported: "按已上报的词元用量计费",
+  tracePolishEstimated: "其中 {count} 次调用按预留额度估算，共 {cost}",
+  tracePolishLatency: "模型延迟",
+  tracePolishSamples: "{count} 次调用实测 · 最长 {max}",
+  tracePolishScopeCosts: "所有会话的费用",
+  tracePolishParent: "上级工具调用",
+  tracePolishPercentile: "P{percent}",
+  tracePolishClassifier: "意图分类",
+  tracePolishExtraction: "抽取",
+  tracePolishTranscription: "转录",
+  vpSnapshotHash: "本地快照 JSON · SHA-256",
+  vpSnapshotHashHint:
+    "浏览器按接收时的字段顺序序列化完整清单，并计算这些字节的指纹。",
+  vpIncompleteManifest: "需要完整清单才能计算快照指纹。",
+  vpHashUnavailable: "当前浏览器无法计算快照指纹。",
+  vpPartitions: "分区样本数",
+  vpNoBaselineSplit: "此基线尚未保存交付分区。",
+  vpReceiptId: "发布记录 ID",
+  vpPairCount: "{count} 对跨分区样本",
+  vpFileHash: "查看版本 {version} 中文件 {file} 的 SHA-256",
+  vpComparedPair: "已对比的快照",
+  vpEvidenceEmpty: "暂无判定记录",
+} as const;

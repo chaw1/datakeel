@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 
+import { ontology } from "../test/actionFixtures";
 import { dataset } from "../test/fixtures";
 import {
   completedWorkflow,
@@ -11,6 +12,27 @@ import {
 } from "../test/workflowFixtures";
 
 import { WorkflowsPage } from "./WorkflowsPage";
+
+import type { WorkflowRun } from "../api/workflows";
+
+const registry = {
+  ...ontology,
+  functions: [{ ...ontology.functions[0], id: "search_files" }],
+};
+
+function savedResponse(
+  path: string,
+  runs: WorkflowRun[],
+  current: WorkflowRun,
+) {
+  let value;
+  if (path === "/api/ontology") value = registry;
+  else if (path === "/api/workflows") value = [workflow];
+  else if (path === "/api/workflows/runs") value = runs;
+  else if (path.includes("/runs/")) value = current;
+  else value = workflow;
+  return Promise.resolve(new Response(JSON.stringify(value)));
+}
 
 function mockApi() {
   const requests: { path: string; body: unknown }[] = [];
@@ -28,15 +50,7 @@ function mockApi() {
         if (path.endsWith("/resume")) run = completedWorkflow;
         return Promise.resolve(workflowStream(run));
       }
-      const value =
-        path === "/api/workflows"
-          ? [workflow]
-          : path === "/api/workflows/runs"
-            ? [run]
-            : path.includes("/runs/")
-              ? run
-              : workflow;
-      return Promise.resolve(new Response(JSON.stringify(value)));
+      return savedResponse(path, [run], run);
     }),
   );
   return requests;
@@ -47,6 +61,10 @@ it("starts explicitly, records the run URL, and continues only from a paused run
   const requests = mockApi();
   render(<WorkflowsPage datasets={[dataset]} onDataChanged={vi.fn()} />);
   const submit = await screen.findByRole("button", { name: "Run workflow" });
+  expect(await screen.findByText("1 read-only")).toBeVisible();
+  const startOptions = screen.getByRole("group", { name: "Start options" });
+  expect(within(startOptions).getByText("Manual start")).toBeVisible();
+  expect(within(startOptions).getByText("Agent suggestion")).toBeVisible();
   expect(requests).toEqual([]);
   await userEvent.click(submit);
   const details = await screen.findByRole("region", { name: "Run details" });
@@ -92,24 +110,12 @@ it("reloads a saved interrupted run and never offers resume", async () => {
   vi.stubGlobal(
     "fetch",
     vi.fn((path: string) =>
-      Promise.resolve(
-        new Response(
-          JSON.stringify(
-            path === "/api/workflows"
-              ? [workflow]
-              : path === "/api/workflows/runs"
-                ? []
-                : path.includes("/runs/")
-                  ? {
-                      ...pausedWorkflow,
-                      status: "INTERRUPTED",
-                      error: "Client disconnected",
-                      pending_plan_id: null,
-                    }
-                  : workflow,
-          ),
-        ),
-      ),
+      savedResponse(path, [], {
+        ...pausedWorkflow,
+        status: "INTERRUPTED",
+        error: "Client disconnected",
+        pending_plan_id: null,
+      }),
     ),
   );
   render(<WorkflowsPage datasets={[]} onDataChanged={vi.fn()} />);
@@ -142,19 +148,7 @@ it("keeps the stream open after its first snapshot and explains a missing done e
           }),
         );
       }
-      return Promise.resolve(
-        new Response(
-          JSON.stringify(
-            path === "/api/workflows"
-              ? [workflow]
-              : path === "/api/workflows/runs"
-                ? []
-                : path.includes("/runs/")
-                  ? pausedWorkflow
-                  : workflow,
-          ),
-        ),
-      );
+      return savedResponse(path, [], pausedWorkflow);
     }),
   );
   render(<WorkflowsPage datasets={[dataset]} onDataChanged={vi.fn()} />);
@@ -198,19 +192,7 @@ it("keeps an unapproved run paused and reports its server denial without calling
             status: 403,
           }),
         );
-      return Promise.resolve(
-        new Response(
-          JSON.stringify(
-            path === "/api/workflows"
-              ? [workflow]
-              : path === "/api/workflows/runs"
-                ? [pausedWorkflow]
-                : path.includes("/runs/")
-                  ? pausedWorkflow
-                  : workflow,
-          ),
-        ),
-      );
+      return savedResponse(path, [pausedWorkflow], pausedWorkflow);
     }),
   );
   render(<WorkflowsPage datasets={[]} onDataChanged={vi.fn()} />);
