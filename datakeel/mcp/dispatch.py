@@ -11,9 +11,13 @@ from fastmcp import Context
 from fastmcp.tools import ToolResult
 
 from datakeel.core.agent_models import ToolDefinition
+from datakeel.core.errors import AuthorizationError
 from datakeel.core.models import JsonDocument
 from datakeel.mcp.local_tools import LOCAL_TOOL_NAMES, invoke_local_tool
-from datakeel.ontology.tool_models import ToolCallContext
+from datakeel.mcp.options import GatewayOptions
+from datakeel.mcp.scope import rejected_call, scoped_arguments
+from datakeel.mcp.scoped_datasets import invoke_scoped_datasets
+from datakeel.ontology.tool_models import ToolCallContext, ToolOutcome
 from datakeel.ontology.tooling import invoke_tool
 from datakeel.storage.database import Database
 
@@ -34,9 +38,21 @@ async def dispatch(
     arguments: JsonDocument,
     context: Context,
     catalog: Sequence[ToolDefinition],
+    options: GatewayOptions | None = None,
 ) -> ToolResult:
     """Audit schema failures and business outcomes through the single domain entry point."""
-    if name in LOCAL_TOOL_NAMES:
+    policy = options or GatewayOptions()
+    caller = caller_context(context)
+    try:
+        arguments = scoped_arguments(name, arguments, catalog, policy)
+    except AuthorizationError as error:
+        outcome = await to_thread.run_sync(
+            partial(rejected_call, db, name, arguments, caller, str(error))
+        )
+        return _result(outcome)
+    if policy.dataset_id is not None and name == "list_datasets":
+        outcome = await to_thread.run_sync(partial(invoke_scoped_datasets, db, arguments, caller))
+    elif name in LOCAL_TOOL_NAMES:
         outcome = await to_thread.run_sync(
             partial(invoke_local_tool, db, name, arguments, caller_context(context), catalog)
         )
@@ -44,6 +60,10 @@ async def dispatch(
         outcome = await to_thread.run_sync(
             partial(invoke_tool, db, name, arguments, caller_context(context), entry="mcp")
         )
+    return _result(outcome)
+
+
+def _result(outcome: ToolOutcome) -> ToolResult:
     return ToolResult(
         content=outcome.model_dump_json(),
         structured_content=outcome.model_dump(mode="json"),

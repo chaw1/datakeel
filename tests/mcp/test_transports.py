@@ -12,8 +12,8 @@ import httpx2
 import pytest
 import uvicorn
 from fastmcp import Client
-from fastmcp.client.transports import SSETransport, StdioTransport
-from mcp_types import Implementation, Tool
+from fastmcp.client.transports import SSETransport, StdioTransport, StreamableHttpTransport
+from mcp_types import Implementation, TextResourceContents, Tool
 
 from datakeel.actions.models import ApprovalDecision, ExecuteRequest
 from datakeel.actions.service import approve_plan, execute_plan
@@ -46,7 +46,7 @@ async def _exercise(client: Client, db: Database, dataset_id: str) -> None:
     assert client.initialize_result is not None
     assert client.initialize_result.protocol_version == "2025-11-25"
     tools = await client.list_tools()
-    assert len(tools) == 99 + 2 + 1 + 4
+    assert len(tools) == 99 + 2 + 1 + 4 + 4
     _assert_training_quality_tool(tools)
     assert {
         "query_kg",
@@ -68,7 +68,7 @@ async def _exercise(client: Client, db: Database, dataset_id: str) -> None:
     prepared = await _call(client, "delete_files", selection)
     assert prepared.plan is not None
     assert prepared.requires_approval
-    assert prepared.plan.impact.object_count == 1
+    await _check_gateway(client, dataset_id, prepared.plan.id)
     query = JsonDocument({"dataset_id": dataset_id, "quality_max": 0})
     before = await _call(client, "search_files", query)
     assert sum(item.asset_type == "file" for item in before.asset_refs) == 1
@@ -103,9 +103,24 @@ async def _exercise(client: Client, db: Database, dataset_id: str) -> None:
     assert unknown.status == "FAILED"
 
 
+async def _check_gateway(client: Client, dataset_id: str, plan_id: str) -> None:
+    status = await _call(client, "get_plan_status", JsonDocument({"plan_id": plan_id}))
+    assert status.content.root["status"] == "PREPARED"
+    assert status.content.root["impact"]["object_count"] == 1
+    pending = await _call(client, "list_pending_plans", JsonDocument({}))
+    assert pending.content.root["total"] == 1
+    workflows = await _call(client, "list_workflows", JsonDocument({}))
+    assert workflows.status == "SUCCEEDED"
+    resources = await client.read_resource(f"datakeel://datasets/{dataset_id}/summary")
+    assert isinstance(resources[0], TextResourceContents)
+    assert dataset_id in resources[0].text
+    prompt = await client.get_prompt("audit-dataset-delivery", {"dataset_id": dataset_id})
+    assert prompt.messages
+
+
 def _assert_audit(db: Database) -> None:
     invocations = list_invocations(db)
-    assert len(invocations) == 8
+    assert len(invocations) == 11
     assert [
         item.status for item in invocations if item.name in {"approve_plan", "execute_plan"}
     ] == [
@@ -166,8 +181,16 @@ def _local_http_client(
     headers: dict[str, str] | None = None,
     timeout: httpx2.Timeout | None = None,
     auth: httpx2.Auth | None = None,
+    *,
+    follow_redirects: bool = False,
 ) -> httpx2.AsyncClient:
-    return httpx2.AsyncClient(headers=headers, timeout=timeout, auth=auth, trust_env=False)
+    return httpx2.AsyncClient(
+        headers=headers,
+        timeout=timeout,
+        auth=auth,
+        follow_redirects=follow_redirects,
+        trust_env=False,
+    )
 
 
 class ReadyServer(uvicorn.Server):
@@ -184,19 +207,24 @@ class ReadyServer(uvicorn.Server):
         self.ready.set()
 
 
-def test_sse_when_loopback_client_connects_controls_and_audits_real_calls(
-    db: Database, dataset: DatasetView
+@pytest.mark.parametrize("transport_name", ["sse", "streamable-http"])
+def test_http_when_loopback_client_connects_controls_and_audits_real_calls(
+    db: Database, dataset: DatasetView, transport_name: str
 ) -> None:
     """Handshake across an actual loopback socket and verify the shared database audit."""
-    app = create_server(db).http_app(transport="sse", path="/sse")
+    path = "/sse" if transport_name == "sse" else "/mcp"
+    app = create_server(db).http_app(
+        transport="sse" if transport_name == "sse" else "streamable-http", path=path
+    )
     server = ReadyServer(uvicorn.Config(app, log_level="warning", timeout_graceful_shutdown=2))
 
     async def scenario(listener: socket.socket) -> None:
         task = asyncio.create_task(server.serve(sockets=[listener]))
         try:
             await asyncio.wait_for(server.ready.wait(), timeout=5)
-            transport = SSETransport(
-                f"http://127.0.0.1:{listener.getsockname()[1]}/sse",
+            transport_type = SSETransport if transport_name == "sse" else StreamableHttpTransport
+            transport = transport_type(
+                f"http://127.0.0.1:{listener.getsockname()[1]}{path}",
                 httpx_client_factory=_local_http_client,
             )
             async with Client(

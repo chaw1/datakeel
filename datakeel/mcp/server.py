@@ -3,8 +3,6 @@
 
 """Register schema-derived tools and audit unknown calls before protocol rejection."""
 
-import json
-
 from fastmcp import FastMCP
 from fastmcp.server.dependencies import get_context
 from fastmcp.server.middleware import CallNext, Middleware, MiddlewareContext
@@ -15,12 +13,11 @@ from pydantic import JsonValue, PrivateAttr
 from datakeel.core.agent_models import ToolDefinition
 from datakeel.core.json_schema import compact_schema
 from datakeel.core.models import JsonDocument
-from datakeel.delegation.loader import list_agents
 from datakeel.mcp.catalog import tool_definitions
 from datakeel.mcp.dispatch import dispatch
-from datakeel.mcp.local_tools import READ_ONLY_LOCAL_TOOLS
-from datakeel.memory.service import list_memories
-from datakeel.ontology.functions import PARAMETER_MODELS
+from datakeel.mcp.options import GatewayOptions, is_read_only
+from datakeel.mcp.prompts import register_prompts
+from datakeel.mcp.resources import register_resources
 from datakeel.ontology.tool_models import ToolOutcome
 from datakeel.storage.database import Database
 from datakeel.versioning import require_current
@@ -35,13 +32,18 @@ class ControlledTool(Tool):
 
     _database: Database = PrivateAttr()
     _catalog: tuple[ToolDefinition, ...] = PrivateAttr()
+    _options: GatewayOptions = PrivateAttr()
 
     @classmethod
     def create(
-        cls, db: Database, definition: ToolDefinition, catalog: tuple[ToolDefinition, ...]
+        cls,
+        db: Database,
+        definition: ToolDefinition,
+        catalog: tuple[ToolDefinition, ...],
+        options: GatewayOptions,
     ) -> "ControlledTool":
         """Reuse domain-generated schemas without preempting the audited validation path."""
-        read_only = definition.name in PARAMETER_MODELS or definition.name in READ_ONLY_LOCAL_TOOLS
+        read_only = is_read_only(definition.name)
         tool = cls(
             name=definition.name,
             description=definition.description,
@@ -56,6 +58,7 @@ class ControlledTool(Tool):
         )
         tool._database = db
         tool._catalog = catalog
+        tool._options = options
         return tool
 
     async def run(self, arguments: dict[str, JsonValue]) -> ToolResult:
@@ -66,16 +69,20 @@ class ControlledTool(Tool):
             JsonDocument.model_validate(arguments),
             get_context(),
             self._catalog,
+            self._options,
         )
 
 
 class UnknownToolAudit(Middleware):
     """Record undeclared tool attempts instead of losing them in protocol lookup errors."""
 
-    def __init__(self, db: Database, catalog: tuple[ToolDefinition, ...]) -> None:
+    def __init__(
+        self, db: Database, catalog: tuple[ToolDefinition, ...], options: GatewayOptions
+    ) -> None:
         """Bind this server's allowlist and its authoritative audit database."""
         self.database = db
         self.catalog = catalog
+        self.options = options
         self.names = frozenset(item.name for item in catalog)
 
     async def on_call_tool(
@@ -92,12 +99,14 @@ class UnknownToolAudit(Middleware):
             JsonDocument.model_validate(context.message.arguments or {}),
             get_context(),
             self.catalog,
+            self.options,
         )
 
 
-def create_server(db: Database) -> FastMCP:
-    """Create registered controlled tools for either stdio or HTTP SSE transport."""
-    definitions = tuple(tool_definitions())
+def create_server(db: Database, options: GatewayOptions | None = None) -> FastMCP:
+    """Create a scoped gateway with prepare-only tools and read-only domain resources."""
+    policy = options or GatewayOptions()
+    definitions = tuple(tool_definitions(policy))
     if db.sqlite:
         require_current(db)
     server = FastMCP(
@@ -106,29 +115,14 @@ def create_server(db: Database) -> FastMCP:
         list_page_size=32,
         instructions=(
             "Action tools only prepare frozen plans. This server has no approve or execute "
-            "tool: a person reviews, approves and executes a plan on the Web UI or CLI."
+            "tool: a person reviews, approves and executes a plan on the Web UI or CLI. "
+            f"Server-selected gateway restrictions (JSON data): {policy.model_dump_json()}. "
+            "Use the selected tools and resources; requests cannot widen these restrictions."
         ),
     )
     for definition in definitions:
-        server.add_tool(ControlledTool.create(db, definition, definitions))
-    server.add_middleware(UnknownToolAudit(db, definitions))
-
-    @server.resource("datakeel://agents", mime_type="application/json")
-    def agents_resource() -> str:
-        """List the bundled specialist contracts without running an agent."""
-        return json.dumps(
-            [agent.model_dump(mode="json") for agent in list_agents()],
-            ensure_ascii=False,
-            separators=(",", ":"),
-        )
-
-    @server.resource("datakeel://memories", mime_type="application/json")
-    def memories_resource() -> str:
-        """Read the current visible memories without changing content or strength."""
-        return json.dumps(
-            [entry.model_dump(mode="json") for entry in list_memories(db)],
-            ensure_ascii=False,
-            separators=(",", ":"),
-        )
-
+        server.add_tool(ControlledTool.create(db, definition, definitions, policy))
+    server.add_middleware(UnknownToolAudit(db, definitions, policy))
+    register_resources(server, db, policy)
+    register_prompts(server, policy, definitions)
     return server

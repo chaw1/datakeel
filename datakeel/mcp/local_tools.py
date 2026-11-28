@@ -13,6 +13,8 @@ from datakeel.core.agent_models import ToolCall, ToolDefinition
 from datakeel.core.errors import DatakeelError, NotFoundError
 from datakeel.core.memory_models import MemoryUpdate, MemoryWrite
 from datakeel.core.models import BoundaryModel, JsonDocument, utcnow
+from datakeel.mcp.observations import OBSERVATION_MODELS, invoke_observation
+from datakeel.mcp.options import OBSERVATION_TOOLS
 from datakeel.memory.service import list_memories, update_memory
 from datakeel.memory.tools import invoke_memory
 from datakeel.ontology.tool_models import ToolCallContext, ToolInvocationStart, ToolOutcome
@@ -20,8 +22,11 @@ from datakeel.ontology.tool_search import ToolSearchParams, search_tools
 from datakeel.storage.database import Database
 from datakeel.storage.tool_invocations import begin_invocation, finish_invocation
 
-READ_ONLY_LOCAL_TOOLS = frozenset({"tool_search", "search_memories"})
-LOCAL_TOOL_NAMES = frozenset({"tool_search", "search_memories", "write_memory", "update_memory"})
+READ_ONLY_LOCAL_TOOLS = frozenset({"tool_search", "search_memories"}) | OBSERVATION_TOOLS
+LOCAL_TOOL_NAMES = (
+    frozenset({"tool_search", "search_memories", "write_memory", "update_memory"})
+    | OBSERVATION_TOOLS
+)
 
 
 class McpMemorySearchParams(BoundaryModel):
@@ -30,6 +35,7 @@ class McpMemorySearchParams(BoundaryModel):
     query: str | None = Field(default=None, max_length=2000)
     dataset_id: str | None = None
     limit: int = Field(default=20, ge=1, le=100)
+    include_global: bool = True
 
 
 class McpMemoryUpdateParams(BoundaryModel):
@@ -65,7 +71,17 @@ def local_tool_definitions() -> list[ToolDefinition]:
             description=description,
             parameters=JsonDocument.model_validate(model.model_json_schema()),
         )
-        for name, description, model in definitions
+        for name, description, model in (
+            *definitions,
+            *(
+                (
+                    name,
+                    f"Read {name}; observe human approval and execution without changing state.",
+                    model,
+                )
+                for name, model in OBSERVATION_MODELS.items()
+            ),
+        )
     ]
 
 
@@ -75,7 +91,10 @@ def _search_memories(
     params = McpMemorySearchParams.model_validate(arguments.root)
     entries = list_memories(
         db, dataset_id=params.dataset_id, query=params.query, actor=context.actor
-    )[: params.limit]
+    )
+    entries = [
+        item for item in entries if params.include_global or item.dataset_id == params.dataset_id
+    ][: params.limit]
     return JsonDocument.model_validate(
         {"count": len(entries), "memories": [entry.model_dump(mode="json") for entry in entries]}
     )
@@ -109,6 +128,8 @@ def _invoke(
     context: ToolCallContext,
     catalog: Sequence[ToolDefinition],
 ) -> ToolOutcome:
+    if name in OBSERVATION_MODELS:
+        return invoke_observation(db, name, arguments, context)
     if name == "write_memory":
         # A transport session is not a persisted conversation; attribution stays in the audit.
         return invoke_memory(

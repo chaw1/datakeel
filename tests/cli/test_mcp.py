@@ -28,24 +28,27 @@ def test_mcp_command_when_defaulted_selects_stdio_without_http_arguments(
     launched = MagicMock()
     monkeypatch.setattr(cli, "serve", launched)
     invoke("mcp")
-    assert launched.call_args.args[1:] == ("stdio", "127.0.0.1", 8766)
+    assert launched.call_args.args[1:] == ("stdio", "127.0.0.1", 8766, "all", None)
 
 
-@pytest.mark.parametrize("transport", ["stdio", "sse"])
+@pytest.mark.parametrize("transport", ["stdio", "sse", "streamable-http"])
 def test_mcp_transport_when_started_disables_banner_and_releases_database(
     db: Database,
     monkeypatch: pytest.MonkeyPatch,
-    transport: Literal["stdio", "sse"],
+    transport: Literal["stdio", "sse", "streamable-http"],
 ) -> None:
     """Reserve stdout for JSON-RPC and clean up after either transport returns."""
     server = MagicMock()
     dispose = MagicMock(wraps=db.engine.dispose)
-    monkeypatch.setattr("datakeel.mcp.create_server", lambda _db: server)
+    monkeypatch.setattr("datakeel.mcp.create_server", lambda _db, _options: server)
     monkeypatch.setattr(db.engine, "dispose", dispose)
     serve(db, transport, "127.0.0.1", 8766)
     assert server.run.call_args.kwargs["show_banner"] is False
     assert server.run.call_args.kwargs["transport"] == transport
-    assert ("path" in server.run.call_args.kwargs) == (transport == "sse")
+    assert ("path" in server.run.call_args.kwargs) == (transport != "stdio")
+    if transport != "stdio":
+        assert server.run.call_args.kwargs["host"] == "127.0.0.1"
+        assert server.run.call_args.kwargs["path"] == ("/sse" if transport == "sse" else "/mcp")
     dispose.assert_called_once()
 
 
@@ -62,3 +65,27 @@ def test_mcp_transport_when_initialization_fails_still_releases_database(
     with pytest.raises(RuntimeError, match="fixture"):
         serve(db, "stdio", "127.0.0.1", 8766)
     dispose.assert_called_once()
+
+
+def test_mcp_cli_selects_streamable_http_profile_and_dataset(
+    invoke: Invoke, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Pass narrowed gateway settings without widening the loopback default."""
+    launched = MagicMock()
+    monkeypatch.setattr(cli, "serve", launched)
+    invoke("mcp", "--transport", "streamable-http", "--profile", "readonly", "--dataset", "fixture")
+    assert launched.call_args.args[1:] == (
+        "streamable-http",
+        "127.0.0.1",
+        8766,
+        "readonly",
+        "fixture",
+    )
+
+
+@pytest.mark.parametrize("arguments", [("--transport", "http"), ("--profile", "admin")])
+def test_mcp_cli_rejects_unknown_gateway_modes(invoke: Invoke, arguments: tuple[str, str]) -> None:
+    """Typos cannot silently expose a different catalog or transport."""
+    with pytest.raises(SystemExit) as error:
+        invoke("mcp", *arguments)
+    assert error.value.code == 2

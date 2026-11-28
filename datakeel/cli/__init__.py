@@ -41,6 +41,7 @@ from datakeel.cli.catalog import rebuild as rebuild_catalog
 from datakeel.cli.demo import demo, seed_demo
 from datakeel.cli.evidence import rebuild
 from datakeel.cli.evidence_evaluation import evaluate_evidence
+from datakeel.cli.mcp import register as register_mcp
 from datakeel.cli.mcp import serve
 from datakeel.core.data_asset_models import AccessContext, SkippedEntries
 from datakeel.core.errors import NotFoundError
@@ -107,10 +108,7 @@ def parser() -> argparse.ArgumentParser:
     evidence_rebuild.add_argument("--expected-hash")
     catalog_rebuild = commands.add_parser("rebuild-catalog")
     catalog_rebuild.add_argument("--expected-hash")
-    mcp = commands.add_parser("mcp")
-    mcp.add_argument("--transport", choices=["stdio", "sse"], default="stdio")
-    mcp.add_argument("--host", default="127.0.0.1")
-    mcp.add_argument("--port", type=int, default=8766)
+    register_mcp(commands)
     evaluation = commands.add_parser("eval")
     evaluation.add_argument("--provider", choices=["fake", "openai", "anthropic"], default="fake")
     evaluation.add_argument("--golden-dir", type=Path)
@@ -260,7 +258,7 @@ def _database_command(db: Database, args: argparse.Namespace) -> None:
     elif args.command in {"eval", "eval-evidence", "eval-ask", "eval-kg"}:
         _evaluation_command(db, args)
     elif args.command == "mcp":
-        serve(db, args.transport, args.host, args.port)
+        serve(db, args.transport, args.host, args.port, args.profile, args.dataset_id)
     elif args.command == "rebuild-evidence":
         rebuild(db, args.expected_hash)
     elif args.command == "rebuild-catalog":
