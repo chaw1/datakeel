@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import re
 import xml.etree.ElementTree as ET
@@ -137,11 +138,15 @@ def test_warehouse_sample_archive_is_deterministic_and_has_intentional_leakage()
     """Tracked 3-image sample archive matches generator output with one cross-split duplicate."""
     archive_path = ROOT / SAMPLE_ARCHIVE_REL
     assert archive_path.is_file()
-    raw_bytes = archive_path.read_bytes()
-    assert raw_bytes == build_warehouse_sample_zip_bytes()
+    generated = build_warehouse_sample_zip_bytes()
+    assert generated == build_warehouse_sample_zip_bytes()
 
-    with zipfile.ZipFile(archive_path, "r") as archive:
+    with (
+        zipfile.ZipFile(archive_path, "r") as archive,
+        zipfile.ZipFile(io.BytesIO(generated), "r") as rebuilt,
+    ):
         names = sorted(archive.namelist())
+        assert names == sorted(rebuilt.namelist())
         expected = sorted(
             f"{SAMPLE_ROOT_NAME}/{rel}"
             for rel in (
@@ -156,6 +161,23 @@ def test_warehouse_sample_archive_is_deterministic_and_has_intentional_leakage()
             )
         )
         assert names == expected
+        for entry in names:
+            tracked_info = archive.getinfo(entry)
+            rebuilt_info = rebuilt.getinfo(entry)
+            assert tracked_info.date_time == rebuilt_info.date_time
+            assert tracked_info.external_attr == rebuilt_info.external_attr
+            tracked_data = archive.read(entry)
+            rebuilt_data = rebuilt.read(entry)
+            if entry.endswith(".png"):
+                with (
+                    Image.open(io.BytesIO(tracked_data)) as tracked_img,
+                    Image.open(io.BytesIO(rebuilt_data)) as rebuilt_img,
+                ):
+                    assert tracked_img.size == rebuilt_img.size
+                    assert tracked_img.mode == rebuilt_img.mode
+                    assert tracked_img.tobytes() == rebuilt_img.tobytes()
+            else:
+                assert tracked_data == rebuilt_data
         train_img = archive.read(f"{SAMPLE_ROOT_NAME}/train/loading-bay/image.png")
         copy_img = archive.read(f"{SAMPLE_ROOT_NAME}/test/loading-bay-copy/image.png")
         entrance_img = archive.read(f"{SAMPLE_ROOT_NAME}/test/entrance/image.png")

@@ -199,3 +199,13 @@ def test_ordinary_current_question_at_zero_budget_defers_to_reservation(text: st
     conversation = Conversation(id="short-question", config=config, messages=[question])
     request = assemble(conversation, [], [], JsonDocument({}))
     assert request.messages[-2] == question
+
+
+def test_exhausted_budget_with_workspace_facts_defers_to_budget_reservation() -> None:
+    """Budgets below max_output_tokens defer rejection to the persistent reservation gate."""
+    config = ConversationCreate(budget=BudgetLimits(conversation_tokens=1))
+    question = ChatMessage(role="user", content="List datasets.")
+    facts = JsonDocument({"dataset_id": "ds-1", "datasets": [{"id": "ds-1", "name": "Demo"}]})
+    conversation = Conversation(id="exhausted-budget", config=config, messages=[question])
+    request = assemble(conversation, [], [], facts)
+    assert request.messages[-2] == question

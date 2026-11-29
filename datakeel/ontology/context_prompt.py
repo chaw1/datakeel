@@ -86,18 +86,14 @@ def _volatile(
         min(budget.conversation_tokens, budget.daily_tokens) - conversation.config.max_output_tokens
     )
     root_user = conversation.parent_conversation_id is None
-    if fixed > available:
+    if available > 0 and fixed > available:
         catalog = facts.root.get("datasets")
-        trim_catalog = (
-            available > 0
-            and isinstance(catalog, list)
-            and any(
-                not isinstance(row, dict) or row.get("id") != facts.root.get("dataset_id")
-                for row in catalog
-            )
+        trim_catalog = isinstance(catalog, list) and any(
+            not isinstance(row, dict) or row.get("id") != facts.root.get("dataset_id")
+            for row in catalog
         )
         if trim_catalog or requires_retention(conversation.messages, facts, root_user=root_user):
-            raise ContextCapacityError(fixed, max(0, available))
+            raise ContextCapacityError(fixed, available)
     raw = compact_history(
         conversation.messages,
         loaded_tools,
@@ -105,7 +101,7 @@ def _volatile(
         root_user=root_user,
         detached_results_with_ids=False,
         max_history_tokens=max(4096, budget.conversation_tokens // 2),
-        available_history_tokens=max(0, available - fixed - 16),
+        available_history_tokens=max(0, available - fixed - 16) if available > 0 else None,
     )
     history = [envelope(message) for message in raw]
     segments = [_segment("history", render_history(history))] if history else []

@@ -24,7 +24,7 @@ from datakeel.mcp.local_tools import LOCAL_TOOL_NAMES, READ_ONLY_LOCAL_TOOLS
 from datakeel.ontology import tooling
 from datakeel.ontology.functions import PARAMETER_MODELS
 from datakeel.ontology.models import ObjectSet
-from datakeel.ontology.tool_models import ToolOutcome
+from datakeel.ontology.tool_models import ToolCallContext, ToolOutcome
 from datakeel.storage.database import Database
 from datakeel.storage.tool_invocations import list_invocations
 
@@ -171,6 +171,15 @@ def test_server_exposes_no_approval_or_execution_tool_and_refuses_them(
     for outcome in (approved, executed):
         assert outcome.status == "FAILED"
         assert "Web UI or CLI" in (outcome.error or "")
+    direct_args = {"plan_id": prepared.plan.id, "plan_digest": prepared.plan.plan_digest}
+    direct_caller = ToolCallContext(agent_id="mcp")
+    for control_name, payload in (
+        ("approve_plan", JsonDocument({**direct_args, "approve": True})),
+        ("execute_plan", JsonDocument(direct_args)),
+    ):
+        direct = tooling.invoke_tool(db, control_name, payload, direct_caller, entry="mcp")
+        assert direct.status == "FAILED"
+        assert "Web UI or CLI" in (direct.error or "")
     assert get_plan(db, prepared.plan.id).status == "PREPARED"
     assert list_runs(db) == []
     assert len(evaluate(db, ObjectSet(dataset_id=dataset.id)).objects) == 2

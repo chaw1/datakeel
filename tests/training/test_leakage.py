@@ -121,6 +121,12 @@ def test_text_threshold_is_inclusive_and_prefix_boundaries_are_lossless() -> Non
     split = _split(samples)
     pairs = leakage_report(samples, split).pairs
     assert [(pair.left_id, pair.right_id, pair.distance) for pair in pairs] == [("a", "b", 1)]
+    direct = [
+        (samples[left].file.id, samples[right].file.id, distance)
+        for left, right, kind, distance, _ in signal_pairs(samples, split.request)
+        if kind == "text"
+    ]
+    assert direct == [("a", "b", 1)]
     assert not leakage_report(
         samples, split.model_copy(update={"request": SplitRequest(name="none", text_threshold=0)})
     ).pairs
