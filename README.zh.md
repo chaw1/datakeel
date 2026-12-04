@@ -65,20 +65,20 @@ uv run datakeel export --format croissant --output croissant.json
 | **指标与知识图谱** | 问数、知识图谱、本体 | 从指标答案和图谱断言追溯到来源 |
 | **智能体与评测运维** | 智能体、审批、工作流、调用轨迹 | 运行记录、记忆 |
 
-## v0.28 能力展示
+## v0.28.0 重点能力
 
-以下能力已在当前源码中提供；集成发布前，包版本仍保持 **0.27.1**。
+以下能力已随 **v0.28.0** 正式发布（PyPI `uvx datakeel`、GitHub Releases 与官方 MCP 注册表同步）。
 
-- **MCP 2.0 网关。** 支持 `streamable-http`、stdio 与兼容 SSE，通过 `--profile`、`--dataset` 收窄工具范围，提供领域资源、治理 Prompts 和只读计划状态回查。MCP 只准备动作计划，人工仍在 Web 或 CLI 签批并执行。 [MCP 指南](docs/MCP.md)
-- **本机与 CI 即开即用。** Ollama 兼容回环端点无需 API Key；`datakeel audit` 用临时本地工作区检查自有数据，无需启动应用，质量或泄漏门禁不通过时返回非零退出码。 [本机模型](docs/AGENT.md#local-openai-compatible-models)
-- **运行观测与评测闭环。** 调用轨迹页提供 Ops 指标、缓存/词元/费用和历史 Eval Diff；`eval-intents` 测规划，`agent export-golden` 将真实会话脱敏导出为草稿，审阅样例绑定后再回放、对比。 [评测指南](docs/EVALUATION.md)
-- **按任务扩展。** HITL 拒绝重规划将人工理由带入新计划；页面感知 Copilot 结合当前页面/对象给出建议。Provider 提示缓存、`$DATAKEEL_HOME/{agents,workflows}/*.yaml` 声明式覆盖与只读 `parallel_tools` 复用同一治理边界。 [智能体指南](docs/AGENT.md) · [工作流](docs/WORKFLOWS.md)
+- **MCP 2.0 与受保护证据网关。** 支持 `streamable-http`、stdio 与兼容 SSE，通过 `--profile`、`--dataset` 收窄工具范围，提供 `find_evidence_refs`（`resource_link`）、`get_trace_tree`、领域资源、治理 Prompts，以及逐用户 RS256 JWT / RFC 9728 只读授权。MCP 只准备动作计划，人工仍在 Web 或 CLI 签批并执行。 [MCP 指南](docs/MCP.md) · [受保护 MCP](docs/MCP_PROTECTED_EVIDENCE.md)
+- **本机与 CI 一键离线审计。** Ollama 兼容回环端点无需 API Key；`datakeel audit` 支持普通目录、Parquet、LeRobot v2.1/v3.0 多相机分集泄漏，并支持 `datakeel corpus-shift` 分层语料代际漂移检查，门禁不通过直接返回非零退出码。 [本机模型](docs/AGENT.md#local-openai-compatible-models) · [LeRobot 审计](docs/EPISODE_AUDIT.md) · [语料漂移](docs/CORPUS_SHIFT.md)
+- **离线 Ed25519 DSSE 验签与合规草案。** 离线生成 in-toto Statement v1 / DSSE 发布证明包，用流式 `datakeel reconcile --attestation` 独立核验负载与签名，并产出 EU AI Act Article 53 公开透明摘要草案。 [发布取证验签](docs/RELEASE_EVIDENCE.md)
+- **智能体运维、Flow-Security 与研究工作台。** 调用轨迹页聚合 OTLP 层级执行树、缓存/词元/费用、Flow-Security 能力拦截策略、Conformal 路由校准、DeCoLe 标签怀疑度排序、SQLWitness 指标反例验证、CHyD 忠实源片段与 FadeMem 记忆衰减；配合 `eval-intents`、`agent export-golden`、HITL 拒绝重规划、页面感知 Copilot 及 `$DATAKEEL_HOME/{agents,workflows}/*.yaml` 覆盖。 [评测指南](docs/EVALUATION.md) · [Flow-Security](docs/FLOW_SECURITY.md)
 
 ```bash
-# 在当前源码目录中，用自有数据建立 CI 质量门禁。
-uv run datakeel audit ./my-dataset --fail-on-leakage --fail-under 80
+# 零数据库启动自有数据（图片、Parquet 或 LeRobot）的 CI 质量与泄漏门禁。
+uvx datakeel audit ./my-dataset --fail-on-leakage --fail-under 80
 # 离线规划基准，无需 API Key 或真实模型。
-uv run datakeel eval-intents --json
+uvx datakeel eval-intents --json
 ```
 
 已在 Ollama 安装并启动 `llama3.2`、初始化 Datakeel 本地目录后：

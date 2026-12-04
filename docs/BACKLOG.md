@@ -1,5 +1,11 @@
 # Backlog
 
+## 已处理（v0.28.0）
+- 数据取证与交付：新增 LeRobot v2.1/v3.0 分集区间泄漏与多相机时钟审计（`datakeel audit --format lerobot`）、受限本地 Parquet 投影审计、分层语料代际漂移审计（`datakeel corpus-shift`）、子文档重叠审计、离线 Ed25519 DSSE / in-toto v1 发布验签与 EU AI Act Article 53 透明摘要草案，以及窗口化 `episode-witness-v1` 双轨证据时间轴审阅。
+- MCP 2.0 与安全控制面：升级 `datakeel mcp` 支持 `streamable-http`、profile/dataset 作用域、治理 Prompts、紧凑证据索引 `find_evidence_refs`、`get_trace_tree`、逐用户 RS256 JWT + RFC 9728 受保护只读证据网关，以及有限任务能力 Flow-Security 前置拦截（`datakeel/flow_security/`）。
+- 智能体运维、评测与研究工作台：新增零 Key 本机 Ollama 回环接入、HITL 拒绝重规划、页面感知 Copilot、Provider Prompt Caching、OTLP 层级执行树导出、Harness 2.0（`eval-intents` / `agent export-golden` / Eval Diff）、DeCoLe 标签怀疑度排序、SQLWitness 指标反例验证、Conformal 级联路由校准、CHyD 忠实源片段 + RRF 混合检索、FadeMem 记忆留存衰减与 `layout-v1` 混合分块。
+- 界面、性能与发布基础设施：重构三航道聚焦导航并启用前端路由懒加载（首屏 JS gzip 降 55%）、补齐 10 条核心旅程的离线 Playwright E2E 回归套件、扩展 Rust 批量哈希加速核与 `make check-fast`、上线 5 分钟图片查重与离线验包双语案例（附 3 图样例）并将文档站规范域切换至 `https://datakeel.jiawis.com/`。
+
 ## 已处理（v0.27.0）
 - 意图路由扩充 `dataset-health`、`metric-change` 口语化双语概念同义词与英语不规则动词词形还原，并支持三槽位工作流在命中 `entity + outcome` 部分概念时进入 `intent_classifier` 分支（`eval-route` 116/116 意图与 14/14 档位 100% 通过）。
 - 价目表 [`model-prices.yaml`](../contracts/model-prices.yaml) 补齐多档 OpenAI / Anthropic 模型单价，新增三档分档加同服务商备用示例 [`models-tiered.example.yaml`](../contracts/routing/models-tiered.example.yaml)，并核验百炼视觉转写（含 `auto` 模式）签批卡与运行报告的转写费用上限。

@@ -12,14 +12,14 @@ Datakeel is a **Verifiable Data & Controlled Action Plane**. The sidebar starts 
 | **Metrics & Knowledge** | Explain a metric or verify a graph assertion against its source | [Ask data](ASK.md) · [Knowledge graph](KG.md) |
 | **Agents, Workflows & Ops** | Plan work, review approvals, inspect traces and compare evaluations | [Agent](AGENT.md) · [Workflows](WORKFLOWS.md) · [Evaluation](EVALUATION.md) |
 
-## v0.28 source showcase
+## What's new in v0.28.0
 
-The source checkout includes the following capabilities; package versions stay at 0.27.1 until integration.
+Included in Datakeel **0.28.0** (PyPI `uvx datakeel`, GitHub Releases and the Official MCP Registry):
 
-- **MCP 2.0 Gateway:** `streamable-http`, scoped `--profile` catalogs, domain resources, governance prompts and read-only plan/workflow status. Action tools prepare plans; human approval and execution remain outside MCP. [MCP guide](MCP.md)
-- **Zero-friction local & CI:** Ollama-compatible loopback models need no API key. Run `uv run datakeel audit ./my-dataset --fail-on-leakage --fail-under 80` in a temporary local workspace; failed gates return nonzero. [Local models](AGENT.md#local-openai-compatible-models)
-- **Agent Ops & Eval Diff:** inspect operational KPIs, cached tokens and cost in Traces; run `eval-intents`, export sanitized `agent export-golden` drafts, review fixtures and replay to compare regressions and fixes. [Evaluation flywheel](EVALUATION.md)
-- **Controlled adaptation:** HITL rejection replanning, Page-Aware Copilot, provider prompt caching, `$DATAKEEL_HOME/{agents,workflows}/*.yaml` overlays and read-only `parallel_tools`. [Agent extensions](AGENT.md) · [Workflow declarations](WORKFLOWS.md)
+- **MCP 2.0 & Protected Evidence Gateway:** `streamable-http`, scoped `--profile` catalogs, `find_evidence_refs` (`resource_link`), `get_trace_tree`, domain resources, governance prompts and optional per-user RS256 JWT / RFC 9728 authorization. Action tools prepare plans; human approval and execution remain outside MCP. [MCP guide](MCP.md) · [Protected MCP](MCP_PROTECTED_EVIDENCE.md)
+- **Zero-friction local & CI auditing:** Ollama-compatible loopback models need no API key. Run `uvx datakeel audit ./my-dataset --fail-on-leakage --fail-under 80` across folders, Parquet or LeRobot v2.1/v3.0 multi-camera episodes, and check stratified `datakeel corpus-shift` drift; failed gates return nonzero. [Local models](AGENT.md#local-openai-compatible-models) · [LeRobot audit](EPISODE_AUDIT.md) · [Corpus shift](CORPUS_SHIFT.md)
+- **Offline Ed25519 DSSE attestations:** sign and verify immutable releases offline as in-toto Statement v1 / DSSE bundles via streaming `datakeel reconcile --attestation`, and emit EU AI Act Article 53 public transparency summary drafts. [Release attestation](RELEASE_EVIDENCE.md)
+- **Agent Ops, Flow-Security & research labs:** inspect OTLP execution trees, Flow-Security capability policies, Conformal routing calibration, DeCoLe label suspicion ranking, SQLWitness metric counterexamples, Eval Diff, `eval-intents`, `agent export-golden`, HITL rejection replanning, Page-Aware Copilot and `$DATAKEEL_HOME/{agents,workflows}/*.yaml` overlays. [Evaluation flywheel](EVALUATION.md) · [Flow-Security](FLOW_SECURITY.md)
 
 ## Start here
 

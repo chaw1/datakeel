@@ -21,7 +21,7 @@ class SiteConfig(BoundaryModel):
     output_dir: Path
     base_url: str = "https://datakeel.jiawis.com/"
     repo_url: str = "https://github.com/chaw1/datakeel"
-    version: str = "0.27.1"
+    version: str = "0.28.0"
 
     @property
     def normalized_base_url(self) -> str:

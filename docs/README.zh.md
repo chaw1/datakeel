@@ -12,14 +12,14 @@ Datakeel 将**可核验数据与受控动作平面**放在同一工作台。侧�
 | **指标与知识图谱** | 解释一个指标，或核对图谱断言的来源 | [问数](ASK.zh.md) · [知识图谱](KG.md) |
 | **智能体与评测运维** | 规划任务、签批动作、查轨迹并对比评测 | [智能体](AGENT.md) · [工作流](WORKFLOWS.md) · [评测](EVALUATION.md) |
 
-## v0.28 源码能力展示
+## v0.28.0 重点能力
 
-以下能力已在当前源码中提供，集成发布前包版本保持 0.27.1。
+以下能力已随 Datakeel **0.28.0** 正式发布（PyPI `uvx datakeel`、GitHub Releases 与官方 MCP 注册表同步）：
 
-- **MCP 2.0 网关：** `streamable-http`、`--profile` 范围、领域资源、治理 Prompts 与只读计划/工作流状态；动作工具只准备计划，人工在 MCP 之外签批并执行。 [MCP 指南](MCP.md)
-- **本机与 CI 即开即用：** Ollama 兼容回环模型无需 API Key。`uv run datakeel audit ./my-dataset --fail-on-leakage --fail-under 80` 使用临时本地工作区，门禁不通过返回非零。 [本机模型](AGENT.md#local-openai-compatible-models)
-- **Agent Ops 与 Eval Diff：** 调用轨迹页看运行指标、缓存词元和费用；`eval-intents` 测规划，`agent export-golden` 脱敏导出草稿，审阅样例绑定后回放、比较退步与修复。 [评测闭环](EVALUATION.md)
-- **受控扩展：** HITL 拒绝重规划、页面感知 Copilot、Provider 提示缓存、`$DATAKEEL_HOME/{agents,workflows}/*.yaml` 声明式覆盖与只读 `parallel_tools`。 [智能体扩展](AGENT.md) · [工作流声明](WORKFLOWS.md)
+- **MCP 2.0 与受保护证据网关：** `streamable-http`、`--profile` 范围、`find_evidence_refs`（`resource_link`）、`get_trace_tree`、领域资源、治理 Prompts 与可选逐用户 RS256 JWT / RFC 9728 授权；动作工具只准备计划，人工在 MCP 之外签批并执行。 [MCP 指南](MCP.md) · [受保护 MCP](MCP_PROTECTED_EVIDENCE.md)
+- **本机与 CI 一键离线审计：** Ollama 兼容回环模型无需 API Key。`uvx datakeel audit ./my-dataset --fail-on-leakage --fail-under 80` 支持普通目录、Parquet 与 LeRobot v2.1/v3.0 多相机分集泄漏检查，并支持 `datakeel corpus-shift` 分层语料代际漂移审计，门禁不通过返回非零。 [本机模型](AGENT.md#local-openai-compatible-models) · [LeRobot 审计](EPISODE_AUDIT.md) · [语料漂移](CORPUS_SHIFT.md)
+- **离线 Ed25519 DSSE 取证验签：** 离线签发 in-toto Statement v1 / DSSE 发布证明包，使用流式 `datakeel reconcile --attestation` 独立核验负载与签名，并产出 EU AI Act Article 53 公开透明摘要草案。 [发布取证验签](RELEASE_EVIDENCE.md)
+- **Agent Ops、Flow-Security 与研究工作台：** 调用轨迹页聚合 OTLP 执行树、Flow-Security 能力拦截策略、Conformal 路由校准、DeCoLe 标签怀疑度排序、SQLWitness 指标反例验证与 Eval Diff；配合 `eval-intents`、`agent export-golden`、HITL 拒绝重规划、页面感知 Copilot 与 `$DATAKEEL_HOME/{agents,workflows}/*.yaml` 声明式覆盖。 [评测闭环](EVALUATION.md) · [Flow-Security](FLOW_SECURITY.md)
 
 ## 从这里开始
 

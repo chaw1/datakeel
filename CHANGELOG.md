@@ -4,6 +4,8 @@ All notable changes are documented here using the Keep a Changelog format.
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-04
+
 ### Added
 
 - LeRobot v2.1/v3.0 episode-interval and multi-camera clock leakage auditing (`datakeel audit ROOT --format lerobot`) with SHA-256-bound neutral sidecar manifests and decimal-tick `episode-witness-v1` output distinguishing adjacent shared MP4 segments from true source overlaps (`docs/EPISODE_AUDIT.md`).

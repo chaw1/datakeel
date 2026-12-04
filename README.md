@@ -66,20 +66,20 @@ Start in **Focused view** with 11 core modules. Choose **All modules** to show e
 | **Metrics & Knowledge** | Ask data, Knowledge graph, Ontology | Follow metric answers and graph assertions back to their sources |
 | **Agents, Workflows & Ops** | Agent, Approvals, Workflows, Traces | Run records, Memory |
 
-## v0.28 showcase
+## What's new in v0.28.0
 
-These capabilities are in this source checkout; package versions remain **0.27.1** until the integrated release.
+Included in **v0.28.0** across PyPI (`uvx datakeel`), GitHub Releases, and the Official MCP Registry.
 
-- **MCP 2.0 Gateway.** Connect over `streamable-http` (or stdio / legacy SSE), narrow tools with `--profile` and `--dataset`, read domain resources and governance prompts, then observe human decisions with read-only plan status. MCP prepares action plans; approval and execution stay in the Web UI or CLI. [MCP guide](docs/MCP.md)
-- **Zero-friction local & CI.** Use an Ollama-compatible loopback endpoint without an API key, or audit your own dataset in a temporary local workspace without starting the application. Failed quality/leakage gates return a nonzero exit code. [Local models](docs/AGENT.md#local-openai-compatible-models)
-- **Agent Ops & evaluation flywheel.** The Traces page combines operational KPIs, cache/token/cost records and Eval Diff across saved runs. Benchmark planning with `eval-intents`, export sanitized session drafts with `agent export-golden`, review their fixture bindings, then replay and compare. [Evaluation guide](docs/EVALUATION.md)
-- **Adapt the workflow.** HITL rejection replanning carries the human reason into a fresh plan; Page-Aware Copilot suggests next steps for the current page/object. Provider prompt caching, declarative `$DATAKEEL_HOME/{agents,workflows}/*.yaml` overlays and read-only `parallel_tools` keep extensions measurable and governed. [Agent guide](docs/AGENT.md) · [Workflows](docs/WORKFLOWS.md)
+- **MCP 2.0 & Protected Evidence Gateway.** Connect over `streamable-http` (or stdio / legacy SSE), narrow tools with `--profile` and `--dataset`, discover version-pinned evidence via `find_evidence_refs` (`resource_link`) and `get_trace_tree`, or enforce per-user RS256 JWT / RFC 9728 read-only authorization. MCP prepares action plans; approval and execution stay in the Web UI or CLI. [MCP guide](docs/MCP.md) · [Protected MCP](docs/MCP_PROTECTED_EVIDENCE.md)
+- **Zero-friction local & CI auditing.** Use an Ollama-compatible loopback endpoint without an API key, or run offline CI gates across folders, Parquet, LeRobot v2.1/v3.0 multi-camera episodes, and stratified corpus-shift drift. Failed quality or leakage gates return a nonzero exit code. [Local models](docs/AGENT.md#local-openai-compatible-models) · [LeRobot audit](docs/EPISODE_AUDIT.md) · [Corpus shift](docs/CORPUS_SHIFT.md)
+- **Offline Ed25519 DSSE attestations & EU AI Act drafts.** Sign immutable releases offline as in-toto Statement v1 / DSSE bundles, verify payloads and signatures with streaming `datakeel reconcile --attestation`, and emit EU AI Act Article 53 transparency summary drafts. [Release attestation](docs/RELEASE_EVIDENCE.md)
+- **Agent Ops, Flow-Security & research labs.** Inspect OTLP execution trees, cached tokens/cost, Flow-Security capability policies, Conformal routing calibration, DeCoLe label suspicion ranking, SQLWitness metric counterexamples, CHyD faithful spans, and FadeMem decay. Benchmark with `eval-intents`, export redacted `agent export-golden` drafts, and adapt via HITL rejection replanning, Page-Aware Copilot, and `$DATAKEEL_HOME/{agents,workflows}/*.yaml`. [Evaluation guide](docs/EVALUATION.md) · [Flow-Security](docs/FLOW_SECURITY.md)
 
 ```bash
-# From this source checkout: bring your own dataset into a CI quality gate.
-uv run datakeel audit ./my-dataset --fail-on-leakage --fail-under 80
+# Bring your own dataset (images, Parquet, or LeRobot) into a zero-DB CI quality gate.
+uvx datakeel audit ./my-dataset --fail-on-leakage --fail-under 80
 # Offline planner benchmark; no API key or live model needed.
-uv run datakeel eval-intents --json
+uvx datakeel eval-intents --json
 ```
 
 With Ollama serving the installed `llama3.2` model and an initialized Datakeel home:

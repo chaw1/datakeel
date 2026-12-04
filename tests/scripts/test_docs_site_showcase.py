@@ -29,12 +29,14 @@ def test_showcase_build_has_current_bilingual_features_and_valid_internal_links(
             assert feature in page
         assert config.href("docs/mcp/") in page
         assert config.href("docs/evaluation/") in page
-        assert "0.27.1" in page
+        assert "0.28.0" in page
     for filename in ("llms.txt", "llms-full.txt"):
         content = (config.output_dir / filename).read_text(encoding="utf-8")
         for feature in ("streamable-http", "--profile", "governance prompts", "Ollama"):
             assert feature in content
         for feature in ("eval-intents", "export-golden", "parallel_tools", "prompt caching"):
+            assert feature in content
+        for feature in ("lerobot", "Ed25519", "corpus-shift", "Flow-Security"):
             assert feature in content
         assert "datakeel audit ./my-dataset --fail-on-leakage --fail-under 80" in content
         assert config.absolute_url("docs/mcp/") in content

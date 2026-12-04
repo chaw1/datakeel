@@ -14,13 +14,13 @@ en:
   pillars_kicker: "Three Focused Lanes"
   pillars_h2: "Choose the task in front of you"
   pillars_lead: "Focused view starts with 11 core modules. All modules reveals advanced tools; the active advanced page stays visible. Use ⌘K / Ctrl+K for any module or object."
-  showcase_kicker: "v0.28 · Source Showcase"
+  showcase_kicker: "v0.28.0 · Release Highlights"
   showcase_h2: "Connect locally. Govern the work. Measure the result."
-  showcase_lead: "Available in this source checkout; package versions stay at 0.27.1 until the integrated release."
+  showcase_lead: "Included in Datakeel 0.28.0 (PyPI, GitHub Releases, and Official MCP Registry), adding LeRobot & Parquet auditing, Ed25519 DSSE attestations, Protected MCP 2.0, and Flow-Security."
   showcase_commands: |
-    uv run datakeel audit ./my-dataset --fail-on-leakage --fail-under 80
-    uv run datakeel mcp --transport streamable-http --profile delivery
-    uv run datakeel eval-intents --json
+    uvx datakeel audit ./my-dataset --fail-on-leakage --fail-under 80
+    uvx datakeel mcp --transport streamable-http --profile delivery
+    uvx datakeel eval-intents --json
   showcase:
     - index: "[MCP]"
       eyebrow: "MCP 2.0 Gateway"
@@ -150,13 +150,13 @@ zh:
   pillars_kicker: "三条聚焦航道"
   pillars_h2: "先选好眼前要完成的任务"
   pillars_lead: "聚焦视图展示 11 个核心模块，全部模块展开高级工具；当前高级页面始终保留入口。⌘K / Ctrl+K 可查找任意模块或对象。"
-  showcase_kicker: "v0.28 · 源码能力展示"
+  showcase_kicker: "v0.28.0 · 版本亮点"
   showcase_h2: "本机连接，受控执行，用评测核对结果"
-  showcase_lead: "以下能力已在当前源码提供，集成发布前包版本保持 0.27.1。"
+  showcase_lead: "已随 Datakeel 0.28.0 正式发布（PyPI、GitHub Releases 与官方 MCP 注册表），涵盖 LeRobot / Parquet 审计、Ed25519 DSSE 验签、受保护 MCP 2.0 与 Flow-Security。"
   showcase_commands: |
-    uv run datakeel audit ./my-dataset --fail-on-leakage --fail-under 80
-    uv run datakeel mcp --transport streamable-http --profile delivery
-    uv run datakeel eval-intents --json
+    uvx datakeel audit ./my-dataset --fail-on-leakage --fail-under 80
+    uvx datakeel mcp --transport streamable-http --profile delivery
+    uvx datakeel eval-intents --json
   showcase:
     - index: "[MCP]"
       eyebrow: "MCP 2.0 网关"

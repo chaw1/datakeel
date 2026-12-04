@@ -101,12 +101,9 @@ def _llms_featured_links(config: SiteConfig) -> list[str]:
 
 def _llms_showcase_section(config: SiteConfig) -> list[str]:
     return [
-        "## v0.28 Source Showcase",
+        "## v0.28.0 Release Highlights",
         "",
-        (
-            "Verifiable Data & Controlled Action Plane. "
-            "Package versions remain 0.27.1 until integration."
-        ),
+        "Verifiable Data & Controlled Action Plane (Datakeel 0.28.0).",
         (
             "- Navigation: Focused view starts with 11 core modules in Data Delivery & QA, "
             "Metrics & Knowledge, and Agents, Workflows & Ops. All modules reveals advanced "
@@ -115,8 +112,8 @@ def _llms_showcase_section(config: SiteConfig) -> list[str]:
         (
             f"- [MCP 2.0 Gateway]({config.absolute_url('docs/mcp/')}): streamable-http, stdio "
             "and legacy SSE; --profile and --dataset scopes, domain resources, governance "
-            "prompts and read-only plan/workflow status. Action tools only prepare plans; "
-            "human approval and execution remain in the Web UI or CLI."
+            "prompts, find_evidence_refs, get_trace_tree, and RS256 JWT protected evidence "
+            "authorization. Action tools only prepare plans; human approval remains outside MCP."
         ),
         (
             f"- [Zero-key local models]({config.absolute_url('docs/agent/')}"
@@ -125,14 +122,16 @@ def _llms_showcase_section(config: SiteConfig) -> list[str]:
             "defaults to $0, excluding hardware and energy."
         ),
         (
-            "- Zero-friction CI: `datakeel audit ./my-dataset --fail-on-leakage --fail-under 80` "
-            "uses a temporary local workspace without a running application; failed gates "
-            "return nonzero."
+            "- Zero-friction CI & auditing: `datakeel audit ./my-dataset --fail-on-leakage "
+            "--fail-under 80` supports folders, Parquet, and LeRobot v2.1/v3.0 multi-camera "
+            "episodes (`--format lerobot`), plus `datakeel corpus-shift` drift checks and "
+            "offline Ed25519 DSSE / EU AI Act Article 53 release attestations."
         ),
         (
             f"- [Agent Ops & evaluation flywheel]({config.absolute_url('docs/evaluation/')}): "
-            "Traces Ops KPIs, cached tokens/cost and Eval Diff; eval-intents benchmarks "
-            "planning, agent export-golden creates sanitized drafts for fixture review and replay."
+            "Traces Ops KPIs, OTLP trace trees, Flow-Security policy checks, cached tokens/cost "
+            "and Eval Diff; eval-intents benchmarks planning, agent export-golden creates "
+            "sanitized drafts for fixture review and replay."
         ),
         (
             f"- [Agent extensions]({config.absolute_url('docs/agent/')}): HITL rejection "
