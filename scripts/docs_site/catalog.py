@@ -59,6 +59,7 @@ _STEM_SECTION: dict[str, str] = {
     "datasheets": "datasets",
     "releases": "datasets",
     "github-action": "datasets",
+    "public-audit-benchmark": "datasets",
     "ask": "catalog",
     "metadata-imports": "catalog",
     "standards": "catalog",

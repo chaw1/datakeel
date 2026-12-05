@@ -94,7 +94,7 @@ DATAKEEL_OPENAI_BASE_URL=http://127.0.0.1:11434/v1 uv run datakeel agent chat "�
 | 工作 | 可以核对的结果 | 指南 |
 | --- | --- | --- |
 | 图片集跨划分查重与离线验包 | 下载 3 张图样例，本地查出 train/test 精确与 dHash 重复图片，排除后生成 2 张图修正版，再用 `datakeel reconcile` 离线核验交付包。 | [5 分钟查重与离线验包案例](docs/DATASET_DELIVERY.zh.md) |
-| 用 GitHub Action 拦截 PR 数据问题 | 在 CI 中一行接入 `uses: chaw1/datakeel@main`，离线审计 CV、FiftyOne、HF `imagefolder`、Parquet 或 LeRobot 数据集并核验 Ed25519 交付包。 | [GitHub Action](docs/GITHUB_ACTION.zh.md) · [GHCR 与在线演示](docs/LIVE_DEMO.zh.md) |
+| 用 GitHub Action 拦截 PR 数据问题 | 在 CI 中一行接入 `uses: chaw1/datakeel@main`，离线审计 CV、FiftyOne、HF `imagefolder`、Parquet 或 LeRobot 数据集并核验 Ed25519 交付包。 | [GitHub Action](docs/GITHUB_ACTION.zh.md) · [公开数据集实测](docs/PUBLIC_AUDIT_BENCHMARK.zh.md) · [GHCR 与在线演示](docs/LIVE_DEMO.zh.md) |
 | 审阅样本 | 从候选问题跳到图片、描述、标注或来源事件。证据区分「有」「无」「未知」。 | [证据审阅](docs/DEMO.md#2-审一个样本再生成版本约-2-分钟) |
 | 准备训练数据 | 比较不可变版本、检查切分泄漏，并按任务需要导出 COCO、YOLO、Hugging Face 或 JSONL。 | [训练集](docs/TRAINING.zh.md) |
 | 发布与交付 | 签批已冻结的发布计划，下载可复现的交付包，用 `datakeel reconcile` 核对清单。 | [数据集发布](docs/RELEASES.zh.md) |

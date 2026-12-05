@@ -64,6 +64,7 @@ Datakeel 将**可核验数据与受控动作平面**放在同一工作台。侧�
 | [分层语料代际漂移审计](CORPUS_SHIFT.md) | 离线 `datakeel corpus-shift` 全局/分源 JSD、有效类别数与消失少数类见证审计 | EN / ZH |
 | [离线发布取证验签与透明摘要草案](RELEASE_EVIDENCE.md) | Ed25519 DSSE / in-toto v1 离线签发、流式 `reconcile --attestation` 验签与 EU AI Act Article 53 摘要草案 | EN / ZH |
 | [GitHub Action CI 门禁](GITHUB_ACTION.zh.md) | 根目录组合式 `action.yml`，支持 CV、FiftyOne、HF `imagefolder`、Parquet、LeRobot 审计与 Ed25519 交付验签，并自动输出 PR 摘要评论 | [ZH](GITHUB_ACTION.zh.md) · [EN](GITHUB_ACTION.md) |
+| [公开数据集可复现审计实测](PUBLIC_AUDIT_BENCHMARK.zh.md) | `lerobot/pusht`（v3.0 共享 MP4 边界）与 `AI-Lab-Makerere/beans`（1,295 图双格式一致性与重编码 JPEG dHash 捕获）完整复现报告 | [ZH](PUBLIC_AUDIT_BENCHMARK.zh.md) · [EN](PUBLIC_AUDIT_BENCHMARK.md) |
 | [版本差异与双轨证据时间轴审阅](VERSION_EVIDENCE_REVIEW.md) | 窗口化 `episode-witness-v1` 双轨时间轴审阅、原行焦点返回与安全签批导航 | EN / ZH |
 
 ## 企业目录、可追溯问数与数据治理

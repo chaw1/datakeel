@@ -64,6 +64,7 @@ Included in Datakeel **0.28.0** (PyPI `uvx datakeel`, GitHub Releases and the Of
 | [Stratified corpus-shift audit](CORPUS_SHIFT.md) | Offline `datakeel corpus-shift` global/per-source JSD, effective category count and vanished minority-class drift witnesses | EN / ZH |
 | [Offline signed release attestation](RELEASE_EVIDENCE.md) | Ed25519 DSSE / in-toto v1 release attestation, streaming `reconcile --attestation` and EU AI Act Article 53 transparency drafts | EN / ZH |
 | [GitHub Action CI gate](GITHUB_ACTION.md) | Composite `action.yml` for offline `audit` (CV, FiftyOne, HF `imagefolder`, Parquet, LeRobot) and Ed25519 `reconcile` gates with PR summary comments | [EN](GITHUB_ACTION.md) · [ZH](GITHUB_ACTION.zh.md) |
+| [Public dataset audit benchmark](PUBLIC_AUDIT_BENCHMARK.md) | Reproducible real-world runs on `lerobot/pusht` (v3.0, shared MP4) and `AI-Lab-Makerere/beans` (1,295 photos, HF vs FiftyOne parity & JPEG re-encode dHash catch) | [EN](PUBLIC_AUDIT_BENCHMARK.md) · [ZH](PUBLIC_AUDIT_BENCHMARK.zh.md) |
 | [Version diff & evidence timeline](VERSION_EVIDENCE_REVIEW.md) | Windowed dual-track `episode-witness-v1` timeline review, return-to-row focus and safe approval navigation | EN / ZH |
 
 ## Catalog, Ask data and governance
