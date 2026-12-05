@@ -181,7 +181,20 @@ For a legacy loopback SSE server, run `uv run datakeel mcp --transport sse --hos
 
 </details>
 
-Optional real providers use `DATAKEEL_OPENAI_API_KEY` or `DATAKEEL_ANTHROPIC_API_KEY`, with optional `DATAKEEL_OPENAI_BASE_URL` or `DATAKEEL_ANTHROPIC_BASE_URL`. Keep secrets outside the repository and register provider model prices in [the price catalog](contracts/model-prices.yaml).
+Optional real providers use `DATAKEEL_OPENAI_API_KEY` or `DATAKEEL_ANTHROPIC_API_KEY`, with optional `DATAKEEL_OPENAI_BASE_URL` or `DATAKEEL_ANTHROPIC_BASE_URL`. Built-in OpenAI-compatible routing and price tariffs cover OpenAI, **xAI Grok (`https://api.x.ai/v1`, `grok-4.3` / `grok-4.6` / `grok-4.7`)**, DeepSeek, Bailian, and local loopback endpoints. Keep secrets outside the repository and register custom model prices in [the price catalog](contracts/model-prices.yaml).
+
+<details>
+<summary>Connect xAI Grok API (OpenAI-compatible, text + visual evidence)</summary>
+
+```bash
+export DATAKEEL_OPENAI_API_KEY="$XAI_API_KEY"
+export DATAKEEL_OPENAI_BASE_URL="https://api.x.ai/v1"
+# Optional: enable tiered grok-4.3 -> grok-4.7 routing with same-provider fallbacks
+export DATAKEEL_MODEL_ROUTING_FILE="contracts/routing/models-tiered.example.yaml"
+uv run datakeel serve
+```
+
+</details>
 
 Export sanitized OTLP/HTTP spans to a collector, Phoenix, or Langfuse with `uv run datakeel export-traces [--conversation-id <id>]`. [Trace export reference](docs/API_REFERENCE.md#opentelemetry-trace-export)
 

@@ -4,6 +4,10 @@ All notable changes are documented here using the Keep a Changelog format.
 
 ## [Unreleased]
 
+### Added
+
+- Built-in xAI Grok OpenAI-compatible endpoint support (`https://api.x.ai/v1`) with checked-in pricing catalog entries for `grok-4.3`, `grok-4.6`, and `grok-4.7` (`contracts/model-prices.yaml`), default endpoint routing (`contracts/routing/models.yaml`), and tiered fallback routing (`contracts/routing/models-tiered.example.yaml`).
+
 ## [0.29.0] - 2026-12-05
 
 ### Added

@@ -3,6 +3,7 @@
 
 """Configuration errors remain explicit and carry their document location."""
 
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -184,3 +185,46 @@ def test_tiered_example_configuration_when_loaded_routes_tiers_and_fallbacks(
         "qwen3.7-plus",
         "qwen3.5-flash",
     ]
+
+
+def test_tiered_example_configuration_when_xai_configured_routes_grok_tiers_and_fallbacks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The api.x.ai tiered example selects Grok tiers, two backups, and checked-in tariffs."""
+    example = contract_path("routing/models-tiered.example.yaml")
+    monkeypatch.setenv("DATAKEEL_OPENAI_BASE_URL", "https://api.x.ai/v1")
+    xai = load_config(example)
+    assert xai.providers["openai"].tiers.simple == "grok-4.3"
+    assert xai.providers["openai"].tiers.multi_step == "grok-4.3"
+    assert xai.providers["openai"].tiers.high_risk == "grok-4.7"
+    assert fallback_chain(xai.providers["openai"], "grok-4.7") == [
+        "grok-4.7",
+        "grok-4.6",
+        "grok-4.3",
+    ]
+    _, grok_fast = price_for("grok-4.3")
+    _, grok_backup = price_for("grok-4.6")
+    _, grok_flagship = price_for("grok-4.7")
+    assert (grok_fast.provider, grok_fast.input, grok_fast.output, grok_fast.cache_read) == (
+        "openai",
+        Decimal("1.25"),
+        Decimal("2.50"),
+        Decimal("0.20"),
+    )
+    assert (
+        grok_backup.provider,
+        grok_backup.input,
+        grok_backup.output,
+        grok_backup.cache_read,
+    ) == (
+        "openai",
+        Decimal("2.00"),
+        Decimal("6.00"),
+        Decimal("0.50"),
+    )
+    assert (
+        grok_flagship.provider,
+        grok_flagship.input,
+        grok_flagship.output,
+        grok_flagship.cache_read,
+    ) == ("openai", Decimal("2.00"), Decimal("6.00"), Decimal("0.50"))

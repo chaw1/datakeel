@@ -105,6 +105,30 @@ models:
     cache_read: 0.30
     cache_write: 3.75
     source: https://platform.claude.com/docs/en/about-claude/pricing
+  # Checked 2026-12-06 on the official xAI / Grok pricing page; global endpoint, standard
+  # prompt < 200K tokens. Prompts >= 200K tokens bill at 2x long-context rates and US
+  # regional endpoints add a 1.1x multiplier; no separate cache-write charge is billed.
+  - model: grok-4.3
+    provider: openai
+    input: 1.25
+    output: 2.50
+    cache_read: 0.20
+    cache_write: 1.25
+    source: https://docs.grok.com/developers/pricing (2026-12-06; global endpoint; prompt < 200K)
+  - model: grok-4.6
+    provider: openai
+    input: 2.00
+    output: 6.00
+    cache_read: 0.50
+    cache_write: 2.00
+    source: https://docs.grok.com/developers/pricing (2026-12-06; global endpoint; prompt < 200K)
+  - model: grok-4.7
+    provider: openai
+    input: 2.00
+    output: 6.00
+    cache_read: 0.50
+    cache_write: 2.00
+    source: https://docs.grok.com/developers/pricing (2026-12-06; global endpoint; prompt < 200K)
   # Local execution excludes hardware/energy cost; remote unpriced models still fail closed.
   - model: llama3.2
     provider: openai

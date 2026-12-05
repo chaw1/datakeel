@@ -180,7 +180,20 @@ MCP 2.0 网关提供可审计查询和动作计划准备，可通过本机 stdio
 
 </details>
 
-接入真实模型可在仓库外配置 `DATAKEEL_OPENAI_API_KEY` 或 `DATAKEEL_ANTHROPIC_API_KEY`，也可设置对应的 `DATAKEEL_OPENAI_BASE_URL` 或 `DATAKEEL_ANTHROPIC_BASE_URL`。所用模型须登记在 [价目表](contracts/model-prices.yaml)。
+接入真实模型可在仓库外配置 `DATAKEEL_OPENAI_API_KEY` 或 `DATAKEEL_ANTHROPIC_API_KEY`，也可设置对应的 `DATAKEEL_OPENAI_BASE_URL` 或 `DATAKEEL_ANTHROPIC_BASE_URL`。内置 OpenAI 兼容路由与单价表已覆盖 OpenAI、**xAI Grok（`https://api.x.ai/v1`，`grok-4.3` / `grok-4.6` / `grok-4.7`）**、DeepSeek、百炼与本地回环模型；自定义模型须登记在 [价目表](contracts/model-prices.yaml)。
+
+<details>
+<summary>接入 xAI Grok API（OpenAI 兼容，支持文本与视觉证据审计）</summary>
+
+```bash
+export DATAKEEL_OPENAI_API_KEY="$XAI_API_KEY"
+export DATAKEEL_OPENAI_BASE_URL="https://api.x.ai/v1"
+# 可选：启用 grok-4.3 -> grok-4.7 分档路由与同服务商备用链
+export DATAKEEL_MODEL_ROUTING_FILE="contracts/routing/models-tiered.example.yaml"
+uv run datakeel serve
+```
+
+</details>
 
 用 `uv run datakeel export-traces [--conversation-id <id>]` 将脱敏 OTLP/HTTP span 导出至采集器、Phoenix 或 Langfuse。 [Trace 导出参考](docs/API_REFERENCE.zh.md#opentelemetry-模型-trace-导出)
 

@@ -45,3 +45,11 @@ endpoints:
     fallbacks:
       qwen3.8-max: qwen3.7-plus
       qwen3.7-plus: qwen3.5-flash
+  api.x.ai:
+    tiers:
+      simple: grok-4.3
+      multi_step: grok-4.3
+      high_risk: grok-4.7
+    fallbacks:
+      grok-4.7: grok-4.6
+      grok-4.6: grok-4.3

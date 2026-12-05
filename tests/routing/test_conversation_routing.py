@@ -45,6 +45,22 @@ def test_only_deepseek_configured_routes_every_tier_to_deepseek(
         assert select_model(session, state, load_config()).model == "deepseek-flash"
 
 
+def test_only_xai_grok_configured_routes_every_tier_to_grok(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An xAI Grok base URL never sends gpt model names: default tiers route to grok-4.3."""
+    _clean(monkeypatch)
+    monkeypatch.setenv("DATAKEEL_OPENAI_API_KEY", "test-only")
+    monkeypatch.setenv("DATAKEEL_OPENAI_BASE_URL", "https://api.x.ai/v1")
+    defaults = conversation_defaults()
+    assert (defaults.provider, defaults.model, defaults.problem) == ("openai", "auto", None)
+    tiers = load_config().providers["openai"].tiers
+    assert {tiers.simple, tiers.multi_step, tiers.high_risk} == {"grok-4.3"}
+    session = ConversationCreate(provider="openai", model="auto")
+    for state in (TierState(), TierState(response_has_plan=True)):
+        assert select_model(session, state, load_config()).model == "grok-4.3"
+
+
 def test_without_a_usable_model_the_page_is_told_it_is_a_configuration_problem(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -39,6 +39,12 @@ endpoints:
       multi_step: qwen3.5-flash
       high_risk: qwen3.5-flash
     fallbacks: {}
+  api.x.ai:
+    tiers:
+      simple: grok-4.3
+      multi_step: grok-4.3
+      high_risk: grok-4.3
+    fallbacks: {}
   localhost: &local
     tiers:
       simple: llama3.2
