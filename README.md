@@ -76,7 +76,7 @@ Included in **v0.28.0** across PyPI (`uvx datakeel`), GitHub Releases, and the O
 - **Agent Ops, Flow-Security & research labs.** Inspect OTLP execution trees, cached tokens/cost, Flow-Security capability policies, Conformal routing calibration, DeCoLe label suspicion ranking, SQLWitness metric counterexamples, CHyD faithful spans, and FadeMem decay. Benchmark with `eval-intents`, export redacted `agent export-golden` drafts, and adapt via HITL rejection replanning, Page-Aware Copilot, and `$DATAKEEL_HOME/{agents,workflows}/*.yaml`. [Evaluation guide](docs/EVALUATION.md) · [Flow-Security](docs/FLOW_SECURITY.md)
 
 ```bash
-# Bring your own dataset (images, Parquet, or LeRobot) into a zero-DB CI quality gate.
+# Bring your own dataset (images, COCO, YOLO, FiftyOne, HF imagefolder, Parquet, or LeRobot) into a zero-DB CI gate.
 uvx datakeel audit ./my-dataset --fail-on-leakage --fail-under 80
 # Offline planner benchmark; no API key or live model needed.
 uvx datakeel eval-intents --json
@@ -95,6 +95,7 @@ Loopback inference defaults to $0 in model accounting, excluding hardware and en
 | Workflow | What you can verify | Guide |
 | --- | --- | --- |
 | Detect train/test image leakage & verify delivery | Download the 3-image sample, catch exact/dHash duplicates across splits, save a 2-image corrected version, and verify offline with `datakeel reconcile`. | [5-min leakage & delivery guide](docs/DATASET_DELIVERY.md) |
+| Gate PRs with GitHub Action | Drop `uses: chaw1/datakeel@main` into CI to audit CV, FiftyOne, HF `imagefolder`, Parquet, or LeRobot datasets and verify Ed25519 delivery bundles. | [GitHub Action](docs/GITHUB_ACTION.md) · [Live Demo & GHCR](docs/LIVE_DEMO.md) |
 | Review samples | Follow a candidate issue to a caption, annotation, image, or source event. Evidence distinguishes present, absent, and unknown. | [Evidence review](docs/DEMO.en.md#2-review-a-sample-and-create-a-version-2-minutes) |
 | Prepare training data | Compare immutable versions, inspect split leakage, and export training sets in COCO, YOLO, Hugging Face, or JSONL formats as applicable. | [Training sets](docs/TRAINING.md) |
 | Deliver a dataset | Sign a frozen release plan, download a reproducible package, and verify its manifest with `datakeel reconcile`. | [Dataset releases](docs/RELEASES.md) |

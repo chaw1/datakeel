@@ -1,0 +1,141 @@
+name: 'Datakeel Dataset Audit & Reconcile'
+description: >-
+  Run offline dataset quality, cross-split leakage, LeRobot episode alignment, or Ed25519
+  delivery reconciliation gates in GitHub Actions.
+author: 'Datakeel contributors'
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  mode:
+    description: 'Gate mode: audit or reconcile'
+    required: false
+    default: 'audit'
+  path:
+    description: 'Local dataset directory, manifest file, or delivery archive/directory'
+    required: true
+  format:
+    description: >-
+      Audit format: auto, images, coco, yolo, jsonl, csv, parquet, lerobot, fiftyone,
+      or hf-imagefolder
+    required: false
+    default: 'auto'
+  fail-on-leakage:
+    description: 'Fail with exit 1 on cross-split leakage or incomplete split coverage (audit mode)'
+    required: false
+    default: 'true'
+  fail-under:
+    description: 'Minimum quality score threshold 0-100 (audit mode; unsupported for lerobot)'
+    required: false
+    default: ''
+  episode-sidecar:
+    description: 'Root-relative SHA-256-bound episode index path (--format lerobot)'
+    required: false
+    default: ''
+  install-pyarrow:
+    description: 'Install optional pyarrow alongside datakeel when source=pypi (for parquet/lerobot)'
+    required: false
+    default: 'false'
+  manifest:
+    description: 'Manifest path for reconcile mode'
+    required: false
+    default: 'MANIFEST.json'
+  attestation:
+    description: 'Independent Ed25519 DSSE sidecar directory (reconcile mode)'
+    required: false
+    default: ''
+  trust:
+    description: 'Recipient-controlled trust policy JSON (reconcile mode)'
+    required: false
+    default: ''
+  expect-release:
+    description: 'Expected immutable release ID (reconcile mode)'
+    required: false
+    default: ''
+  expect-dataset:
+    description: 'Optional expected dataset ID (reconcile mode)'
+    required: false
+    default: ''
+  expect-version:
+    description: 'Optional expected source version ID (reconcile mode)'
+    required: false
+    default: ''
+  version:
+    description: 'Datakeel PyPI version when source=pypi (e.g. 0.28.0 or latest)'
+    required: false
+    default: 'latest'
+  source:
+    description: 'Execution source: pypi (via uvx) or local (pre-installed datakeel)'
+    required: false
+    default: 'pypi'
+  write-summary:
+    description: 'Append the Markdown report to GITHUB_STEP_SUMMARY'
+    required: false
+    default: 'true'
+  comment-on-pr:
+    description: 'Create or update a sticky pull request comment (requires pull-requests: write)'
+    required: false
+    default: 'false'
+  report-path:
+    description: 'Output path for the Markdown report'
+    required: false
+    default: 'datakeel-report.md'
+  json-path:
+    description: 'Output path for the JSON report'
+    required: false
+    default: 'datakeel-report.json'
+  github-token:
+    description: 'GitHub API credential used only when comment-on-pr is true'
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  passed:
+    description: 'true when the Datakeel gate exited 0, otherwise false'
+    value: ${{ steps.run.outputs.passed }}
+  exit-code:
+    description: 'Numeric Datakeel CLI exit code (0=pass, 1=gate violation, 2=input error)'
+    value: ${{ steps.run.outputs.exit-code }}
+  report-path:
+    description: 'Path to the generated Markdown report'
+    value: ${{ steps.run.outputs.report-path }}
+  json-path:
+    description: 'Path to the generated JSON report'
+    value: ${{ steps.run.outputs.json-path }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up uv and Python 3.12
+      if: inputs.source != 'local'
+      uses: astral-sh/setup-uv@v6
+      with:
+        python-version: '3.12'
+        enable-cache: true
+
+    - name: Run Datakeel CI gate
+      id: run
+      shell: bash
+      env:
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_FAIL_ON_LEAKAGE: ${{ inputs.fail-on-leakage }}
+        INPUT_FAIL_UNDER: ${{ inputs.fail-under }}
+        INPUT_EPISODE_SIDECAR: ${{ inputs.episode-sidecar }}
+        INPUT_INSTALL_PYARROW: ${{ inputs.install-pyarrow }}
+        INPUT_MANIFEST: ${{ inputs.manifest }}
+        INPUT_ATTESTATION: ${{ inputs.attestation }}
+        INPUT_TRUST: ${{ inputs.trust }}
+        INPUT_EXPECT_RELEASE: ${{ inputs.expect-release }}
+        INPUT_EXPECT_DATASET: ${{ inputs.expect-dataset }}
+        INPUT_EXPECT_VERSION: ${{ inputs.expect-version }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_SOURCE: ${{ inputs.source }}
+        INPUT_WRITE_SUMMARY: ${{ inputs.write-summary }}
+        INPUT_COMMENT_ON_PR: ${{ inputs.comment-on-pr }}
+        INPUT_REPORT_PATH: ${{ inputs.report-path }}
+        INPUT_JSON_PATH: ${{ inputs.json-path }}
+        GH_API_AUTH: ${{ inputs.github-token }}
+      run: PYTHONPATH="${GITHUB_ACTION_PATH}" python3 -m scripts.ci_action_runner

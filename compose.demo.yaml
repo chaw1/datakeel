@@ -1,0 +1,31 @@
+# Copyright 2026 Datakeel contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Isolated, zero-API-key, loopback-only Live Demo stack (SQLite on ephemeral tmpfs).
+# Place behind a read-only reverse proxy (see docs/LIVE_DEMO.md) and restart on a
+# cron/systemd timer to reset demo state cleanly.
+#
+# Usage:
+#   docker compose -f compose.demo.yaml up -d
+#   DATAKEEL_IMAGE=datakeel:local docker compose -f compose.demo.yaml up -d
+
+services:
+  demo:
+    image: ${DATAKEEL_IMAGE:-ghcr.io/chaw1/datakeel:latest}
+    command: ["demo", "--host", "0.0.0.0", "--port", "8765"]
+    ports:
+      - "127.0.0.1:8765:8765"
+    environment:
+      DATAKEEL_HOME: /data
+      DATAKEEL_DATABASE_URL: sqlite:////data/demo.db
+    read_only: true
+    tmpfs:
+      - /data:uid=65532,gid=65532,size=512m
+      - /tmp:uid=65532,gid=65532,size=128m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    cpus: 1.0
+    restart: unless-stopped

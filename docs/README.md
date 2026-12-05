@@ -63,6 +63,7 @@ Included in Datakeel **0.28.0** (PyPI `uvx datakeel`, GitHub Releases and the Of
 | [LeRobot episode & clock audit](EPISODE_AUDIT.md) | LeRobot v2.1/v3.0 episode-interval leakage, shared-MP4 adjacency safety and multi-camera clock verification (`episode-witness-v1`) | EN / ZH |
 | [Stratified corpus-shift audit](CORPUS_SHIFT.md) | Offline `datakeel corpus-shift` global/per-source JSD, effective category count and vanished minority-class drift witnesses | EN / ZH |
 | [Offline signed release attestation](RELEASE_EVIDENCE.md) | Ed25519 DSSE / in-toto v1 release attestation, streaming `reconcile --attestation` and EU AI Act Article 53 transparency drafts | EN / ZH |
+| [GitHub Action CI gate](GITHUB_ACTION.md) | Composite `action.yml` for offline `audit` (CV, FiftyOne, HF `imagefolder`, Parquet, LeRobot) and Ed25519 `reconcile` gates with PR summary comments | [EN](GITHUB_ACTION.md) · [ZH](GITHUB_ACTION.zh.md) |
 | [Version diff & evidence timeline](VERSION_EVIDENCE_REVIEW.md) | Windowed dual-track `episode-witness-v1` timeline review, return-to-row focus and safe approval navigation | EN / ZH |
 
 ## Catalog, Ask data and governance
@@ -106,6 +107,7 @@ Included in Datakeel **0.28.0** (PyPI `uvx datakeel`, GitHub Releases and the Of
 | [Architecture decisions](ARCHITECTURE.md) | Modular monolith, `api`/`worker` processes, SQLite/PostgreSQL fact store, S3/local storage and dependency direction | ZH |
 | [Persistence schema composition](PERSISTENCE_SCHEMA.md) | Schema baseline ownership, SQLite versioned upgrades and PostgreSQL migration alignment | EN |
 | [Small-team deployment](DEPLOYMENT.md) | Loopback defaults behind Caddy or nginx + oauth2-proxy, Docker Compose and six-point verification checklist | [EN](DEPLOYMENT.md) · [ZH](DEPLOYMENT.zh.md) |
+| [GHCR container & read-only live demo](LIVE_DEMO.md) | Multi-arch `linux/amd64` + `linux/arm64` GHCR image workflow (`publish-ghcr.yml`) and zero-key read-only demo hosting (`compose.demo.yaml`) | [EN](LIVE_DEMO.md) · [ZH](LIVE_DEMO.zh.md) |
 | [SQLite database maintenance](DATABASE_MAINTENANCE.md) | Explicit `db status`/`db upgrade` workflow, maintenance lock and hash-verified local recovery packages | EN |
 | [Capacity and scale workloads](CAPACITY.md) | Reproducible S/M/L workloads, dual-stack benchmark results and B8 team-claim measurements | EN / ZH |
 

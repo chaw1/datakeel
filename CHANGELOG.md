@@ -4,6 +4,12 @@ All notable changes are documented here using the Keep a Changelog format.
 
 ## [Unreleased]
 
+### Added
+
+- Zero-dependency ecosystem interop formats in `datakeel audit`: `--format fiftyone` (`FiftyOneDataset` `metadata.json` + `samples.json` exports with split tags, `Group` IDs, `Classification`/`Classifications`, and normalized `Detections` boxes) and `--format hf-imagefolder` (Hugging Face `imagefolder` `metadata.jsonl` splits, supporting both generic labels and Datakeel's lossless `labels_json`/`boxes_json` exports) with auto-detection (`datakeel/delivery/audit_fiftyone.py`, `datakeel/delivery/audit_hf.py`).
+- Official composite GitHub Action (`action.yml`, `scripts/ci_action_runner.py`, `scripts/ci_action_github.py`, `docs/GITHUB_ACTION.md`, `docs/GITHUB_ACTION.zh.md`) for offline `audit` and `reconcile` (including Ed25519 DSSE attestation) CI gates with `GITHUB_STEP_SUMMARY` reporting and optional sticky PR comments.
+- Manual multi-architecture GHCR container release workflow (`.github/workflows/publish-ghcr.yml`, `linux/amd64` + `linux/arm64` with build provenance attestation) and hardened zero-API-key read-only Live Demo Compose template (`compose.demo.yaml`, `docs/LIVE_DEMO.md`, `docs/LIVE_DEMO.zh.md`).
+
 ## [0.28.0] - 2026-12-04
 
 ### Added

@@ -63,6 +63,7 @@ Datakeel 将**可核验数据与受控动作平面**放在同一工作台。侧�
 | [LeRobot 分集区间与多相机时钟审计](EPISODE_AUDIT.md) | LeRobot v2.1/v3.0 跨集区间泄漏、共享 MP4 相邻防误报与多相机时钟核验（`episode-witness-v1`） | EN / ZH |
 | [分层语料代际漂移审计](CORPUS_SHIFT.md) | 离线 `datakeel corpus-shift` 全局/分源 JSD、有效类别数与消失少数类见证审计 | EN / ZH |
 | [离线发布取证验签与透明摘要草案](RELEASE_EVIDENCE.md) | Ed25519 DSSE / in-toto v1 离线签发、流式 `reconcile --attestation` 验签与 EU AI Act Article 53 摘要草案 | EN / ZH |
+| [GitHub Action CI 门禁](GITHUB_ACTION.zh.md) | 根目录组合式 `action.yml`，支持 CV、FiftyOne、HF `imagefolder`、Parquet、LeRobot 审计与 Ed25519 交付验签，并自动输出 PR 摘要评论 | [ZH](GITHUB_ACTION.zh.md) · [EN](GITHUB_ACTION.md) |
 | [版本差异与双轨证据时间轴审阅](VERSION_EVIDENCE_REVIEW.md) | 窗口化 `episode-witness-v1` 双轨时间轴审阅、原行焦点返回与安全签批导航 | EN / ZH |
 
 ## 企业目录、可追溯问数与数据治理
@@ -106,6 +107,7 @@ Datakeel 将**可核验数据与受控动作平面**放在同一工作台。侧�
 | [架构决策](ARCHITECTURE.md) | 模块化单体、`api`/`worker` 双进程、SQLite/PostgreSQL 事实源、S3/本地存储与分层依赖 | ZH |
 | [持久化 Schema 组合](PERSISTENCE_SCHEMA.md) | Schema 基线归属、SQLite 版本化升级与 PostgreSQL 迁移对齐 | EN |
 | [小团队部署指南](DEPLOYMENT.zh.md) | 回环服务配合 Caddy / nginx + oauth2-proxy 认证代理、Compose 编排与六项安全验收清单 | [ZH](DEPLOYMENT.zh.md) · [EN](DEPLOYMENT.md) |
+| [GHCR 容器分发与只读在线演示](LIVE_DEMO.zh.md) | `linux/amd64` + `linux/arm64` 多架构 GHCR 镜像发布工作流与零 API Key 只读演示部署模板（`compose.demo.yaml`） | [ZH](LIVE_DEMO.zh.md) · [EN](LIVE_DEMO.md) |
 | [SQLite 数据库维护](DATABASE_MAINTENANCE.md) | `db status`/`db upgrade` 显式升级流程、维护锁与哈希校验本地恢复包 | EN |
 | [容量与规模压测](CAPACITY.md) | 可复现 S/M/L 规模负载、双栈基准测量结果与团队档 B8 抢单复测证据 | EN / ZH |
 
