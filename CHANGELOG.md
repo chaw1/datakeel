@@ -4,6 +4,8 @@ All notable changes are documented here using the Keep a Changelog format.
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-05
+
 ### Added
 
 - Zero-dependency ecosystem interop formats in `datakeel audit`: `--format fiftyone` (`FiftyOneDataset` `metadata.json` + `samples.json` exports with split tags, `Group` IDs, `Classification`/`Classifications`, and normalized `Detections` boxes) and `--format hf-imagefolder` (Hugging Face `imagefolder` `metadata.jsonl` splits, supporting both generic labels and Datakeel's lossless `labels_json`/`boxes_json` exports) with auto-detection (`datakeel/delivery/audit_fiftyone.py`, `datakeel/delivery/audit_hf.py`).

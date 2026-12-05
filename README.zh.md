@@ -65,9 +65,11 @@ uv run datakeel export --format croissant --output croissant.json
 | **指标与知识图谱** | 问数、知识图谱、本体 | 从指标答案和图谱断言追溯到来源 |
 | **智能体与评测运维** | 智能体、审批、工作流、调用轨迹 | 运行记录、记忆 |
 
-## v0.28.0 重点能力
+## v0.29.0 重点能力
 
-以下能力已随 **v0.28.0** 正式发布（PyPI `uvx datakeel`、GitHub Releases 与官方 MCP 注册表同步）。
+以下能力已随 **v0.29.0** 正式发布（PyPI `uvx datakeel`、GitHub Releases、GHCR `ghcr.io/chaw1/datakeel` 与官方 MCP 注册表同步）。
+
+- **官方 GitHub Action 与零依赖生态互通。** 在 PR 中一行接入 `uses: chaw1/datakeel@v0.29.0`，离线审计目录、COCO、YOLO、FiftyOne（`--format fiftyone`）、Hugging Face `imagefolder`（`--format hf-imagefolder`）、Parquet 与 LeRobot v2.1/v3.0 分集，或核验 Ed25519 交付包（`mode: reconcile`），自动输出 `GITHUB_STEP_SUMMARY` 与固定锚点 PR 评论。 [GitHub Action](docs/GITHUB_ACTION.zh.md) · [公开数据集实测](docs/PUBLIC_AUDIT_BENCHMARK.zh.md) · [GHCR 与在线演示](docs/LIVE_DEMO.zh.md)
 
 - **MCP 2.0 与受保护证据网关。** 支持 `streamable-http`、stdio 与兼容 SSE，通过 `--profile`、`--dataset` 收窄工具范围，提供 `find_evidence_refs`（`resource_link`）、`get_trace_tree`、领域资源、治理 Prompts，以及逐用户 RS256 JWT / RFC 9728 只读授权。MCP 只准备动作计划，人工仍在 Web 或 CLI 签批并执行。 [MCP 指南](docs/MCP.md) · [受保护 MCP](docs/MCP_PROTECTED_EVIDENCE.md)
 - **本机与 CI 一键离线审计。** Ollama 兼容回环端点无需 API Key；`datakeel audit` 支持普通目录、Parquet、LeRobot v2.1/v3.0 多相机分集泄漏，并支持 `datakeel corpus-shift` 分层语料代际漂移检查，门禁不通过直接返回非零退出码。 [本机模型](docs/AGENT.md#local-openai-compatible-models) · [LeRobot 审计](docs/EPISODE_AUDIT.md) · [语料漂移](docs/CORPUS_SHIFT.md)

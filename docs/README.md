@@ -12,9 +12,11 @@ Datakeel is a **Verifiable Data & Controlled Action Plane**. The sidebar starts 
 | **Metrics & Knowledge** | Explain a metric or verify a graph assertion against its source | [Ask data](ASK.md) · [Knowledge graph](KG.md) |
 | **Agents, Workflows & Ops** | Plan work, review approvals, inspect traces and compare evaluations | [Agent](AGENT.md) · [Workflows](WORKFLOWS.md) · [Evaluation](EVALUATION.md) |
 
-## What's new in v0.28.0
+## What's new in v0.29.0
 
-Included in Datakeel **0.28.0** (PyPI `uvx datakeel`, GitHub Releases and the Official MCP Registry):
+Included in Datakeel **0.29.0** (PyPI `uvx datakeel`, GitHub Releases, GHCR and the Official MCP Registry):
+
+- **Official GitHub Action & zero-dep FiftyOne / HF `imagefolder` auditing:** drop `uses: chaw1/datakeel@v0.29.0` into CI for offline `audit` and Ed25519 `reconcile` gates with sticky PR comments, zero-dep `--format fiftyone` & `--format hf-imagefolder`, multi-arch GHCR containers, and reproducible public CV/LeRobot audit benchmarks. [GitHub Action](GITHUB_ACTION.md) · [Public audit report](PUBLIC_AUDIT_BENCHMARK.md) · [GHCR & Live Demo](LIVE_DEMO.md)
 
 - **MCP 2.0 & Protected Evidence Gateway:** `streamable-http`, scoped `--profile` catalogs, `find_evidence_refs` (`resource_link`), `get_trace_tree`, domain resources, governance prompts and optional per-user RS256 JWT / RFC 9728 authorization. Action tools prepare plans; human approval and execution remain outside MCP. [MCP guide](MCP.md) · [Protected MCP](MCP_PROTECTED_EVIDENCE.md)
 - **Zero-friction local & CI auditing:** Ollama-compatible loopback models need no API key. Run `uvx datakeel audit ./my-dataset --fail-on-leakage --fail-under 80` across folders, Parquet or LeRobot v2.1/v3.0 multi-camera episodes, and check stratified `datakeel corpus-shift` drift; failed gates return nonzero. [Local models](AGENT.md#local-openai-compatible-models) · [LeRobot audit](EPISODE_AUDIT.md) · [Corpus shift](CORPUS_SHIFT.md)

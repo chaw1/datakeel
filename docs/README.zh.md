@@ -12,9 +12,11 @@ Datakeel 将**可核验数据与受控动作平面**放在同一工作台。侧�
 | **指标与知识图谱** | 解释一个指标，或核对图谱断言的来源 | [问数](ASK.zh.md) · [知识图谱](KG.md) |
 | **智能体与评测运维** | 规划任务、签批动作、查轨迹并对比评测 | [智能体](AGENT.md) · [工作流](WORKFLOWS.md) · [评测](EVALUATION.md) |
 
-## v0.28.0 重点能力
+## v0.29.0 重点能力
 
-以下能力已随 Datakeel **0.28.0** 正式发布（PyPI `uvx datakeel`、GitHub Releases 与官方 MCP 注册表同步）：
+以下能力已随 Datakeel **0.29.0** 正式发布（PyPI `uvx datakeel`、GitHub Releases、GHCR 与官方 MCP 注册表同步）：
+
+- **官方 GitHub Action 与零依赖 FiftyOne / HF `imagefolder` 审计：** 在 CI 一行接入 `uses: chaw1/datakeel@v0.29.0` 运行离线 `audit` 与 Ed25519 `reconcile` 门禁并自动更新 PR 评论，新增零依赖 `--format fiftyone` 与 `--format hf-imagefolder`、多架构 GHCR 容器镜像与公开 CV/LeRobot 复现报告。 [GitHub Action](GITHUB_ACTION.zh.md) · [公开数据集实测](PUBLIC_AUDIT_BENCHMARK.zh.md) · [GHCR 与在线演示](LIVE_DEMO.zh.md)
 
 - **MCP 2.0 与受保护证据网关：** `streamable-http`、`--profile` 范围、`find_evidence_refs`（`resource_link`）、`get_trace_tree`、领域资源、治理 Prompts 与可选逐用户 RS256 JWT / RFC 9728 授权；动作工具只准备计划，人工在 MCP 之外签批并执行。 [MCP 指南](MCP.md) · [受保护 MCP](MCP_PROTECTED_EVIDENCE.md)
 - **本机与 CI 一键离线审计：** Ollama 兼容回环模型无需 API Key。`uvx datakeel audit ./my-dataset --fail-on-leakage --fail-under 80` 支持普通目录、Parquet 与 LeRobot v2.1/v3.0 多相机分集泄漏检查，并支持 `datakeel corpus-shift` 分层语料代际漂移审计，门禁不通过返回非零。 [本机模型](AGENT.md#local-openai-compatible-models) · [LeRobot 审计](EPISODE_AUDIT.md) · [语料漂移](CORPUS_SHIFT.md)

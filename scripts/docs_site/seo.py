@@ -101,9 +101,9 @@ def _llms_featured_links(config: SiteConfig) -> list[str]:
 
 def _llms_showcase_section(config: SiteConfig) -> list[str]:
     return [
-        "## v0.28.0 Release Highlights",
+        "## v0.29.0 Release Highlights",
         "",
-        "Verifiable Data & Controlled Action Plane (Datakeel 0.28.0).",
+        "Verifiable Data & Controlled Action Plane (Datakeel 0.29.0).",
         (
             "- Navigation: Focused view starts with 11 core modules in Data Delivery & QA, "
             "Metrics & Knowledge, and Agents, Workflows & Ops. All modules reveals advanced "
@@ -122,10 +122,22 @@ def _llms_showcase_section(config: SiteConfig) -> list[str]:
             "defaults to $0, excluding hardware and energy."
         ),
         (
-            "- Zero-friction CI & auditing: `datakeel audit ./my-dataset --fail-on-leakage "
-            "--fail-under 80` supports folders, Parquet, and LeRobot v2.1/v3.0 multi-camera "
-            "episodes (`--format lerobot`), plus `datakeel corpus-shift` drift checks and "
-            "offline Ed25519 DSSE / EU AI Act Article 53 release attestations."
+            "- [Official GitHub Action & CI auditing]"
+            f"({config.absolute_url('docs/github-action/')}): "
+            "`uses: chaw1/datakeel@v0.29.0` and `datakeel audit ./my-dataset "
+            "--fail-on-leakage --fail-under 80` support folders, COCO, YOLO, zero-dep "
+            "FiftyOne (`--format fiftyone`), Hugging Face `imagefolder` "
+            "(`--format hf-imagefolder`), Parquet, and LeRobot v2.1/v3.0 multi-camera "
+            "episodes (`--format lerobot`), plus `datakeel corpus-shift` drift checks "
+            "and offline Ed25519 DSSE / EU AI Act Article 53 release attestations."
+        ),
+        (
+            "- [Public dataset audit report & GHCR containers]"
+            f"({config.absolute_url('docs/public-audit-benchmark/')}): "
+            "Reproducible runs on `lerobot/pusht` (v3.0 shared-MP4 boundary) and "
+            "`AI-Lab-Makerere/beans` (1,295 photos, HF vs FiftyOne parity), plus "
+            "multi-arch `linux/amd64` + `linux/arm64` GHCR images and read-only "
+            "`compose.demo.yaml`."
         ),
         (
             f"- [Agent Ops & evaluation flywheel]({config.absolute_url('docs/evaluation/')}): "

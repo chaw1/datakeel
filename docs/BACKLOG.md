@@ -1,5 +1,10 @@
 # Backlog
 
+## 已处理（v0.29.0）
+- 生态零依赖互通：`datakeel audit` 新增 `--format fiftyone`（离线直读 `FiftyOneDataset` `metadata.json`/`samples.json`、划分标签、`Group` ID、分类与归一化检测框）与 `--format hf-imagefolder`（兼容通用与 Datakeel 无损导出 `metadata.jsonl`），零新增运行依赖。
+- 官方 CI 门禁与容器分发：根目录新增组合式 `action.yml`（支持 `audit` 与 Ed25519 DSSE `reconcile` 门禁、`GITHUB_STEP_SUMMARY` 与固定锚点 PR 评论）、手动多架构 GHCR 发布流（`linux/amd64` + `linux/arm64` 含构建溯源签名）及零 API Key 只读演示模板 `compose.demo.yaml`。
+- 公开数据集可复现审计实测：基于固定 commit SHA 的 MIT 公开集 `lerobot/pusht`（v3.0 共享 MP4 边界与 `+0.5s` 重叠）与 `AI-Lab-Makerere/beans`（1,295 张实拍图双格式 100% 一致性与重编码 JPEG dHash 拦截）产出双语复现报告。
+
 ## 已处理（v0.28.0）
 - 数据取证与交付：新增 LeRobot v2.1/v3.0 分集区间泄漏与多相机时钟审计（`datakeel audit --format lerobot`）、受限本地 Parquet 投影审计、分层语料代际漂移审计（`datakeel corpus-shift`）、子文档重叠审计、离线 Ed25519 DSSE / in-toto v1 发布验签与 EU AI Act Article 53 透明摘要草案，以及窗口化 `episode-witness-v1` 双轨证据时间轴审阅。
 - MCP 2.0 与安全控制面：升级 `datakeel mcp` 支持 `streamable-http`、profile/dataset 作用域、治理 Prompts、紧凑证据索引 `find_evidence_refs`、`get_trace_tree`、逐用户 RS256 JWT + RFC 9728 受保护只读证据网关，以及有限任务能力 Flow-Security 前置拦截（`datakeel/flow_security/`）。
