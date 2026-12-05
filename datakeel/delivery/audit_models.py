@@ -14,7 +14,9 @@ from datakeel.core.models import BoundaryModel, FileItem
 from datakeel.core.training_models import LeakageReport, SplitName
 from datakeel.quality.models import QualityView
 
-AuditFormat = Literal["auto", "images", "coco", "yolo", "jsonl", "csv", "parquet"]
+AuditFormat = Literal[
+    "auto", "images", "coco", "yolo", "jsonl", "csv", "parquet", "fiftyone", "hf-imagefolder"
+]
 
 
 def validate_local_parquet_path(value: str) -> None:

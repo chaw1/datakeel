@@ -14,7 +14,12 @@ from datakeel.core.errors import ValidationError
 from datakeel.core.evidence_inputs import IMAGE_SUFFIXES
 from datakeel.core.training_models import LeakageReport, SplitMember, SplitRequest, SplitSet
 from datakeel.dataset_store.datasets import publish_files
-from datakeel.delivery.audit_annotations import import_coco_files, import_yolo_files
+from datakeel.delivery.audit_annotations import (
+    import_coco_files,
+    import_fiftyone_audit,
+    import_hf_imagefolder_audit,
+    import_yolo_files,
+)
 from datakeel.delivery.audit_import import (
     detect_format,
     import_records,
@@ -25,6 +30,7 @@ from datakeel.delivery.audit_import import (
 from datakeel.delivery.audit_inspection import inspect_entries, training_sample
 from datakeel.delivery.audit_models import (
     AuditEntry,
+    AuditFormat,
     AuditImport,
     AuditRequest,
     AuditResult,
@@ -37,6 +43,48 @@ from datakeel.storage.database import Database
 from datakeel.training.leakage import leakage_report
 
 MIN_SPLITS = 2
+
+
+def _import_detected(
+    root: Path,
+    files: tuple[str, ...],
+    selected: str | None,
+    format_name: AuditFormat,
+    workspace: Path,
+) -> AuditImport:
+    if format_name == "images":
+        if selected:
+            message = "Images format requires a directory"
+            raise ValidationError(message)
+        return AuditImport(
+            format="images",
+            entries=tuple(
+                stage_image(root, name, workspace)
+                for name in files
+                if Path(name).suffix.lower() in IMAGE_SUFFIXES
+            ),
+        )
+    if format_name == "fiftyone":
+        manifests = (
+            (selected,)
+            if selected is not None
+            else tuple(name for name in files if Path(name).name == "samples.json")
+        )
+        return import_fiftyone_audit(root, manifests, workspace)
+    if format_name == "hf-imagefolder":
+        manifests = (
+            (selected,)
+            if selected is not None
+            else tuple(name for name in files if Path(name).name == "metadata.jsonl")
+        )
+        return import_hf_imagefolder_audit(root, manifests, workspace)
+    suffixes = {"coco": {".json"}, "yolo": {".yaml", ".yml"}, "jsonl": {".jsonl"}, "csv": {".csv"}}
+    manifests = manifest_names(files, selected, suffixes[format_name])
+    if format_name == "coco":
+        return import_coco_files(root, manifests, workspace)
+    if format_name == "yolo":
+        return import_yolo_files(root, manifests, files, workspace)
+    return import_records(root, manifests, workspace, format_name)
 
 
 def _import(request: AuditRequest, workspace: Path) -> AuditImport:
@@ -58,25 +106,7 @@ def _import(request: AuditRequest, workspace: Path) -> AuditImport:
     format_name = (
         detect_format(root, files, selected) if request.format == "auto" else request.format
     )
-    if format_name == "images":
-        if selected:
-            message = "Images format requires a directory"
-            raise ValidationError(message)
-        return AuditImport(
-            format="images",
-            entries=tuple(
-                stage_image(root, name, workspace)
-                for name in files
-                if Path(name).suffix.lower() in IMAGE_SUFFIXES
-            ),
-        )
-    suffixes = {"coco": {".json"}, "yolo": {".yaml", ".yml"}, "jsonl": {".jsonl"}, "csv": {".csv"}}
-    manifests = manifest_names(files, selected, suffixes[format_name])
-    if format_name == "coco":
-        return import_coco_files(root, manifests, workspace)
-    if format_name == "yolo":
-        return import_yolo_files(root, manifests, files, workspace)
-    return import_records(root, manifests, workspace, format_name)
+    return _import_detected(root, files, selected, format_name, workspace)
 
 
 def _leakage(entries: tuple[AuditEntry, ...]) -> LeakageReport:

@@ -10,9 +10,11 @@ import yaml
 
 from datakeel.core.errors import ValidationError
 from datakeel.core.evidence_inputs import IMAGE_SUFFIXES
-from datakeel.core.models import JsonDocument
+from datakeel.core.models import FileItem, JsonDocument
 from datakeel.core.training_export_models import CocoDataset, YoloDataset, YoloImage
 from datakeel.core.training_models import SplitName
+from datakeel.delivery.audit_fiftyone import import_fiftyone_files
+from datakeel.delivery.audit_hf import import_hf_imagefolder_files
 from datakeel.delivery.audit_import import stage_image
 from datakeel.delivery.audit_models import AuditEntry, AuditImport
 from datakeel.delivery.audit_paths import manifest_reference, relative_name, source_text
@@ -144,3 +146,20 @@ def _yolo_split(
         _yolo_entry(root, name, workspace, names, files).model_copy(update={"split": split})
         for name in selected
     )
+
+
+def _decoded_size(file: FileItem) -> tuple[int, int]:
+    with open_image(file) as decoded:
+        return decoded.size
+
+
+def import_fiftyone_audit(root: Path, manifests: tuple[str, ...], workspace: Path) -> AuditImport:
+    """Delegate FiftyOne imports while supplying image geometry through the permitted opener."""
+    return import_fiftyone_files(root, manifests, workspace, _decoded_size)
+
+
+def import_hf_imagefolder_audit(
+    root: Path, manifests: tuple[str, ...], workspace: Path
+) -> AuditImport:
+    """Delegate HF imagefolder imports using the permitted image opener."""
+    return import_hf_imagefolder_files(root, manifests, workspace, _decoded_size)

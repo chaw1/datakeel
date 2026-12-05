@@ -3,17 +3,18 @@
 
 """Detect local formats and stage image folders or projected record manifests."""
 
+from __future__ import annotations
+
 import csv
 import hashlib
 import io
 import json
-from collections.abc import Iterable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from datakeel.core.annotation_models import AnnotationRecord
 from datakeel.core.errors import ValidationError
 from datakeel.core.models import FileItem
-from datakeel.core.training_models import SplitName
 from datakeel.delivery.audit_models import (
     AuditEntry,
     AuditFormat,
@@ -22,6 +23,13 @@ from datakeel.delivery.audit_models import (
     validate_local_parquet_path,
 )
 from datakeel.delivery.audit_paths import relative_name, source_text, stage_source
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from pydantic import JsonValue
+
+    from datakeel.core.training_models import SplitName
 
 
 def directory_split(name: str) -> SplitName | None:
@@ -51,6 +59,34 @@ def stage_image(root: Path, name: str, workspace: Path) -> AuditEntry:
     )
 
 
+def _jsonl_format(root: Path, name: str) -> AuditFormat:
+    if Path(name).name == "metadata.jsonl":
+        for line in source_text(root, name).splitlines():
+            if not line.strip():
+                continue
+            document: object = json.loads(line)
+            if (
+                isinstance(document, dict)
+                and "file_name" in document
+                and "path" not in document
+                and "text" not in document
+            ):
+                return "hf-imagefolder"
+            break
+    return "jsonl"
+
+
+def _json_format(root: Path, name: str) -> AuditFormat | None:
+    document: JsonValue = json.loads(source_text(root, name))
+    if not isinstance(document, dict):
+        return None
+    if {"images", "annotations", "categories"} <= document.keys():
+        return "coco"
+    if Path(name).name == "samples.json" and isinstance(document.get("samples"), list):
+        return "fiftyone"
+    return None
+
+
 def detect_format(root: Path, names: tuple[str, ...], selected: str | None) -> AuditFormat:
     """Prefer declared manifests and reject ambiguous mixtures instead of dropping samples."""
     candidates: set[AuditFormat] = set()
@@ -58,15 +94,14 @@ def detect_format(root: Path, names: tuple[str, ...], selected: str | None) -> A
         suffix = Path(name).suffix.lower()
         if suffix in {".yaml", ".yml"}:
             candidates.add("yolo")
-        elif suffix in {".jsonl", ".csv"}:
-            candidates.add("jsonl" if suffix == ".jsonl" else "csv")
+        elif suffix == ".csv":
+            candidates.add("csv")
+        elif suffix == ".jsonl":
+            candidates.add(_jsonl_format(root, name))
         elif suffix == ".json":
-            document: object = json.loads(source_text(root, name))
-            if (
-                isinstance(document, dict)
-                and {"images", "annotations", "categories"} <= document.keys()
-            ):
-                candidates.add("coco")
+            detected = _json_format(root, name)
+            if detected is not None:
+                candidates.add(detected)
     if len(candidates) > 1:
         message = "Ambiguous dataset manifests; select --format explicitly"
         raise ValidationError(message)

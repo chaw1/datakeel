@@ -28,7 +28,18 @@ def register_parser(commands: CommandGroup) -> None:
     command.add_argument("path")
     command.add_argument(
         "--format",
-        choices=["auto", "images", "coco", "yolo", "jsonl", "csv", "parquet", "lerobot"],
+        choices=[
+            "auto",
+            "images",
+            "coco",
+            "yolo",
+            "jsonl",
+            "csv",
+            "parquet",
+            "lerobot",
+            "fiftyone",
+            "hf-imagefolder",
+        ],
         default="auto",
     )
     command.add_argument("--json", action="store_true", dest="json_output")
