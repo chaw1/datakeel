@@ -1,0 +1,25 @@
+{
+  "name": "datakeel",
+  "displayName": "Datakeel",
+  "version": "0.29.0",
+  "description": "Local-first verifiable datasets, offline quality & split-leakage auditing (folders, COCO, YOLO, FiftyOne, HF imagefolder, Parquet, LeRobot), Ed25519 DSSE delivery verification, SQL metric verification, and read/prepare-only MCP 2.0 governance with human approval gates.",
+  "author": {
+    "name": "Datakeel Contributors",
+    "url": "https://github.com/chaw1/datakeel"
+  },
+  "homepage": "https://datakeel.jiawis.com/",
+  "repository": "https://github.com/chaw1/datakeel",
+  "license": "Apache-2.0",
+  "keywords": [
+    "ai-datasets",
+    "data-quality",
+    "split-leakage",
+    "dataset-audit",
+    "ed25519",
+    "lerobot",
+    "fiftyone",
+    "mcp",
+    "human-in-the-loop",
+    "sql-verification"
+  ]
+}

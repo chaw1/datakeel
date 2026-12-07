@@ -1,0 +1,15 @@
+{
+  "name": "datakeel",
+  "description": "Official Datakeel Agent Skill for verifiable AI datasets, offline auditing, and human-approved MCP workflows",
+  "owner": {
+    "name": "Datakeel Contributors",
+    "url": "https://github.com/chaw1/datakeel"
+  },
+  "plugins": [
+    {
+      "name": "datakeel",
+      "source": "./",
+      "description": "Audit datasets offline for quality and train/test leakage, verify Ed25519 release bundles, check corpus drift and SQL metrics, and connect read/prepare-only MCP 2.0 workspaces."
+    }
+  ]
+}

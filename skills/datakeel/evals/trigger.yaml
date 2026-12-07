@@ -1,0 +1,164 @@
+schema_version: "1.0"
+suite: datakeel-skill-trigger
+cases:
+  # --- Positive cases (train: 6, validation: 4) ---
+  - id: pos-train-leakage-folder-en
+    split: train
+    language: en
+    should_trigger: true
+    category: audit-images
+    prompt: "Check ./warehouse-images for exact or near-duplicate photos leaking between train and test splits and fail if quality is below 80."
+    rationale: "Core offline image leakage and quality gate via datakeel audit."
+
+  - id: pos-train-coco-ci-zh
+    split: train
+    language: zh
+    should_trigger: true
+    category: audit-coco
+    prompt: "帮我在本地离线检查这个 COCO 目标检测数据集 ./coco-export 有没有标注越界或跨划分重复，并生成 JSON 报告。"
+    rationale: "Direct offline COCO dataset audit with JSON report."
+
+  - id: pos-train-fiftyone-en
+    split: train
+    language: en
+    should_trigger: true
+    category: audit-fiftyone
+    prompt: "Audit my exported FiftyOne dataset directory ./fo-export offline without installing fiftyone, and flag any cross-split duplicates."
+    rationale: "Zero-dep --format fiftyone audit workflow."
+
+  - id: pos-train-reconcile-ed25519-en
+    split: train
+    language: en
+    should_trigger: true
+    category: delivery-reconcile
+    prompt: "Verify the received dataset tarball ./release-v2.tar.gz against its Ed25519 DSSE attestation bundle and our trust policy JSON."
+    rationale: "Offline recipient verification with datakeel reconcile --attestation."
+
+  - id: pos-train-mcp-readonly-zh
+    split: train
+    language: zh
+    should_trigger: true
+    category: mcp-setup
+    prompt: "怎么给编辑器配一个只读的本地 Datakeel MCP 2.0 Streamable HTTP 网关，只允许查看某个数据集而不做写入？"
+    rationale: "Scoped read-only MCP 2.0 setup with --profile readonly and --dataset."
+
+  - id: pos-train-metric-verify-en
+    split: train
+    language: en
+    should_trigger: true
+    category: metric-verify
+    prompt: "Run an offline SQL semantic verification check on ./metric-check.yaml and save any minimal counterexample witness."
+    rationale: "SQLWitness metric verification via datakeel metric-verify."
+
+  - id: pos-val-lerobot-episodes-en
+    split: validation
+    language: en
+    should_trigger: true
+    category: audit-lerobot
+    prompt: "Check our LeRobot v3.0 robotics dataset ./pusht-local for episode-interval overlap and multi-camera clock skew."
+    rationale: "Held-out LeRobot v2.1/v3.0 episode leakage audit."
+
+  - id: pos-val-hf-imagefolder-zh
+    split: validation
+    language: zh
+    should_trigger: true
+    category: audit-hf
+    prompt: "我从 Hugging Face 导出了一个 imagefolder 目录 ./beans-hf，想离线查一下有没有跨 train/test 重复图，顺便配到 GitHub Action 门禁里。"
+    rationale: "Held-out --format hf-imagefolder audit plus GitHub Action guidance."
+
+  - id: pos-val-corpus-shift-en
+    split: validation
+    language: en
+    should_trigger: true
+    category: corpus-shift
+    prompt: "Compare ./corpus-v1-manifest.json and ./corpus-v2-manifest.json offline to see if minority classes vanished or JSD drifted."
+    rationale: "Held-out stratified corpus-shift drift audit."
+
+  - id: pos-val-label-suspicion-zh
+    split: validation
+    language: zh
+    should_trigger: true
+    category: audit-labels
+    prompt: "我有一份模型折外预测文件 ./oof-predictions.json，想离线排一下最疑似错标的 Top 25 样本给质检员复核。"
+    rationale: "Held-out DeCoLe-style label suspicion ranking via datakeel audit-labels."
+
+  # --- Negative near-miss cases (train: 6, validation: 4) ---
+  - id: neg-train-pixel-segmentation-en
+    split: train
+    language: en
+    should_trigger: false
+    category: pixel-segmentation
+    prompt: "Outline every corn kernel in ./corn.jpg with pixel-level binary masks and export COCO RLE using SAM 3 on my GPU."
+    rationale: "Pixel-level model inference/segmentation is outside Datakeel's offline CLI scope."
+
+  - id: neg-train-model-finetune-en
+    split: train
+    language: en
+    should_trigger: false
+    category: model-training
+    prompt: "Write a PyTorch LoRA fine-tuning script for Qwen2.5-VL using DeepSpeed ZeRO-3 on 4 A100 GPUs."
+    rationale: "Model training frameworks are out of scope."
+
+  - id: neg-train-sql-ddl-migration-zh
+    split: train
+    language: zh
+    should_trigger: false
+    category: sql-admin
+    prompt: "帮我写一段 PostgreSQL Alembic 迁移脚本，给 orders 表加一个复合索引并且回填历史数据。"
+    rationale: "Generic database schema administration is not Datakeel."
+
+  - id: neg-train-customer-segmentation-en
+    split: train
+    language: en
+    should_trigger: false
+    category: business-analytics
+    prompt: "Run K-means customer segmentation on ./customers.csv in pandas and plot an elbow chart."
+    rationale: "Shares 'segmentation' / 'CSV' vocabulary but is general analytics."
+
+  - id: neg-train-photo-editing-zh
+    split: train
+    language: zh
+    should_trigger: false
+    category: image-editing
+    prompt: "把这张产品图 ./banner.png 的背景抠掉换成纯白，再调亮一点曝光。"
+    rationale: "Photo retouching/editing is unrelated."
+
+  - id: neg-train-k8s-helm-en
+    split: train
+    language: en
+    should_trigger: false
+    category: infrastructure
+    prompt: "Debug why my Kubernetes Helm chart rollout is stuck in ImagePullBackOff on EKS."
+    rationale: "Cluster/K8s operations are unrelated."
+
+  - id: neg-val-ocr-receipt-en
+    split: validation
+    language: en
+    should_trigger: false
+    category: ocr
+    prompt: "Extract the line items and total amount from this scanned restaurant receipt photo ./receipt.jpg."
+    rationale: "Held-out single-receipt OCR request."
+
+  - id: neg-val-video-transcode-zh
+    split: validation
+    language: zh
+    should_trigger: false
+    category: video-editing
+    prompt: "用 ffmpeg 把 ./clip.mov 转码成 1080p H.264 MP4 并裁剪前 10 秒。"
+    rationale: "Held-out standalone media transcoding."
+
+  - id: neg-val-css-layout-en
+    split: validation
+    language: en
+    should_trigger: false
+    category: frontend-css
+    prompt: "Fix the sticky sidebar overflow bug in our Tailwind CSS dashboard layout on mobile Safari."
+    rationale: "Held-out frontend styling task."
+
+  - id: neg-val-marketing-copy-zh
+    split: validation
+    language: zh
+    should_trigger: false
+    category: copywriting
+    prompt: "帮我给下周的新产品发布会写三版微信公众号推文标题和开场白。"
+    rationale: "Held-out general writing task."

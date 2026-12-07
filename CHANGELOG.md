@@ -6,6 +6,7 @@ All notable changes are documented here using the Keep a Changelog format.
 
 ### Added
 
+- Official self-contained Agent Skill (`skills/datakeel/SKILL.md`, `skills/datakeel/references/`, `skills/datakeel/agents/openai.yaml`), plugin manifests (`.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`), portable bilingual trigger/behaviour evaluation corpus (`skills/datakeel/evals/`), offline live CLI-parity contract tests (`tests/cli/test_agent_skill.py`), and bilingual documentation (`docs/AGENT_SKILL.md`, `docs/AGENT_SKILL.zh.md`).
 - Built-in xAI Grok OpenAI-compatible endpoint support (`https://api.x.ai/v1`) with checked-in pricing catalog entries for `grok-4.3`, `grok-4.6`, and `grok-4.7` (`contracts/model-prices.yaml`), default endpoint routing (`contracts/routing/models.yaml`), and tiered fallback routing (`contracts/routing/models-tiered.example.yaml`).
 
 ## [0.29.0] - 2026-12-05

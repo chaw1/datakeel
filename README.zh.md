@@ -137,6 +137,8 @@ Datakeel 运行 API 与带租约保护的 worker，使用 SQLite 或 PostgreSQL 
 
 ## MCP 与模型
 
+支持通过 **Agent Skill**（`npx skills add chaw1/datakeel`）或 Claude Code 插件（`/plugin install datakeel --marketplace chaw1/datakeel`）一键安装到主流编码智能体，自动加载离线 `uvx datakeel` 审计命令与人工签批红线。 [Agent Skill 指南](docs/AGENT_SKILL.zh.md)
+
 MCP 2.0 网关提供可审计查询和动作计划准备，可通过本机 stdio、回环 Streamable HTTP（`/mcp`）或兼容 SSE 接入。将 `DATAKEEL_HOME` 设置为 Web 界面使用的目录，即可查看同一批数据。 [受控动作](docs/ACTIONS.md)
 
 <details>

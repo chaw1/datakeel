@@ -69,6 +69,7 @@ _STEM_SECTION: dict[str, str] = {
     "actions": "agents",
     "workflows": "agents",
     "agent": "agents",
+    "agent-skill": "agents",
     "mcp": "agents",
     "evaluation": "agents",
     "one-sentence": "agents",

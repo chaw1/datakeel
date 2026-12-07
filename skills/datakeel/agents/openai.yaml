@@ -1,0 +1,4 @@
+interface:
+  display_name: "Datakeel"
+  short_description: "Audit AI datasets offline, verify releases, and operate read/prepare-only MCP governance"
+  default_prompt: "Use $datakeel to audit this local dataset for quality issues and train/test split leakage, report exact findings and exit codes, and keep all approvals human-controlled."

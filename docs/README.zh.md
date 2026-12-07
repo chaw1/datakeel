@@ -87,6 +87,7 @@ Datakeel 将**可核验数据与受控动作平面**放在同一工作台。侧�
 | 文档 | 说明 | 语言 |
 | --- | --- | --- |
 | [MCP 2.0 网关](MCP.md) | Streamable HTTP、profile、领域资源、治理 Prompts 与只读状态回查 | EN / ZH |
+| [官方 Agent Skill 与插件包](AGENT_SKILL.zh.md) | 自包含 `skills/datakeel`（`npx skills add chaw1/datakeel`）、插件清单、CLI 对齐参考与触发/行为评测语料 | [ZH](AGENT_SKILL.zh.md) · [EN](AGENT_SKILL.md) |
 | [MCP 证据索引与引用读取](MCP_EVIDENCE_REFS.md) | 紧凑 `find_evidence_refs` 卡片、`resource_link` 块与版本钉死权限资源读取 | EN / ZH |
 | [MCP 受保护外部令牌授权](MCP_PROTECTED_EVIDENCE.md) | 逐请求 RS256 JWT 验签、RFC 9728 元数据与受保护只读证据 Streamable HTTP 网关 | EN / ZH |
 | [评测闭环](EVALUATION.md) | eval-intents、会话转 Golden 草稿、多模型切片与历史对比 | EN / ZH |

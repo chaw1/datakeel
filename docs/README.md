@@ -87,6 +87,7 @@ Included in Datakeel **0.29.0** (PyPI `uvx datakeel`, GitHub Releases, GHCR and 
 | Guide | Description | Languages |
 | --- | --- | --- |
 | [MCP 2.0 Gateway](MCP.md) | Streamable HTTP, profiles, domain resources, governance prompts and read-only status | EN / ZH |
+| [Official Agent Skill & Plugin](AGENT_SKILL.md) | Self-contained `skills/datakeel` (`npx skills add chaw1/datakeel`), plugin manifests, CLI-verified guides, and trigger/behaviour evals | [EN](AGENT_SKILL.md) · [ZH](AGENT_SKILL.zh.md) |
 | [MCP evidence references](MCP_EVIDENCE_REFS.md) | Compact `find_evidence_refs` cards, `resource_link` blocks and version-pinned authorized resource reads | EN / ZH |
 | [MCP protected external-token auth](MCP_PROTECTED_EVIDENCE.md) | Per-user RS256 JWT validation, RFC 9728 metadata and strict evidence-only Streamable HTTP authorization | EN / ZH |
 | [Evaluation flywheel](EVALUATION.md) | eval-intents, session-to-Golden drafts, model slices and saved-run comparisons | EN / ZH |
