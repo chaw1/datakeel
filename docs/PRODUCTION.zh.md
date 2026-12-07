@@ -97,7 +97,7 @@ MCP 和 Agent 可调只读函数、可准备生产写计划，不能代人签批
 
 标签集发布后该版本不可改。新版本必须给改名、删除、合并、拆分提供完整来源和目标映射；拆分必须人工处理。发布不会改写历史修订。影响数精确统计旧版本项目中每任务最新修订内受影响的分类标签、框、文本片段实例，另报受影响修订数；被后续修订替代的历史不属于迁移目标。`label_set_diff` 按当前事实重新计算，不估算。
 
-模型提供方有 `fake`、`import` 和 `cloud`，只有 `cloud` 连网，见 [AI 预标注](#ai-预标注置信度分流与-ai-预审)。`files` 上传文本内容、文件名和可选的明确样本身份/尺寸。COCO 使用像素 `xywh`，YOLO 使用归一化 `class cx cy width height [confidence]`，内部统一像素 `xyxy`。类别明确映射到标签 ID 或名称；未知类别、越界框、空图、坏文件逐图/逐文件报告，其余图片继续。COCO results 数组必须能精确定位图片，或由单文件显式绑定 sample_id，并提供类别映射，不猜序号。模型修订保存模型名、版本、框置信度均值及上一版指针。COCO 图片若带 Datakeel 训练导出写入的 `datakeel_sample_id` 扩展字段，会先按该样本身份精确绑定，定稿版本导出的 COCO 无需改名即可导回。YOLO 导出的标签文件名是哈希，需按训练包 `MANIFEST.json` 为每个文件填 `sample_id`，类别序号按 `data.yaml` 映射。
+模型提供方有 `fake`、`import` 和 `cloud`，只有 `cloud` 连网，见 [AI 预标注](#ai-预标注置信度分流与-ai-预审)。`files` 上传文本内容、文件名和可选的明确样本身份/尺寸。COCO 框使用像素 `xywh`；当模型声明 `"polygon"` 能力时，COCO `segmentation` 还支持多边形点环以及未压缩 / LEB128 压缩 RLE 掩码（纯 Python/NumPy 离线解码，不依赖 `pycocotools`，保留离散多连通外轮廓并自动按 EXIF 摆正）；YOLO 保持面向 `"box"` 模型的归一化 `class cx cy width height [confidence]`。内部框统一像素 `xyxy`。类别明确映射到标签 ID 或名称；未知类别、越界形状、空图、坏文件逐图/逐文件报告，其余图片继续。COCO results 数组必须能精确定位图片，或由单文件显式绑定 sample_id，并提供类别映射，不猜序号。模型修订保存模型名、版本、对象置信度均值及上一版指针。COCO 图片若带 Datakeel 训练导出写入的 `datakeel_sample_id` 扩展字段，会先按该样本身份精确绑定，定稿版本导出的 COCO 无需改名即可导回。YOLO 导出的标签文件名是哈希，需按训练包 `MANIFEST.json` 为每个文件填 `sample_id`，类别序号按 `data.yaml` 映射。
 
 预测框四条边允许绝对 `1e-7` 像素的浮点舍入容差，通过后把坐标裁回图片边界。容差不随图片尺寸放大，只吸收转换噪声；超过容差或裁剪后没有正面积的框仍然拒绝。
 
@@ -145,10 +145,11 @@ MCP 和 Agent 可调只读函数、可准备生产写计划，不能代人签批
 | `expected_output_tokens`、`max_output_tokens` | 160、2048 | 估价用的输出长度先验；回复上限 |
 | `cross_check`、`confidence_source` | `true`、`combined` | 是否再发一张左右镜像图；对象置信度怎么来（见分档） |
 | `request_parameters` | `{"enable_thinking": false}` | 额外请求体字段；模型名、消息、温度和 token 上限不能覆盖 |
+| `tiling` | `null` | 可选的重叠切片配置（`tile_size`、`overlap`、`include_full_image`、`exclude_internal_edge_margin`、`nms_iou_threshold`、`containment_threshold`、`containment_max_area_ratio`、`min_confidence`、`max_tiles`），用于高分辨率或密集小目标场景 |
 
 库里只存凭证的名字。密钥在运行开始时读取，只放进 `Authorization: Bearer` 请求头，从不写进数据库、日志、回执、血缘或 API 返回；读不到就在发出任何请求前失败。请求不走代理设置、不跟随重定向、不重试。
 
-**像素和坐标。** 模型看到的就是工作台显示的像素：和画布（`task_content`）一样按 EXIF Orientation 摆正，缩小后重新编码成不带元数据的 JPEG，所以草稿和人画的修订一样是摆正后的坐标。每张图并行发两次：原图和左右镜像。框用图片转写同一个坐标换算函数换算，先按发出的那张图校验，再镜像回来、缩放到原图像素。越界、零面积、标签不认识、格式坏的框丢弃，连同原因列在运行的 `dropped` 里。回复是裸 JSON 数组、用 `bbox_2d`/`bbox` 键、或中途被截断时，完整的对象都保留。
+**像素、坐标与重叠切片。** 模型看到的就是工作台显示的像素：和画布（`task_content`）一样按 EXIF Orientation 摆正，缩小后重新编码成不带元数据的 JPEG，所以草稿和人画的修订一样是摆正后的坐标。默认每张图并行发两次：原图和左右镜像。配置 `tiling` 后，`plan_tiles` 在 `max_tiles` 预算内用等距重叠窗口覆盖摆正后的原图（可选附带整图视图保留全局上下文），不补黑边伪造像素；`prelabel_estimate` 会提前把全部切片视图计入估价。各切片回复映射回全图像素后，通过纯几何候选筛选（`select_candidates`，并可搭配 `audit_candidate_pool` 零模型调用离线扫阈值）：压制贴近切片内部接缝的截断框、保留紧贴全图真实外边界的边缘目标，并做同类 NMS 与有界比例包含去重（默认包含率 `0.87`、面积比 `≤ 2.2×`），去掉跨切片和漏边界重复框的同时保留跨类别父子嵌套。框用图片转写同一个坐标换算函数换算，先按发出的那张图校验，再按需要镜像回来并缩放到原图像素。越界、零面积、标签不认识、格式坏的框丢弃，连同原因列在运行的 `dropped` 里。回复是裸 JSON 数组、用 `bbox_2d`/`bbox` 键、或中途被截断时，完整的对象都保留。
 
 **估价和预算。** 准备 `run_prelabel` 时在计划里冻结一个 `prelabel_estimate` 对象：要发的图数、每张的输入和输出 token、每张和总价，以及按最长回复算的上限。输入 token 由两部分相加：指令（UTF-8 字节数 / 3.3 + 25，按百炼实测校准）和图片块（至少 4 块，另加 2 个起止 token）。输出 token 从 `expected_output_tokens` 起步，向同一模型以往成功调用的实测均值靠拢，本项目的调用优先（先验按 20 次调用计权）。估价超过请求的 `budget` 要签批。签批之后预算仍是硬上限：图片每批最多 4 张发出，只有「已实际花费 + 这张的预计价格」（本次已有完成的图片后用本次实测均价）不超预算才放行。中途停下的运行记录 `stopped`：停在哪个样本前、完成和剩余张数、已花费、预算和下一张的预计价格；已做完的保留。
 

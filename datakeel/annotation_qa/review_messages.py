@@ -66,6 +66,10 @@ _FINDING_TEXT: dict[str, tuple[str, str]] = {
         "{where} almost exactly repeats another box",
         "{where_zh}和另一个框几乎重合，可能标重复了",  # noqa: RUF001  # Chinese punctuation is intended.
     ),
+    "inside_larger_same_label": (
+        "{where} lies mostly inside another same-label object",
+        "{where_zh}大部分落在另一个同类标注内部，请核查是否重复或局部误标",  # noqa: RUF001
+    ),
     "duplicate_span": (
         "{where} almost exactly repeats another span",
         "{where_zh}和另一个片段几乎重合，可能标重复了",  # noqa: RUF001  # Chinese punctuation is intended.

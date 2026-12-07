@@ -451,6 +451,7 @@ ignore_imports =
     datakeel.storage.production_cloud_prelabel -> datakeel.prelabel
 # Cloud runs finish after the plan's transaction: the runner prices calls, the closer signs the receipt.
     datakeel.storage.production_cloud_runner -> datakeel.prelabel
+    datakeel.storage.production_prediction_parsing -> datakeel.prelabel
     datakeel.storage.production_prelabel_refs -> datakeel.annotation_qa
     datakeel.storage.production_prelabel_writes -> datakeel.annotation_qa
     datakeel.storage.production_task_images -> datakeel.operators.evidence.image_phash

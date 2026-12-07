@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 from pydantic import Field, JsonValue, field_validator
 
 from datakeel.core.models import BoundaryModel
+from datakeel.core.prelabel_tiling_models import TilingConfig
 
 ConfidenceTier = Literal["high", "medium", "low"]
 ObjectKind = Literal["label_set", "box", "polygon", "span"]
@@ -41,6 +42,7 @@ class CloudModelConfig(BoundaryModel):
     timeout_seconds: float = Field(default=60, gt=0, le=600)
     cross_check: bool = True
     confidence_source: Literal["self", "cross_check", "combined"] = "combined"
+    tiling: TilingConfig | None = None
     request_parameters: dict[str, JsonValue] = Field(
         default_factory=lambda: {"enable_thinking": False}
     )
@@ -76,7 +78,8 @@ class PrelabelCall(BoundaryModel):
     """Account for one provider request: tokens, cost and outcome, never its content."""
 
     sample_id: str
-    view: Literal["primary", "mirrored"] = "primary"
+    view: Literal["primary", "mirrored", "tile"] = "primary"
+    tile_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
     outcome: Literal["ok", "failed"]
     input_tokens: int = Field(default=0, ge=0)
     output_tokens: int = Field(default=0, ge=0)

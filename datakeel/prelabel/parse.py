@@ -117,7 +117,12 @@ def source_box(raw: Box, view: SentImage, space: CoordinateSpace) -> tuple[Box |
         x1, x2 = view.width - x2, view.width - x1
     scale_x = view.source_width / view.width
     scale_y = view.source_height / view.height
-    box = (x1 * scale_x, y1 * scale_y, x2 * scale_x, y2 * scale_y)
+    box = (
+        view.origin_x + x1 * scale_x,
+        view.origin_y + y1 * scale_y,
+        view.origin_x + x2 * scale_x,
+        view.origin_y + y2 * scale_y,
+    )
     if box[2] - box[0] < _MIN_SIDE or box[3] - box[1] < _MIN_SIDE:
         return None, "degenerate"
     return box, ""

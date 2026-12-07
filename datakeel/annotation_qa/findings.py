@@ -8,6 +8,7 @@ import json
 from collections import Counter
 from itertools import combinations
 
+from datakeel.annotation_qa.containment import containment_findings
 from datakeel.annotation_qa.geometry import box_iou
 from datakeel.annotation_qa.grouping import sample_groups
 from datakeel.core.annotation_models import (
@@ -206,10 +207,11 @@ def _span_findings(item: AnnotationRecord) -> list[AnnotationFinding]:
 
 
 def structural_findings(batch: AnnotationBatch) -> tuple[AnnotationFinding, ...]:
-    """Check box/span bounds and duplicated items within one annotator's record."""
+    """Check box/span bounds, duplicates and same-label containment within one record."""
     result: list[AnnotationFinding] = []
     for item in batch.annotations:
         result.extend(_bbox_findings(item))
         result.extend(_span_findings(item))
         result.extend(_self_duplicates(item))
+        result.extend(containment_findings(item, finding))
     return tuple(result)

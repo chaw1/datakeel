@@ -19,11 +19,12 @@ from datakeel.prelabel import (
     ProviderReply,
     SentImage,
     call_input_tokens,
-    encode_view,
     parse_reply,
     prelabel_prompt,
+    prepare_cloud_views,
     prompt_token_estimate,
     request_view,
+    resolve_cloud_replies,
     token_cost,
 )
 from datakeel.storage.production_task_images import sample_image
@@ -95,9 +96,11 @@ def _call(
         prompt = prompt_token_estimate(request.prompt)
         input_tokens = call_input_tokens(config, view.width, view.height, prompt)
         output_tokens = config.expected_output_tokens
+    view_kind = "mirrored" if view.mirrored else ("tile" if view.scale == "tile" else "primary")
     return PrelabelCall(
         sample_id=sample_id,
-        view="mirrored" if view.mirrored else "primary",
+        view=view_kind,
+        tile_id=view.tile_id,
         outcome="failed" if reply.failure else "ok",
         input_tokens=input_tokens,
         output_tokens=output_tokens,
@@ -154,14 +157,6 @@ def _draft(
     )
 
 
-def _views(request: CloudRequest, image: Image.Image) -> list[SentImage]:
-    side = request.config.max_image_side
-    views = [encode_view(image, side)]
-    if request.config.cross_check:
-        views.append(encode_view(image, side, mirrored=True))
-    return views
-
-
 def label_image(
     request: CloudRequest, sample_id: str, key: str | None, client: httpx.Client
 ) -> ImageOutcome:
@@ -170,14 +165,15 @@ def label_image(
         return ImageOutcome((), (), None, "image_unreadable")
     try:
         with sample_image(key) as image:
-            views, size = _views(request, image), (image.width, image.height)
+            views, tiles = prepare_cloud_views(image, request.config)
+            size = (image.width, image.height)
     except (OSError, ValueError, Image.DecompressionBombError):
         return ImageOutcome((), (), None, "image_unreadable")
 
     def send(view: SentImage) -> ProviderReply:
         return request_view(request.config, view, request.prompt, client, request.api_key)
 
-    with ThreadPoolExecutor(max_workers=len(views)) as pool:
+    with ThreadPoolExecutor(max_workers=min(len(views), 8)) as pool:
         replies = list(pool.map(send, views))
     calls = tuple(
         _call(request, sample_id, view, reply) for view, reply in zip(views, replies, strict=True)
@@ -187,12 +183,11 @@ def label_image(
         parse_reply(reply.text, view, request.lookup, space) if reply.failure is None else None
         for view, reply in zip(views, replies, strict=True)
     ]
-    primary = parsed[0]
+    primary, mirrored = resolve_cloud_replies(request.config, tiles, parsed)
     if primary is None:
         return ImageOutcome(calls, (), None, replies[0].failure or "invalid_response")
     drops = tuple(
         PrelabelDrop(sample_id=sample_id, reason=reason, detail=detail)  # type: ignore[arg-type]
         for reason, detail in primary.drops
     )
-    mirrored = parsed[1] if len(parsed) > 1 else None
     return ImageOutcome(calls, drops, _draft(request, sample_id, size, primary, mirrored), None)

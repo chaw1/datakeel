@@ -35,6 +35,7 @@ RULE_WEIGHTS: dict[str, float] = {
     "span_missing": 0.5,
     "span_extra": 0.5,
     "duplicate_bbox": 0.5,
+    "inside_larger_same_label": 0.45,
     "duplicate_span": 0.5,
     "bbox_aspect_outlier": 0.4,
     "span_length_outlier": 0.4,

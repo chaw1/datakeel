@@ -46,8 +46,11 @@ def import_predictions(
     """Keep valid files even when other files have unknown categories, invalid boxes or bad JSON."""
     project = require_mutable_project(session, params.project_id)
     model = require_model(session, params.model_id)
-    if "box" not in model.capabilities:
-        message = "COCO and YOLO import requires a box-capable model"
+    supported = frozenset(model.capabilities) & (
+        {"box", "polygon"} if params.format == "coco" else {"box"}
+    )
+    if not supported:
+        message = "COCO import requires a box or polygon model; YOLO requires a box model"
         raise ValidationError(message)
     run = new_run(project.id, params.package_id, model)
     labels = require_label_set(session, project.label_set_id, project.label_set_version)
@@ -60,9 +63,12 @@ def import_predictions(
     confidences: list[float] = []
     failures: list[PredictionFailure] = []
     tiers: list[TaskTier] = []
-    parser = parse_coco if params.format == "coco" else parse_yolo
     for file in params.files:
-        parsed = parser(file, labels, params.category_mapping, samples)
+        parsed = (
+            parse_coco(file, labels, params.category_mapping, samples, allowed_kinds=supported)
+            if params.format == "coco"
+            else parse_yolo(file, labels, params.category_mapping, samples)
+        )
         failures.extend(parsed.failures)
         for prediction in parsed.predictions:
             task = tasks[prediction.annotation.sample_id]

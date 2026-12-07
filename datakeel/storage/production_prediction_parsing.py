@@ -21,11 +21,11 @@ from datakeel.core.production_catalog_models import (
     PredictionFile,
 )
 from datakeel.core.production_prediction_models import PredictionParseResult, PredictionSample
+from datakeel.prelabel import extract_coco_shapes, validated_box
 from datakeel.storage.prediction_frames import frame_size, prediction_frame, upright_prediction
 
 YOLO_FIELDS_WITH_CONFIDENCE = 6
-# Pixel arithmetic may cross an exact edge by a few ulps; never scale this allowance by size.
-BOX_BOUNDS_TOLERANCE = 1e-7
+_ALL_COCO_KINDS = frozenset({"box", "polygon"})
 
 
 class _CocoImage(BoundaryModel):
@@ -41,12 +41,13 @@ class _CocoImage(BoundaryModel):
 
 
 class _CocoAnnotation(BoundaryModel):
-    """Ignore unused standard segmentation/area metadata while preserving exact xywh boxes."""
+    """Preserve COCO xywh boxes and/or polygon/RLE segmentations with per-object scores."""
 
     model_config = ConfigDict(extra="ignore", frozen=True)
     image_id: str | int
     category_id: str | int
-    bbox: tuple[float, float, float, float]
+    bbox: tuple[float, float, float, float] | None = None
+    segmentation: JsonValue = None
     score: float = Field(default=1, ge=0, le=1, allow_inf_nan=False)
 
 
@@ -88,25 +89,6 @@ def _sample(
     return matches[0]
 
 
-def _box(
-    category: str, coordinates: tuple[float, float, float, float], width: float, height: float
-) -> AnnotationBox:
-    x, y, box_width, box_height = coordinates
-    x1, y1 = max(0.0, x), max(0.0, y)
-    x2, y2 = min(width, x + box_width), min(height, y + box_height)
-    if not all(math.isfinite(value) for value in coordinates) or (
-        min(x, y) < -BOX_BOUNDS_TOLERANCE
-        or min(box_width, box_height) <= 0
-        or x + box_width > width + BOX_BOUNDS_TOLERANCE
-        or y + box_height > height + BOX_BOUNDS_TOLERANCE
-        or x1 >= x2
-        or y1 >= y2
-    ):
-        message = "Prediction box is outside image bounds or has no positive area"
-        raise ValidationError(message)
-    return AnnotationBox(category=category, x1=x1, y1=y1, x2=x2, y2=y2)
-
-
 def _require_size(
     sample: PredictionSample, frame: CoordinateFrame, width: float, height: float
 ) -> None:
@@ -118,13 +100,15 @@ def _require_size(
         raise ValidationError(message)
 
 
-def _coco_image(
+def _coco_image(  # noqa: PLR0913  # Explicit image, document, label, sample, frame and kinds.
     raw: dict[str, JsonValue],
     document: _CocoDocument,
     labels: LabelSet,
     mapping: dict[str, str],
     samples: tuple[PredictionSample, ...],
     declared: CoordinateFrame | None,
+    *,
+    allowed_kinds: frozenset[str] = _ALL_COCO_KINDS,
 ) -> ParsedPrediction:
     image = _CocoImage.model_validate(raw)
     sample = _sample(image.datakeel_sample_id or str(image.id), image.file_name, samples)
@@ -139,29 +123,31 @@ def _coco_image(
     if not records:
         message = "Prediction image contains no annotations"
         raise ValidationError(message)
-    boxes = tuple(
-        _box(
+    items = [
+        (
             _category(
                 str(item.category_id), categories.get(str(item.category_id), ""), labels, mapping
             ),
             item.bbox,
-            image.width,
-            image.height,
+            item.segmentation,
+            item.score,
         )
         for item in records
-    )
+    ]
+    boxes, polygons, scores = extract_coco_shapes(items, image.width, image.height, allowed_kinds)
     record = AnnotationRecord(
         sample_id=sample.id,
         annotator_id="model",
         boxes=boxes,
+        polygons=polygons,
         image_width=image.width,
         image_height=image.height,
     )
     return ParsedPrediction(
         filename=image.file_name,
         annotation=upright_prediction(record, sample, frame),
-        confidence=sum(item.score for item in records) / len(records),
-        object_confidences=tuple(item.score for item in records),
+        confidence=sum(scores) / len(scores),
+        object_confidences=scores,
     )
 
 
@@ -170,6 +156,8 @@ def parse_coco(
     labels: LabelSet,
     mapping: dict[str, str],
     samples: tuple[PredictionSample, ...],
+    *,
+    allowed_kinds: frozenset[str] = _ALL_COCO_KINDS,
 ) -> PredictionParseResult:
     """Import each COCO image independently and reject unowned or malformed image entries."""
     try:
@@ -199,7 +187,15 @@ def parse_coco(
         filename = str(raw.get("file_name", file.filename))
         try:
             predictions.append(
-                _coco_image(raw, document, labels, mapping, samples, file.coordinate_frame)
+                _coco_image(
+                    raw,
+                    document,
+                    labels,
+                    mapping,
+                    samples,
+                    file.coordinate_frame,
+                    allowed_kinds=allowed_kinds,
+                )
             )
         except (ModelValidationError, ValidationError) as exc:
             failures.append(PredictionFailure(filename=filename, code="invalid", message=str(exc)))
@@ -312,7 +308,7 @@ def _yolo_line(
         box_width * width,
         box_height * height,
     )
-    return _box(category, coordinates, width, height), confidence
+    return validated_box(category, coordinates, width, height), confidence
 
 
 def parse_yolo(

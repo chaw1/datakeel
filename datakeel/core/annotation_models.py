@@ -275,6 +275,7 @@ FindingCode = Literal[
     "bbox_missing",
     "bbox_extra",
     "duplicate_bbox",
+    "inside_larger_same_label",
     "span_category_minority",
     "span_boundary_minority",
     "span_missing",

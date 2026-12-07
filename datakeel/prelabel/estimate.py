@@ -8,6 +8,7 @@ from decimal import Decimal
 
 from datakeel.core.prelabel_models import CloudModelConfig, PrelabelEstimate
 from datakeel.prelabel.images import image_tokens, sent_size
+from datakeel.prelabel.tiling import plan_tiles
 
 _THOUSAND = Decimal(1000)
 _BYTES_PER_TOKEN = 3.3
@@ -43,6 +44,23 @@ def call_input_tokens(
     return instruction + image_tokens(view[0], view[1], config.token_patch)
 
 
+def _image_view_sizes(
+    config: CloudModelConfig, size: tuple[int | None, int | None]
+) -> list[tuple[int | None, int | None]]:
+    if config.tiling is None:
+        return [size] * (2 if config.cross_check else 1)
+    width, height = size
+    if width and height:
+        tiles = plan_tiles(width, height, config.tiling)
+        views: list[tuple[int | None, int | None]] = [(t.width, t.height) for t in tiles]
+    else:
+        side = config.tiling.tile_size
+        views = [(side, side)] * config.tiling.max_tiles
+    if config.cross_check:
+        views.append(size)
+    return views
+
+
 def image_estimate(
     config: CloudModelConfig,
     unit_price: float,
@@ -50,11 +68,17 @@ def image_estimate(
     output_tokens: int | None = None,
     prompt_tokens: int | None = None,
 ) -> Decimal:
-    """Price every view of one image plus the model's per-image charge."""
-    calls = 2 if config.cross_check else 1
+    """Price every view (including planned tiles) of one image plus the model's per-image charge."""
+    views = _image_view_sizes(config, size)
     tokens = config.expected_output_tokens if output_tokens is None else output_tokens
-    per_call = token_cost(config, call_input_tokens(config, *size, prompt_tokens), tokens)
-    return per_call * calls + Decimal(str(unit_price))
+    calls_cost = sum(
+        (
+            token_cost(config, call_input_tokens(config, *view, prompt_tokens), tokens)
+            for view in views
+        ),
+        Decimal(0),
+    )
+    return calls_cost + Decimal(str(unit_price))
 
 
 def run_estimate(  # noqa: PLR0913  # Prices, sizes and both token calibrations are independent.
@@ -80,16 +104,22 @@ def run_estimate(  # noqa: PLR0913  # Prices, sizes and both token calibrations 
         ),
         Decimal(0),
     )
-    calls = 2 if config.cross_check else 1
     count = len(sizes)
-    input_tokens = sum(call_input_tokens(config, *size, prompt_tokens) for size in sizes) * calls
+    all_views = [_image_view_sizes(config, size) for size in sizes]
+    total_calls = sum(len(views) for views in all_views)
+    calls = round(total_calls / count) if count else (2 if config.cross_check else 1)
+    input_tokens = sum(
+        call_input_tokens(config, *view, prompt_tokens) for views in all_views for view in views
+    )
     expected = config.expected_output_tokens if output_tokens is None else output_tokens
     return PrelabelEstimate(
         images=count,
         already_done=already_done,
-        calls_per_image=calls,
+        calls_per_image=max(1, calls),
         input_tokens_per_image=round(input_tokens / count) if count else 0,
-        output_tokens_per_image=expected * calls,
+        output_tokens_per_image=round(expected * total_calls / count)
+        if count
+        else expected * calls,
         per_image=float(total / count) if count else 0.0,
         total=float(total),
         upper_bound=float(upper),
