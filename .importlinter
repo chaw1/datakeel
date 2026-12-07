@@ -97,8 +97,10 @@ ignore_imports =
     datakeel.ontology.vision_functions -> datakeel.storage.database
     datakeel.ontology.vision_functions -> datakeel.storage.data_asset_access
     datakeel.ontology.vision_functions -> datakeel.http.vision_blocks
+    datakeel.ontology.vision_functions -> datakeel.http.vision_review_sheets
     datakeel.ontology.vision_context -> datakeel.storage.database
     datakeel.http.vision_blocks -> datakeel.transcription.images
+    datakeel.http.vision_review_sheets -> datakeel.transcription.images
 # Sensor inspection composes typed operators; scoring consumes their frozen measurements.
     datakeel.pipeline.tabular -> datakeel.operators.base
     datakeel.pipeline.tabular -> datakeel.operators.timeseries.models

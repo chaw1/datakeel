@@ -49,6 +49,7 @@ DEFERRED_READ_FUNCTIONS = frozenset(
         "training_leakage",
         "get_training_quality",
         "inspect_image_samples",
+        "inspect_image_crops",
         "project_progress",
         "package_status",
         "annotator_workload",

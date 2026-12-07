@@ -12,6 +12,10 @@ from datakeel.core.kg_queries import KGExplainQuery, KGQuery
 from datakeel.core.llm_data_governance import TrainingQualityQuery
 from datakeel.core.models import AssetRef, JsonDocument
 from datakeel.core.standard_reporting_models import StandardCoverageParams, StandardUsageParams
+from datakeel.core.vision_crop_models import (
+    CropReviewInspectionResult,
+    InspectImageCropsParams,
+)
 from datakeel.core.vision_models import ImageInspectionResult, InspectImageSamplesParams
 from datakeel.dataset_store.dataset_service import list_datasets
 from datakeel.dataset_store.lineage_service import get_graph
@@ -45,7 +49,7 @@ from datakeel.ontology.training_parameters import (
     TrainingDistributionParams,
     TrainingLeakageParams,
 )
-from datakeel.ontology.vision_functions import inspect_image_samples
+from datakeel.ontology.vision_functions import inspect_image_crops, inspect_image_samples
 from datakeel.persistence.task_queries import query_task
 from datakeel.storage.data_asset_access import require_access, skip_protected
 from datakeel.storage.database import Database
@@ -77,6 +81,7 @@ PARAMETER_MODELS: dict[str, type[BaseModel]] = {
     "training_leakage": TrainingLeakageParams,
     "get_training_quality": TrainingQualityQuery,
     "inspect_image_samples": InspectImageSamplesParams,
+    "inspect_image_crops": InspectImageCropsParams,
 }
 
 
@@ -89,6 +94,8 @@ def function_definitions() -> list[FunctionType]:
             output_schema=JsonDocument.model_validate(
                 ImageInspectionResult.model_json_schema()
                 if name == "inspect_image_samples"
+                else CropReviewInspectionResult.model_json_schema()
+                if name == "inspect_image_crops"
                 else FunctionResult.model_json_schema(mode="serialization")
             ),
             read_scope=f"{name}:read",
@@ -263,6 +270,10 @@ def invoke_function(
     elif name == "inspect_image_samples":
         result = inspect_image_samples(
             db, InspectImageSamplesParams.model_validate(arguments.root), caller
+        )
+    elif name == "inspect_image_crops":
+        result = inspect_image_crops(
+            db, InspectImageCropsParams.model_validate(arguments.root), caller
         )
     elif name == "get_training_quality":
         result = invoke_llm_data(db, arguments, access=caller)

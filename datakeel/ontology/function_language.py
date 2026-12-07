@@ -14,6 +14,12 @@ FUNCTION_LANGUAGE: dict[str, tuple[str, str, str, str]] = {
         "只读查看这个数据集最多四张图片的安全缩略图",
         "Inspect up to four authorized dataset images as bounded visual evidence",
     ),
+    "inspect_image_crops": (
+        "局部高清复核图 并排对照 原图叠加 框偏了 漏标 多边形边界",
+        "inspect image crops side by side review sheet overlay box boundary polygon",
+        "只读渲染这张图片局部区域的原图与标注叠加并排复核图",
+        "Render side-by-side native crop review sheets comparing raw pixels and overlays",
+    ),
     "project_progress": (
         "项目进度",
         "project progress",

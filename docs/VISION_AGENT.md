@@ -63,6 +63,35 @@ initial dark/bright/near-duplicate signals; they do not establish semantic annot
 Real vision-capable models can assess blur, exposure and annotation consistency from pixels.
 Thumbnail downsampling can hide fine detail, so conclusions remain sample evidence for review.
 
+## Native-resolution crop review sheets (`inspect_image_crops`)
+
+Whole-image 512px thumbnails hide small-object edges and dense annotation drift. Discover
+`inspect_image_crops` with `tool_search` to render one to four native-resolution crops of one
+authorized dataset image without enlarging beyond crisp integer pixel magnification (`4x` max) or
+exceeding the existing `512px` / `64 KiB` JPEG envelope:
+
+```json
+{
+  "dataset_id": "dataset-id",
+  "file_id": "file-a",
+  "mode": "side_by_side",
+  "crops": [{"x": 100, "y": 100, "width": 200, "height": 200}],
+  "boxes": [{"category": "kernel", "x1": 120, "y1": 120, "x2": 180, "y2": 180, "label": "K0"}]
+}
+```
+
+- `mode: "side_by_side"` (default) renders a 24px geometry banner above two equal panels: unaltered
+  EXIF-upright crop pixels on the left and the same crop with colored box/polygon overlays on the
+  right. `mode: "blind_source"` renders only the unaltered crop without overlays for blind
+  first-pass source inventory.
+- Out-of-bounds crops return an explicit per-crop `crop_out_of_bounds` error rather than silently
+  clipping coordinates. `sheet_to_native` and `validate_review_observations` invert rendered sheet
+  coordinates back to native image pixels and reject checksum mismatches or out-of-bounds reviewer
+  points without clipping.
+- Every call, replay and per-turn rehydration enforces the same `query` and `download` asset grants,
+  EXIF-stripped pixel encoding, `SecretStr` ephemeral storage and source-change fingerprint checks
+  as `inspect_image_samples`.
+
 ## Verification and handoff
 
 The focused tests are `tests/agent/test_vision_evidence.py` and

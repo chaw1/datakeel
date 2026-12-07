@@ -162,7 +162,7 @@ def _replay_access(
             if previous.name == "ask_data":
                 _require_ask_thread(db, previous, caller)
             require_access(db, tuple(previous.asset_refs), caller)
-            if previous.name == "inspect_image_samples":
+            if previous.name in {"inspect_image_samples", "inspect_image_crops"}:
                 require_access(
                     db,
                     tuple(previous.asset_refs),
