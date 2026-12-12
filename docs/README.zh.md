@@ -54,6 +54,7 @@ Datakeel 将**可核验数据与受控动作平面**放在同一工作台。侧�
 | [数据生产流程](PRODUCTION.zh.md) | 标签集发布、只追加修订、小组/团队派单、审核返工与定稿到标准数据集版本 | [ZH](PRODUCTION.zh.md) · [EN](PRODUCTION.md) |
 | [标注工作台](ANNOTATION_WORKBENCH.zh.md) | 快捷键标注、EXIF 摆正、模板属性表单、离线草稿与团队档项目驾驶舱 | [ZH](ANNOTATION_WORKBENCH.zh.md) · [EN](ANNOTATION_WORKBENCH.md) |
 | [标注质量评估](ANNOTATION_QA.md) | 分类、二维框与文本片段标注的离线一致性指标与抽检验收 | EN / ZH |
+| [局部难例选样与盲审](HARD_EXAMPLES.zh.md) | 用已确认的错例找同类局部目标，固定复核预算比较四种策略 | [ZH](HARD_EXAMPLES.zh.md) · [EN](HARD_EXAMPLES.md) |
 | [预测驱动标签质量排序](LABEL_QUALITY_RANKING.md) | Self-confidence、归一化边际与 DeCoLe 风格分组去耦合置信怀疑度排序 | EN / ZH |
 | [训练集切分与导出](TRAINING.zh.md) | 固定种子分层切分、精确/SimHash/dHash/组键泄漏检查，以及 COCO/YOLO/HF/JSONL 可复现导出 | [ZH](TRAINING.zh.md) · [EN](TRAINING.md) |
 | [有界多模态复核批次](REVIEW_BATCHES.md) | 封顶策划复核批次、跳过桥接边审计与保留标题信息损失检查（与 split 防泄漏严格隔离） | EN / ZH |

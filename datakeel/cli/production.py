@@ -12,6 +12,7 @@ from rich.console import Console
 from datakeel.actions import service
 from datakeel.actions.models import ActionContext, ApprovalDecision, ExecuteRequest
 from datakeel.cli.parsers import CommandGroup
+from datakeel.cli.production_regions import read_regions
 from datakeel.core.data_asset_models import AccessContext
 from datakeel.core.models import BoundaryModel, JsonDocument
 from datakeel.ontology.functions import invoke_function
@@ -43,6 +44,16 @@ def register_parser(commands: CommandGroup) -> None:
     export.add_argument("task_id")
     export.add_argument("revision_id")
     export.add_argument("--actor", default="local")
+    regions = subcommands.add_parser(
+        "regions", help="Encode original task regions for local review"
+    )
+    regions.add_argument("plan", type=Path)
+    regions.add_argument("--actor", default="local")
+    pack = subcommands.add_parser("review-pack", help="Write a local blind review form with crops")
+    pack.add_argument("plan", type=Path)
+    pack.add_argument("selection", type=Path)
+    pack.add_argument("--output", type=Path, required=True)
+    pack.add_argument("--actor", default="local")
     subcommands.add_parser("demo")
     reap = subcommands.add_parser("reap")
     reap.add_argument("--now", help="UTC ISO time to evaluate leases against; defaults to now")
@@ -95,6 +106,12 @@ def dispatch(db: Database, args: argparse.Namespace) -> None:
             args.revision_id,
             AccessContext(actor=args.actor, entry="ask", scope="query"),
         )
+    elif args.production_command == "regions":
+        result = read_regions(db, args.plan, args.actor)
+    elif args.production_command == "review-pack":
+        from datakeel.cli.production_review import write_review_pack  # noqa: PLC0415
+
+        result = write_review_pack(db, args.plan, args.selection, args.output, args.actor)
     elif args.production_command == "demo":
         from datakeel.cli.production_demo import seed_production_demo  # noqa: PLC0415
 

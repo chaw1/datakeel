@@ -54,6 +54,7 @@ Included in Datakeel **0.29.0** (PyPI `uvx datakeel`, GitHub Releases, GHCR and 
 | [Production workflows](PRODUCTION.md) | Label sets, immutable revisions, group/team assignment, review/rework and finalization to dataset versions | [EN](PRODUCTION.md) · [ZH](PRODUCTION.zh.md) |
 | [Annotation workbench](ANNOTATION_WORKBENCH.md) | Keyboard editing, EXIF-upright display, template attribute forms, offline drafts and team cockpit | [EN](ANNOTATION_WORKBENCH.md) · [ZH](ANNOTATION_WORKBENCH.zh.md) |
 | [Annotation quality](ANNOTATION_QA.md) | Offline agreement metrics across classification labels, 2D boxes and text spans with sampling acceptance | EN / ZH |
+| [Hard examples and blind review](HARD_EXAMPLES.md) | Find regions similar to a confirmed error and compare four strategies at a fixed review budget | [EN](HARD_EXAMPLES.md) · [ZH](HARD_EXAMPLES.zh.md) |
 | [Prediction-informed label ranking](LABEL_QUALITY_RANKING.md) | Self-confidence, normalized margin and DeCoLe-style group-conditioned out-of-fold suspicion ranking | EN / ZH |
 | [Training splits and exports](TRAINING.md) | Seeded/stratified splits, exact/SimHash/dHash/group leakage checks and reproducible COCO/YOLO/HF/JSONL exports | [EN](TRAINING.md) · [ZH](TRAINING.zh.md) |
 | [Bounded multimodal review batches](REVIEW_BATCHES.md) | Capped curation batches with skipped-bridge auditing and retained-caption safety, separate from split safety | EN / ZH |

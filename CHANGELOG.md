@@ -7,6 +7,7 @@ All notable changes are documented here using the Keep a Changelog format.
 ### Added
 
 - Compare random, risk, similarity and diversity sampling with `datakeel hard-examples`. Freeze queues before review and measure time and cost per distinct error.
+- Prepare 177-dimensional appearance vectors from authorized upright originals with `datakeel production regions` and export a standalone bilingual blind review form with `production review-pack`.
 - The annotation workbench previews restored and removed tiled detections, toggles individual boxes over original crops and exports the recorded evidence as JSON.
 - Tiled detection revisions now retain up to 2,048 parsed primary proposals per image. Export a revision with `datakeel production candidates` and compare rejection reasons with a read-only replay under the original task and source grants. Oversized pools are identified explicitly.
 

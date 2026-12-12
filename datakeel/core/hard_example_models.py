@@ -62,6 +62,95 @@ class _Input(BoundaryModel):
     model_config = ConfigDict(revalidate_instances="always")
 
 
+_Edge = Annotated[float, Field(strict=True, ge=0, allow_inf_nan=False)]
+_CandidateId = Annotated[str, Field(pattern=r"^cand-[0-9]{5}$")]
+type RegionBox = tuple[_Edge, _Edge, _Edge, _Edge]
+
+
+class RegionOrigin(_Input):
+    """Retain native display coordinates and the evidence behind a particular proposal."""
+
+    task_id: _ID
+    box: RegionBox
+    revision_id: _ID | None = None
+    candidate_id: _CandidateId | None = None
+    pool_digest: Digest | None = None
+
+    @model_validator(mode="after")
+    def check_origin(self) -> Self:
+        """Manual boxes do not have model evidence. Persist complete links for all others."""
+        x1, y1, x2, y2 = self.box
+        fields = (self.revision_id, self.candidate_id, self.pool_digest)
+        if x1 >= x2 or y1 >= y2 or (any(fields) and not all(fields)):
+            message = "invalid_region_origin"
+            raise ValueError(message)
+        return self
+
+
+class PlannedRegion(_Input):
+    """Choose either a manual region or one raw proposal, including suppressed boxes."""
+
+    region_id: _ID
+    risk_score: _Unit
+    box: RegionBox | None = None
+    candidate_id: _CandidateId | None = None
+
+    @model_validator(mode="after")
+    def one_source(self) -> Self:
+        """Do not allow callers to silently override a recorded proposal."""
+        if (self.box is None) == (self.candidate_id is None):
+            message = "region_requires_box_or_candidate"
+            raise ValueError(message)
+        return self
+
+
+class RegionSource(_Input):
+    """Describe one authorized task and its known split and grouping information."""
+
+    task_id: _ID
+    revision_id: _ID | None = None
+    split: SplitName
+    source_group: _ID
+    duplicate_group: _ID
+    regions: tuple[PlannedRegion, ...] = Field(min_length=1, max_length=128)
+
+    @model_validator(mode="after")
+    def pin_revision(self) -> Self:
+        """A candidate identifier only makes sense within one recorded revision."""
+        if any(region.candidate_id for region in self.regions) != bool(self.revision_id):
+            message = "region_revision_mismatch"
+            raise ValueError(message)
+        return self
+
+
+class RegionPlan(_Input):
+    """Prepare a small trial from the original task images and explicit seed regions."""
+
+    schema_version: Literal["1"]
+    project_id: _ID
+    confirmed_seed_ids: tuple[_ID, ...] = Field(min_length=1, max_length=MAX_SEEDS)
+    budget: _Budget
+    random_seed: _Seed = 0
+    diversity_weight: _Unit = 0.4
+    sources: tuple[RegionSource, ...] = Field(min_length=1, max_length=128)
+
+    @model_validator(mode="after")
+    def validate_plan(self) -> Self:
+        """Reject contradictory plans before touching any stored images."""
+        ids = [region.region_id for item in self.sources for region in item.regions]
+        seeds = set(self.confirmed_seed_ids)
+        if (
+            len({item.task_id for item in self.sources}) != len(self.sources)
+            or len(ids) > MAX_REGIONS
+            or len(set(ids)) != len(ids)
+            or len(seeds) != len(self.confirmed_seed_ids)
+            or not seeds.issubset(ids)
+        ):
+            message = "invalid_region_plan"
+            raise ValueError(message)
+        return self
+
+
 class HardExampleRow(_Input):
     """Bind a local crop to its frozen source, leakage identities and encoder configuration."""
 
@@ -72,6 +161,7 @@ class HardExampleRow(_Input):
     duplicate_group: _ID
     split: SplitName
     encoder_digest: Digest
+    origin: RegionOrigin | None = Field(default=None, exclude_if=lambda value: value is None)
     vector: Annotated[
         tuple[_Scalar, ...],
         Field(min_length=1, max_length=2048),
