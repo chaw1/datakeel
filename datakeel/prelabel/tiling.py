@@ -297,16 +297,16 @@ def build_tiled_views(
     return views, tiles
 
 
-def merge_tiled_replies(
+def merge_with_candidates(
     tiles: tuple[TileWindow, ...],
     replies: list[ParsedReply | None],
     config: TilingConfig,
-) -> tuple[ParsedReply | None, CandidateSelectionResult]:
-    """Require complete primary coverage before merging detections and whole-image labels."""
+) -> tuple[ParsedReply | None, CandidateSelectionResult, tuple[RawCandidate, ...]]:
+    """Merge complete primary coverage and retain the exact inputs to geometric selection."""
     primary = [reply for reply in replies[: len(tiles)] if reply is not None]
     if not tiles or len(primary) != len(tiles):
         empty = CandidateSelectionResult(counts=SelectionGateCounts(raw_total=0, kept=0))
-        return None, empty
+        return None, empty, ()
     raw: list[RawCandidate] = []
     drops: list[tuple[str, str]] = []
     whole_labels: tuple[str, ...] | None = None
@@ -337,7 +337,18 @@ def merge_tiled_replies(
             )
     selected = select_candidates(raw, SelectionPolicy.from_tiling(config))
     detections = tuple(Detection(item.label, item.box, item.confidence) for item in selected.kept)
-    return ParsedReply(detections, whole_labels, whole_labels_conf, tuple(drops)), selected
+    merged = ParsedReply(detections, whole_labels, whole_labels_conf, tuple(drops))
+    return merged, selected, tuple(raw)
+
+
+def merge_tiled_replies(
+    tiles: tuple[TileWindow, ...],
+    replies: list[ParsedReply | None],
+    config: TilingConfig,
+) -> tuple[ParsedReply | None, CandidateSelectionResult]:
+    """Require complete primary coverage before merging detections and whole-image labels."""
+    merged, selected, _ = merge_with_candidates(tiles, replies, config)
+    return merged, selected
 
 
 def prepare_cloud_views(

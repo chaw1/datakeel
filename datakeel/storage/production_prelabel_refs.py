@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from datakeel.annotation_qa import compare_records, record_objects
+from datakeel.core.production_catalog_models import ParsedPrediction
 from datakeel.core.production_models import AnnotationRevision
 from datakeel.storage.annotation_frames import revision_view
 from datakeel.storage.production_rows import ProductionRevisionRow, ProductionTaskRow
@@ -39,33 +40,29 @@ def approved_references(
 
     Both sides are read upright: legacy stored-frame rows are converted on read.
     """
-    revisions = {
-        row.id: revision_view(session, row)
-        for row in session.scalars(
-            select(ProductionRevisionRow).where(ProductionRevisionRow.project_id == project_id)
-        )
-    }
-    tasks = session.scalars(
-        select(ProductionTaskRow)
+    task = ProductionTaskRow
+    statement = (
+        select(ProductionRevisionRow, task.approved_revision_id)
+        .join(task)
         .where(
-            ProductionTaskRow.project_id == project_id,
-            ProductionTaskRow.state.in_(("approved", "finalized")),
-            ProductionTaskRow.approved_revision_id.is_not(None),
+            ProductionRevisionRow.project_id == project_id,
+            task.project_id == project_id,
+            task.state.in_(("approved", "finalized")),
+            task.approved_revision_id.is_not(None),
         )
-        .order_by(ProductionTaskRow.id)
+        .order_by(task.id)
     )
-    references: list[tuple[AnnotationRevision, AnnotationRevision]] = []
-    for task in tasks:
-        approved = revisions.get(task.approved_revision_id or "")
-        if approved is None or approved.source != "human":
-            continue
-        model = _preceding_model(revisions, approved)
-        if model is not None:
-            references.append((model, approved))
-    return references
+    revisions: dict[str, AnnotationRevision] = {}
+    heads: list[AnnotationRevision] = []
+    for row, approved_id in session.execute(statement):
+        revision = revision_view(session, row)
+        revisions[row.id] = revision
+        if row.id == approved_id and revision.source == "human":
+            heads.append(revision)
+    return [(model, head) for head in heads if (model := _preceding_model(revisions, head))]
 
 
-def object_confidences(revision: AnnotationRevision) -> tuple[float, ...]:
+def object_confidences(revision: AnnotationRevision | ParsedPrediction) -> tuple[float, ...]:
     """Per-object confidence in canonical order; older drafts repeat the revision value."""
     count = len(record_objects(revision.annotation))
     if len(revision.object_confidences) == count:

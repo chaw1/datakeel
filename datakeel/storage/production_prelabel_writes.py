@@ -7,26 +7,20 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from datakeel.actions.production_parameters import SaveRevisionParams
-from datakeel.annotation_qa import record_objects, task_tier
+from datakeel.annotation_qa import task_tier
 from datakeel.core.errors import ValidationError
 from datakeel.core.prelabel_models import ConfidenceThresholds, TaskTier
 from datakeel.core.production_catalog_models import ParsedPrediction, ProductionModel
-from datakeel.core.production_models import AnnotationRevision, PassThrough, Project
+from datakeel.core.production_models import PassThrough, Project
+from datakeel.storage.evidence_artifacts import CandidateArtifact
 from datakeel.storage.production_ai_review import prereview
 from datakeel.storage.production_assignments import active_assignment
 from datakeel.storage.production_catalog import normalize_annotation, require_complete_attributes
+from datakeel.storage.production_prelabel_refs import object_confidences
 from datakeel.storage.production_revisions import append_revision
 from datakeel.storage.production_rows import ProductionRevisionRow, ProductionTaskRow
 from datakeel.storage.production_tasks import transition_task
 from datakeel.storage.production_tiers import route_tier
-
-
-def prediction_confidences(prediction: ParsedPrediction) -> tuple[float, ...]:
-    """Per-object confidence in canonical order; one image-level value covers every object."""
-    count = len(record_objects(prediction.annotation))
-    if len(prediction.object_confidences) == count:
-        return prediction.object_confidences
-    return (prediction.confidence,) * count
 
 
 def _pass_through(
@@ -67,6 +61,7 @@ def write_model_draft(  # noqa: PLR0913  # The draft needs its task, model, acto
     *,
     request_id: str,
     thresholds: ConfidenceThresholds,
+    pool: CandidateArtifact | None = None,
 ) -> tuple[str, TaskTier]:
     """Append the draft, tier it, and route untouched, unheld group/team tasks by that tier.
 
@@ -74,7 +69,7 @@ def write_model_draft(  # noqa: PLR0913  # The draft needs its task, model, acto
     the task's annotator, so team separation keeps them from reviewing it. A task someone holds
     only gets the draft; its state and holder stay as they are.
     """
-    confidences = prediction_confidences(prediction)
+    confidences = object_confidences(prediction)
     tier = task_tier(confidences, thresholds.high, thresholds.low)
     held = active_assignment(session, task.id, "annotation") is not None
     routing = route_tier(project, task, tier, pass_through=thresholds.pass_through, held=held)
@@ -95,7 +90,19 @@ def write_model_draft(  # noqa: PLR0913  # The draft needs its task, model, acto
         object_confidences=confidences,
         confidence_tier=tier,
     )
-    revision = append_revision(session, task, params, actor, pass_through=accountable)
+    tiled = (
+        model.cloud is not None
+        and model.cloud.tiling is not None
+        and prediction.annotation.boxes is not None
+    )
+    revision = append_revision(
+        session,
+        task,
+        params,
+        actor,
+        pass_through=accountable,
+        candidates=pool if not tiled or pool is not None else "over_limit",
+    )
     if accountable is not None:
         task.annotator_id = actor
         transition_task(session, task, "submitted")
@@ -118,16 +125,13 @@ def human_head_task_ids(session: Session, tasks: list[ProductionTaskRow]) -> set
 
 def prelabeled_task_ids(session: Session, task_ids: list[str], model: ProductionModel) -> set[str]:
     """Return tasks that already hold a draft from this exact model name and version."""
-    done: set[str] = set()
     if not task_ids:
-        return done
-    for row in session.scalars(
-        select(ProductionRevisionRow).where(
-            ProductionRevisionRow.task_id.in_(task_ids),
-            ProductionRevisionRow.source == "model",
-        )
-    ):
-        revision = AnnotationRevision.model_validate(row.payload)
-        if (revision.model_name, revision.model_version) == (model.name, model.version):
-            done.add(revision.task_id)
-    return done
+        return set()
+    row = ProductionRevisionRow
+    query = select(row.task_id).where(
+        row.task_id.in_(task_ids),
+        row.source == "model",
+        row.payload["model_name"].as_string() == model.name,
+        row.payload["model_version"].as_string() == model.version,
+    )
+    return set(session.scalars(query))

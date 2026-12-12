@@ -20,6 +20,7 @@ from datakeel.core.production_models import Project
 from datakeel.core.production_prediction_models import PredictionSample
 from datakeel.dataset_store.image_geometry import file_geometry
 from datakeel.storage.action_rows import ActionRunRow
+from datakeel.storage.annotation_frames import version_files
 from datakeel.storage.annotation_store import require_annotation_version
 from datakeel.storage.production_catalog_rows import ProductionPrelabelRunRow
 from datakeel.storage.production_rows import ProductionTaskRow
@@ -30,12 +31,15 @@ def prediction_tasks(
     session: Session,
     project_id: str,
     package_id: str | None = None,
+    *,
+    lock: bool = True,
 ) -> list[ProductionTaskRow]:
     """Select only tasks owned by the exact project and optional package."""
     statement = select(ProductionTaskRow).where(ProductionTaskRow.project_id == project_id)
     if package_id is not None:
         statement = statement.where(ProductionTaskRow.package_id == package_id)
-    return list(session.scalars(statement.order_by(ProductionTaskRow.id).with_for_update()))
+    statement = statement.order_by(ProductionTaskRow.id)
+    return list(session.scalars(statement.with_for_update() if lock else statement))
 
 
 def _dimension(metadata: dict[str, JsonValue], name: str) -> float | None:
@@ -50,8 +54,7 @@ def _dimension(metadata: dict[str, JsonValue], name: str) -> float | None:
 def prediction_samples(session: Session, project: Project) -> tuple[PredictionSample, ...]:
     """Read upright dimensions from the project's pinned immutable manifest."""
     version = require_annotation_version(session, project.dataset_id, project.version_id)
-    files = [FileItem.model_validate(item) for item in version.manifest]
-    return tuple(_prediction_sample(item) for item in files)
+    return tuple(_prediction_sample(item) for item in version_files(session, version.id).values())
 
 
 def _prediction_sample(item: FileItem) -> PredictionSample:

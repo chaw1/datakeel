@@ -6,6 +6,8 @@ All notable changes are documented here using the Keep a Changelog format.
 
 ### Added
 
+- Tiled detection revisions now retain up to 2,048 parsed primary proposals per image. Export a revision with `datakeel production candidates` and compare rejection reasons with a read-only replay under the original task and source grants. Oversized pools are identified explicitly.
+
 - Overlapping tiled cloud prelabeling (`datakeel/core/prelabel_tiling_models.py`, `datakeel/prelabel/tiling.py`) with evenly spaced overlap planning, internal-seam vs outer-border filtering, same-category NMS + bounded-ratio containment deduplication, offline candidate-pool threshold sweeps, and accurate tiled cost estimates (`docs/PRODUCTION.md`, `docs/PRODUCTION.zh.md`).
 - Pure Python/NumPy COCO polygon and uncompressed/LEB128-compressed RLE segmentation import (`datakeel/prelabel/coco_segmentation.py`) wired into `import_predictions` for `"polygon"`-capable models with disconnected-component preservation and EXIF upright rotation, plus the `inside_larger_same_label` geometric containment QA rule (`datakeel/annotation_qa/containment.py`, `docs/ANNOTATION_QA.md`).
 - Controlled read-only native-resolution crop review sheet tool (`inspect_image_crops`, `datakeel/core/vision_crop_models.py`, `datakeel/http/vision_review_sheets.py`) supporting side-by-side raw-vs-overlay and blind-source modes, invertible sheet-to-native coordinate geometry, strict non-clipping reviewer point validation, and per-turn reauthorized `SecretStr` delivery (`docs/VISION_AGENT.md`).
@@ -13,6 +15,9 @@ All notable changes are documented here using the Keep a Changelog format.
 - Built-in xAI Grok OpenAI-compatible endpoint support (`https://api.x.ai/v1`) with checked-in pricing catalog entries for `grok-4.3`, `grok-4.6`, and `grok-4.7` (`contracts/model-prices.yaml`), default endpoint routing (`contracts/routing/models.yaml`), and tiered fallback routing (`contracts/routing/models-tiered.example.yaml`).
 
 ### Fixed
+
+- Ignore out-of-range integers in individual model detections without dropping valid detections or usage. Normalize negative zero so browser exports reproduce the same replay digest.
+- Exact right and bottom edges stay inside the upright image when mapping downscaled predictions back to source pixels.
 
 - Quality reports and pre-review panels now show the same-label nesting rule in both English and Chinese.
 - Crop review sheets confine overlays to the right panel and map each axis at its rendered scale. Blind reviews omit overlay hints from the tool exchange sent to the model, including replays.

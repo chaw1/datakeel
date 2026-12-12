@@ -241,7 +241,11 @@ def resolve_download(
     access: AccessContext | None = None,
 ) -> DownloadView:
     """Resolve a public file, preserving exact version ownership when explicitly pinned."""
-    value = _download_file(db, identifier, file_id, version, access)
+    return materialize_download(authorize_download(db, identifier, file_id, version, access))
+
+
+def materialize_download(value: FileView) -> DownloadView:
+    """Read the original bytes only after authorizing the pinned file record."""
     key = value.metadata.get("object_key")
     if not isinstance(key, str):
         message = "File object not found"
@@ -258,7 +262,7 @@ def resolve_pointcloud_preview(
     access: AccessContext | None = None,
 ) -> DownloadView:
     """Read only a persisted preview bound to an owned, visible immutable file record."""
-    value = _download_file(db, identifier, file_id, version, access)
+    value = authorize_download(db, identifier, file_id, version, access)
     raw = value.metadata.get("pointcloud_preview")
     if raw is None:
         message = "Point-cloud preview not found; run pointcloud.preview first"
@@ -272,7 +276,7 @@ def resolve_pointcloud_preview(
     )
 
 
-def _download_file(
+def authorize_download(
     db: Database,
     identifier: str,
     file_id: str,

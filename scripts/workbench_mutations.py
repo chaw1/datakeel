@@ -20,8 +20,8 @@ WORKBENCH_MUTATIONS = (
     Mutation(
         name="workbench-prelabel-approved-human-reference",
         path="storage/production_prelabel_refs.py",
-        before='if approved is None or approved.source != "human":',
-        after="if approved is None:",
+        before='if row.id == approved_id and revision.source == "human":',
+        after="if row.id == approved_id:",
         case="tests/storage/test_workbench_accuracy.py::test_prelabel_accuracy_requires_approved_human_reference_and_model_history",
         runner="pytest",
     ),

@@ -154,6 +154,9 @@ class AnnotationRevision(BoundaryModel):
     )
     created_at: datetime
     coordinate_conversion: CoordinateConversion | None = None
+    candidate_pool_status: Literal["available", "over_limit"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class Review(BoundaryModel):

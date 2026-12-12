@@ -11,8 +11,9 @@ from urllib.parse import quote
 from sqlalchemy import select
 
 from datakeel.core.data_asset_models import AccessContext
-from datakeel.core.errors import NotFoundError, ValidationError
+from datakeel.core.errors import ConflictError, NotFoundError, ValidationError
 from datakeel.core.models import AssetRef, FileItem
+from datakeel.core.production_candidates import RevisionCandidates
 from datakeel.core.production_models import ProductionTask, Project
 from datakeel.core.workbench_models import (
     WorkbenchIndex,
@@ -22,20 +23,18 @@ from datakeel.core.workbench_models import (
     WorkbenchTask,
     WorkbenchTaskRisk,
 )
-from datakeel.dataset_store.dataset_service import resolve_download
+from datakeel.dataset_store.dataset_service import authorize_download, materialize_download
 from datakeel.dataset_store.display_order import ordered_task_rows
 from datakeel.dataset_store.image_geometry import read_geometry
+from datakeel.datasets.views import FileView
+from datakeel.storage.annotation_frames import stored_revision
 from datakeel.storage.annotation_store import require_annotation_version
 from datakeel.storage.data_asset_access import require_access, skip_protected
 from datakeel.storage.database import Database
+from datakeel.storage.evidence_artifacts import ARTIFACT_ERRORS, load_candidates
 from datakeel.storage.identity_authorization import effective_scopes
 from datakeel.storage.production_catalog import require_label_set
-from datakeel.storage.production_prelabel_reads import (
-    prelabel_progress,
-    prelabel_spend,
-    project_confidence_thresholds,
-    task_ai_review,
-)
+from datakeel.storage.production_prelabel_reads import prelabel_summary, task_ai_review
 from datakeel.storage.production_queries import (
     get_project,
     get_task,
@@ -46,7 +45,7 @@ from datakeel.storage.production_queries import (
     list_revisions,
     project_progress,
 )
-from datakeel.storage.production_rows import ProductionTaskRow
+from datakeel.storage.production_rows import ProductionRevisionRow, ProductionTaskRow
 from datakeel.storage.production_separation import exclude_own_work
 from datakeel.storage.production_statistics import (
     annotator_workload,
@@ -60,6 +59,7 @@ from datakeel.storage.production_template_versions import (
     latest_template,
     locked_template,
 )
+from datakeel.storage.production_tiers import project_thresholds
 from datakeel.storage.workbench_risk import review_order, task_risks
 from datakeel.storage.workbench_samples import (
     matches_search,
@@ -108,16 +108,14 @@ def _tasks(
         elif query.view == "mine":
             statement = statement.where(ProductionTaskRow.annotator_id == caller.actor)
         names = sample_names(session, project)
+        rows = ordered_task_rows(session, project.id, session.scalars(statement))
         tasks = tuple(
-            task
-            for task in (
-                task_view(row)
-                for row in ordered_task_rows(session, project.id, session.scalars(statement))
-            )
-            if matches_search(task, names, query.search)
+            task for task in map(task_view, rows) if matches_search(task, names, query.search)
         )
-    risks = task_risks(db, tasks)
-    return (review_order(tasks, risks) if query.view == "review" else tasks), risks, names
+    if query.view == "review":
+        risks = task_risks(db, tasks)
+        return review_order(tasks, risks), risks, names
+    return tasks, (), names
 
 
 def _page(
@@ -156,6 +154,8 @@ def workbench_project(
     progress = project_progress(db, project_id)
     with db.session() as session:
         rework = named_tasks(session, project, progress.rework_task_ids)
+        thresholds = project_thresholds(session, project)
+    spend, recent = prelabel_summary(db, project_id)
     return WorkbenchProject(
         project=project,
         packages=packages,
@@ -170,25 +170,63 @@ def workbench_project(
         agreement=production_agreement(db, project_id),
         prelabel_accuracy=production_prelabel_accuracy(db, project_id),
         tasks=page,
-        task_risks=tuple(risk for risk in risks if risk.task_id in identities),
+        task_risks=tuple(risk for risk in risks if risk.task_id in identities)
+        if risks
+        else task_risks(db, page),
         next_cursor=next_cursor,
         task_samples=name_tasks(page, names)
         + tuple(item for item in rework if item.task_id not in identities),
-        confidence_thresholds=project_confidence_thresholds(db, project),
-        prelabel_spend=prelabel_spend(db, project_id),
-        prelabel_progress=prelabel_progress(db, project_id),
+        confidence_thresholds=thresholds,
+        prelabel_spend=spend,
+        prelabel_progress=recent,
+    )
+
+
+def task_file(db: Database, task_id: str, caller: AccessContext) -> tuple[Project, FileView]:
+    """Authorize the task and its version-pinned file without downloading image bytes."""
+    require_access(db, (AssetRef(asset_type="production_task", asset_id=task_id),), caller)
+    task = get_task(db, task_id)
+    project = get_project(db, task.project_id)
+    return project, authorize_download(
+        db, project.dataset_id, task.sample_id, project.version_id, caller
     )
 
 
 def task_source(db: Database, task_id: str, caller: AccessContext) -> tuple[Path, str]:
-    """Authorize task and exact version-pinned source content before materializing bytes."""
-    require_access(db, (AssetRef(asset_type="production_task", asset_id=task_id),), caller)
-    task = get_task(db, task_id)
-    project = get_project(db, task.project_id)
-    source = resolve_download(
-        db, project.dataset_id, task.sample_id, project.version_id, access=caller
-    )
+    """Materialize only when the caller needs pixels."""
+    _, file = task_file(db, task_id, caller)
+    source = materialize_download(file)
     return source.path, source.filename
+
+
+def revision_candidates(
+    db: Database, task_id: str, revision_id: str, caller: AccessContext
+) -> tuple[RevisionCandidates, Project, FileView]:
+    """Apply the workbench's task and pinned-file grants before looking up one private pool."""
+    project, file = task_file(db, task_id, caller)
+    with db.session() as session:
+        row = session.get(ProductionRevisionRow, revision_id)
+    if (
+        row is None
+        or row.task_id != task_id
+        or row.project_id != project.id
+        or row.payload.get("candidate_pool_status") != "available"
+    ):
+        message = "No saved candidate pool for this task revision"
+        raise NotFoundError(message)
+    try:
+        revision = stored_revision(row)
+        expected = (revision_id, task_id, file.id)
+        if (revision.id, revision.task_id, revision.annotation.sample_id) != expected:
+            raise ConflictError
+        snapshot = load_candidates(row.payload.get("candidate_snapshot"))
+    except ARTIFACT_ERRORS as error:
+        message = "Invalid saved candidate evidence"
+        raise ConflictError(message) from error
+    if snapshot != RevisionCandidates.bind(revision, snapshot.pool):
+        message = "Candidate pool belongs to another revision"
+        raise ConflictError(message)
+    return snapshot, project, file
 
 
 def _sample(

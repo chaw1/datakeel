@@ -17,6 +17,7 @@ from datakeel.core.models import BoundaryModel, JsonDocument
 from datakeel.ontology.functions import invoke_function
 from datakeel.storage.database import Database
 from datakeel.storage.production_reaper import reap_expired_leases
+from datakeel.storage.workbench_reads import revision_candidates
 
 
 def register_parser(commands: CommandGroup) -> None:
@@ -38,6 +39,10 @@ def register_parser(commands: CommandGroup) -> None:
     read.add_argument("function")
     read.add_argument("file", type=Path)
     read.add_argument("--actor", default="local")
+    export = subcommands.add_parser("candidates", help="Export a saved primary tile pool as JSON")
+    export.add_argument("task_id")
+    export.add_argument("revision_id")
+    export.add_argument("--actor", default="local")
     subcommands.add_parser("demo")
     reap = subcommands.add_parser("reap")
     reap.add_argument("--now", help="UTC ISO time to evaluate leases against; defaults to now")
@@ -83,6 +88,13 @@ def dispatch(db: Database, args: argparse.Namespace) -> None:
             JsonDocument.model_validate_json(args.file.read_text(encoding="utf-8")),
             access=AccessContext(actor=args.actor, entry="ask", scope="query"),
         )
+    elif args.production_command == "candidates":
+        result, _, _ = revision_candidates(
+            db,
+            args.task_id,
+            args.revision_id,
+            AccessContext(actor=args.actor, entry="ask", scope="query"),
+        )
     elif args.production_command == "demo":
         from datakeel.cli.production_demo import seed_production_demo  # noqa: PLC0415
 
@@ -91,4 +103,4 @@ def dispatch(db: Database, args: argparse.Namespace) -> None:
         result = reap_expired_leases(db, now=_utc(args.now) if args.now else None, limit=args.limit)
     else:
         result = _control(db, args)
-    Console().print(result.model_dump_json(), markup=False, highlight=False, soft_wrap=True)
+    Console().file.write(result.model_dump_json() + "\n")

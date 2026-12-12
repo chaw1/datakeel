@@ -24,8 +24,8 @@ PRELABEL_FIT_MUTATIONS = (
     Mutation(
         name="prelabel-references-read-upright",
         path="storage/production_prelabel_refs.py",
-        before="        row.id: revision_view(session, row)\n",
-        after="        row.id: AnnotationRevision.model_validate(row.payload)\n",
+        before="revision = revision_view(session, row)",
+        after="revision = AnnotationRevision.model_validate(row.payload)",
         case=_FIT + "test_accuracy_and_pre_review_read_a_legacy_draft_upright",
         runner="pytest",
     ),

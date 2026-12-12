@@ -65,6 +65,7 @@ MUTATION_ACTIONS: dict[tuple[str, str], str] = {
 READ_OR_CONTROLLED_ROUTES = frozenset(
     {
         ("POST", "/api/production/functions/{name}"),
+        ("POST", "/api/production/tasks/{task_id}/revisions/{revision_id}/candidates/replay"),
         ("POST", "/api/production/projects/{project_id}/dispatch-preview"),
         ("POST", "/api/evidence/query"),
         ("POST", "/api/evidence/vector/query"),

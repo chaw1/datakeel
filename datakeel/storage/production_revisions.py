@@ -3,21 +3,22 @@
 
 """Append-only annotation saving guarded by ownership and an optimistic previous pointer."""
 
-from sqlalchemy import select, update
+from typing import Literal
+
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from datakeel.actions.production_parameters import SaveRevisionParams
 from datakeel.core.errors import AuthorizationError, ConflictError, ValidationError
 from datakeel.core.models import new_id, utcnow
+from datakeel.core.production_candidates import RevisionCandidates
 from datakeel.core.production_models import AnnotationRevision, PassThrough
 from datakeel.storage.annotation_frames import DISPLAY_FRAME, revision_view
+from datakeel.storage.evidence_artifacts import CandidateArtifact
+from datakeel.storage.production_assignments import active_assignment
 from datakeel.storage.production_catalog import normalize_annotation, validate_annotation
 from datakeel.storage.production_leases import raise_if_reclaimed, require_live_lease
-from datakeel.storage.production_rows import (
-    ProductionAssignmentRow,
-    ProductionRevisionRow,
-    ProductionTaskRow,
-)
+from datakeel.storage.production_rows import ProductionRevisionRow, ProductionTaskRow
 from datakeel.storage.production_tasks import require_mutable_project, transition_task
 
 
@@ -38,13 +39,7 @@ def require_holder(session: Session, task: ProductionTaskRow, actor: str) -> Non
     project = require_mutable_project(session, task.project_id)
     if project.workflow_tier == "personal":
         return
-    assignment = session.scalar(
-        select(ProductionAssignmentRow).where(
-            ProductionAssignmentRow.task_id == task.id,
-            ProductionAssignmentRow.stage == "annotation",
-            ProductionAssignmentRow.active.is_(True),
-        )
-    )
+    assignment = active_assignment(session, task.id, "annotation")
     if assignment is None or assignment.actor != actor:
         raise_if_reclaimed(session, task.id, actor, "annotation")
         message = "Only the current annotation assignment holder may modify this task"
@@ -54,12 +49,26 @@ def require_holder(session: Session, task: ProductionTaskRow, actor: str) -> Non
 
 def current_revision(session: Session, task: ProductionTaskRow) -> AnnotationRevision | None:
     """Read the task's current immutable revision, if it has ever been saved."""
-    row = (
-        session.get(ProductionRevisionRow, task.latest_revision_id)
-        if task.latest_revision_id
-        else None
-    )
+    if not task.latest_revision_id:
+        return None
+    row = session.get(ProductionRevisionRow, task.latest_revision_id)
     return revision_view(session, row) if row else None
+
+
+def _claim_head(session: Session, task: ProductionTaskRow, revision: AnnotationRevision) -> None:
+    """Publish a new head only if its recorded parent is still current."""
+    changed = session.scalar(
+        update(ProductionTaskRow)
+        .where(
+            ProductionTaskRow.id == task.id,
+            ProductionTaskRow.latest_revision_id == revision.previous_revision_id,
+        )
+        .values(latest_revision_id=revision.id, confidence=revision.confidence)
+        .returning(ProductionTaskRow.id)
+    )
+    if changed is None:
+        session.refresh(task)
+        raise RevisionConflictError(current_revision(session, task))
 
 
 def append_revision(
@@ -69,40 +78,43 @@ def append_revision(
     actor: str,
     *,
     pass_through: PassThrough | None = None,
+    candidates: CandidateArtifact | Literal["over_limit"] | None = None,
 ) -> AnnotationRevision:
     """Append a revision through compare-and-swap; model imports use the same immutable path."""
     project = require_mutable_project(session, task.project_id)
-    params = params.model_copy(
-        update={
-            "annotation": normalize_annotation(session, project, params.annotation),
-        }
-    )
+    annotation = normalize_annotation(session, project, params.annotation)
     if params.source == "human":
         require_holder(session, task, actor)
     if task.state not in {"pending", "in_progress"}:
         message = "Only pending or in-progress tasks accept annotation revisions"
         raise ConflictError(message)
-    _validate_revision(session, task, params)
+    if annotation.sample_id != task.sample_id:
+        message = "Revision annotation sample_id does not match the production task"
+        raise ValidationError(message)
+    if params.source == "model" and (not params.model_name or not params.model_version):
+        message = "Model revisions require model_name and model_version"
+        raise ValidationError(message)
+    validate_annotation(session, project, annotation, complete=params.source == "human")
+    snapshot = candidates.snapshot if isinstance(candidates, CandidateArtifact) else None
     revision = AnnotationRevision(
-        id=new_id(),
+        id=snapshot.revision_id if snapshot else new_id(),
         task_id=task.id,
+        annotation=annotation,
         actor=actor,
         created_at=utcnow(),
         pass_through=pass_through,
-        **params.model_dump(exclude={"request_id", "task_id"}),
+        candidate_pool_status="available"
+        if isinstance(candidates, CandidateArtifact)
+        else candidates,
+        **params.model_dump(exclude={"request_id", "task_id", "annotation"}),
     )
-    changed = session.scalar(
-        update(ProductionTaskRow)
-        .where(
-            ProductionTaskRow.id == task.id,
-            ProductionTaskRow.latest_revision_id == params.previous_revision_id,
-        )
-        .values(latest_revision_id=revision.id, confidence=revision.confidence)
-        .returning(ProductionTaskRow.id)
-    )
-    if changed is None:
-        session.refresh(task)
-        raise RevisionConflictError(current_revision(session, task))
+    payload = revision.model_dump(mode="json")
+    if isinstance(candidates, CandidateArtifact):
+        if RevisionCandidates.bind(revision, candidates.snapshot.pool) != snapshot:
+            message = "Published candidates belong to another task or model"
+            raise ConflictError(message)
+        payload["candidate_snapshot"] = candidates.digest
+    _claim_head(session, task, revision)
     session.add(
         ProductionRevisionRow(
             id=revision.id,
@@ -111,7 +123,7 @@ def append_revision(
             source=revision.source,
             actor=actor,
             confidence=revision.confidence,
-            payload=revision.model_dump(mode="json"),
+            payload=payload,
             coordinate_frame=DISPLAY_FRAME,
         )
     )
@@ -119,16 +131,3 @@ def append_revision(
         task.annotator_id = actor
         transition_task(session, task, "in_progress")
     return revision
-
-
-def _validate_revision(
-    session: Session, task: ProductionTaskRow, params: SaveRevisionParams
-) -> None:
-    if params.annotation.sample_id != task.sample_id:
-        message = "Revision annotation sample_id does not match the production task"
-        raise ValidationError(message)
-    if params.source == "model" and (not params.model_name or not params.model_version):
-        message = "Model revisions require model_name and model_version"
-        raise ValidationError(message)
-    project = require_mutable_project(session, task.project_id)
-    validate_annotation(session, project, params.annotation, complete=params.source == "human")

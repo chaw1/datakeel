@@ -81,7 +81,7 @@ PRELABEL_MUTATIONS = (
     ),
     Mutation(
         name="prelabel-missing-usage-still-priced",
-        path="storage/production_cloud_labeling.py",
+        path="prelabel/cloud_batch.py",
         before="if reply.failure is None and not reply.usage_reported:",
         after="if False:",
         case=_CLOUD + "test_missing_usage_is_priced_from_the_estimate",

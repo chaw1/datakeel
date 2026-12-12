@@ -14,6 +14,8 @@ from datakeel.api.identity_access import http_actor
 from datakeel.core.data_asset_models import AccessContext
 from datakeel.core.errors import NotFoundError
 from datakeel.core.models import JsonDocument
+from datakeel.core.prelabel_replay_models import CandidateReplay
+from datakeel.core.production_candidates import CandidatePolicyChanges, RevisionCandidates
 from datakeel.core.production_models import AssignmentStage
 from datakeel.core.production_reads import (
     ProductionKind,
@@ -36,8 +38,10 @@ from datakeel.dataset_store.image_geometry import upright_bytes
 from datakeel.ontology.functions import invoke_function
 from datakeel.ontology.models import FunctionResult
 from datakeel.ontology.production_functions import PRODUCTION_READ_MODELS
+from datakeel.prelabel import replay_candidate_pool
 from datakeel.storage.workbench_assignees import assignees
 from datakeel.storage.workbench_reads import (
+    revision_candidates,
     task_source,
     workbench_index,
     workbench_project,
@@ -112,6 +116,28 @@ def task_status_view(task_id: str, db: DatabaseDependency, request: Request) -> 
 def task_workbench(task_id: str, db: DatabaseDependency, request: Request) -> WorkbenchTask:
     """Read one sample with its complete revision, assignment and review evidence."""
     return workbench_task(db, task_id, _caller(request))
+
+
+@router.get("/tasks/{task_id}/revisions/{revision_id}/candidates")
+def saved_candidates(
+    task_id: str, revision_id: str, db: DatabaseDependency, request: Request
+) -> RevisionCandidates:
+    """Export this exact revision's primary-view proposals under the task's source grants."""
+    snapshot, _, _ = revision_candidates(db, task_id, revision_id, _caller(request))
+    return snapshot
+
+
+@router.post("/tasks/{task_id}/revisions/{revision_id}/candidates/replay")
+def preview_candidates(
+    task_id: str,
+    revision_id: str,
+    body: CandidatePolicyChanges,
+    db: DatabaseDependency,
+    request: Request,
+) -> CandidateReplay:
+    """Compare a sparse policy change without calling the provider or writing a new draft."""
+    snapshot, _, _ = revision_candidates(db, task_id, revision_id, _caller(request))
+    return replay_candidate_pool(snapshot.pool, body.apply_to(snapshot.pool.policy))
 
 
 @router.get("/tasks/{task_id}/content", response_model=None)

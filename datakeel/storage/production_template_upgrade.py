@@ -18,7 +18,7 @@ from datakeel.core.models import FileItem
 from datakeel.core.production_attributes import attribute_problems
 from datakeel.core.production_catalog_models import LabelSet, ProductionTemplate
 from datakeel.core.production_keypoints import enabled_components
-from datakeel.core.production_models import AnnotationRevision, Project
+from datakeel.core.production_models import Project
 from datakeel.core.production_segments import require_segment_sources
 from datakeel.core.production_upgrade_models import (
     AttributeChanges,
@@ -27,6 +27,7 @@ from datakeel.core.production_upgrade_models import (
     TemplateUpgradePlan,
     UpgradeProblemTask,
 )
+from datakeel.storage.annotation_frames import stored_revision
 from datakeel.storage.annotation_store import require_annotation_version
 from datakeel.storage.production_catalog import require_label_set, validate_template_content
 from datakeel.storage.production_keypoint_upgrades import (
@@ -218,7 +219,7 @@ def upgrade_plan(session: Session, params: UpgradeProjectTemplateParams) -> Temp
         row = session.get(ProductionRevisionRow, task.latest_revision_id or "")
         if row is None:
             continue
-        annotation = AnnotationRevision.model_validate(row.payload).annotation
+        annotation = stored_revision(row).annotation
         annotated += 1
         objects += _objects(annotation)
         problems, failing = annotation_problems(labels_after, after, annotation)

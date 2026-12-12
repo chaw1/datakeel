@@ -12,6 +12,7 @@ from datakeel.core.errors import ValidationError
 from datakeel.core.production_catalog_models import ProductionTemplate
 from datakeel.core.production_keypoints import enabled_components, require_schema
 from datakeel.core.production_models import AnnotationRevision, Project
+from datakeel.storage.annotation_frames import stored_revision
 from datakeel.storage.production_rows import (
     ProductionProjectRow,
     ProductionRevisionRow,
@@ -77,4 +78,4 @@ def _revisions(session: Session, project_ids: Iterable[str]) -> Iterable[Annotat
     rows = session.scalars(
         select(ProductionRevisionRow).where(ProductionRevisionRow.project_id.in_(identifiers))
     )
-    return (AnnotationRevision.model_validate(row.payload) for row in rows)
+    return (stored_revision(row) for row in rows)

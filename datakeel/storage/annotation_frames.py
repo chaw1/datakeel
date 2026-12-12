@@ -71,9 +71,16 @@ def _project_version(session: "Session", project_id: str) -> str | None:
     return cache[project_id]
 
 
+def stored_revision(row: "ProductionRevisionRow") -> AnnotationRevision:
+    """Keep private candidate object references out of ordinary history and scoring reads."""
+    payload = row.payload.copy()
+    payload.pop("candidate_snapshot", None)
+    return AnnotationRevision.model_validate(payload)
+
+
 def revision_view(session: "Session", row: "ProductionRevisionRow") -> AnnotationRevision:
     """Read a revision in the upright frame, converting legacy stored-frame rows on read."""
-    revision = AnnotationRevision.model_validate(row.payload)
+    revision = stored_revision(row)
     if row.coordinate_frame == DISPLAY_FRAME:
         return revision
     version_id = _project_version(session, row.project_id)

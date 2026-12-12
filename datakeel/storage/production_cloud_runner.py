@@ -19,16 +19,17 @@ from sqlalchemy.orm import Session
 
 from datakeel.actions.production_catalog_parameters import RunPrelabelParams
 from datakeel.core.errors import DatakeelError
-from datakeel.core.models import utcnow
+from datakeel.core.models import FileItem, utcnow
 from datakeel.core.prelabel_models import PrelabelCall, PrelabelDrop, PrelabelStop, TaskTier
 from datakeel.core.production_catalog_models import (
     PredictionFailure,
     PrelabelRun,
-    ProductionModel,
 )
 from datakeel.core.production_models import Project
 from datakeel.prelabel import image_estimate, open_client
 from datakeel.storage.action_locks import lock_row_writes
+from datakeel.storage.annotation_frames import version_files
+from datakeel.storage.annotation_store import require_annotation_version
 from datakeel.storage.database import Database
 from datakeel.storage.production_catalog import require_model
 from datakeel.storage.production_cloud_labeling import (
@@ -43,10 +44,9 @@ from datakeel.storage.production_cloud_prelabel import (
     cloud_request_for,
     cloud_targets,
 )
-from datakeel.storage.production_prelabel_runs import locked_run, prediction_samples, store_run
+from datakeel.storage.production_prelabel_runs import locked_run, store_run
 from datakeel.storage.production_prelabel_writes import prelabeled_task_ids, write_model_draft
 from datakeel.storage.production_rows import ProductionTaskRow
-from datakeel.storage.production_task_images import sample_keys
 from datakeel.storage.production_tasks import require_mutable_project
 from datakeel.storage.production_tiers import held_drafts
 
@@ -104,12 +104,10 @@ class _Run(NamedTuple):
     params: RunPrelabelParams
     record: PrelabelRun
     project: Project
-    model: ProductionModel
     request: CloudRequest
     targets: CloudTargets
     pending: tuple[_Target, ...]
-    keys: dict[str, str]
-    filenames: dict[str, str]
+    files: dict[str, FileItem]
 
 
 def _load(db: Database, params: RunPrelabelParams, run_id: str) -> _Run:
@@ -120,32 +118,22 @@ def _load(db: Database, params: RunPrelabelParams, run_id: str) -> _Run:
         model = require_model(session, record.model_id)
         request = cloud_request_for(session, project, model)
         targets = cloud_targets(session, project, model, record.package_id, lock=False)
-        keys = sample_keys(session, project)
-        filenames = {sample.id: sample.filename for sample in prediction_samples(session, project)}
+        version = require_annotation_version(session, project.dataset_id, project.version_id)
+        files = version_files(session, version.id)
         pending = tuple(
             _Target(task.id, task.sample_id, task.latest_revision_id) for task in targets.tasks
         )
         session.rollback()
-    return _Run(
-        db,
-        params,
-        record,
-        project,
-        model,
-        request,
-        targets._replace(tasks=[]),
-        pending,
-        keys,
-        filenames,
-    )
+    return _Run(db, params, record, project, request, targets._replace(tasks=[]), pending, files)
 
 
 def _fail(
     run: _Run, ledger: Ledger, task: ProductionTaskRow | _Target, code: str, message: str
 ) -> None:
+    file = run.files.get(task.sample_id)
     ledger.failures.append(
         PredictionFailure(
-            filename=run.filenames.get(task.sample_id, task.sample_id),
+            filename=file.filename if file else task.sample_id,
             sample_id=task.sample_id,
             code=code,
             message=message,
@@ -156,7 +144,7 @@ def _fail(
 def _account(run: _Run, ledger: Ledger, outcome: ImageOutcome) -> None:
     """Every sent image is paid for, whatever then happens to its result."""
     if outcome.calls:
-        ledger.spent += outcome.cost + Decimal(str(run.model.unit_price))
+        ledger.spent += outcome.cost + Decimal(str(run.request.model.unit_price))
         ledger.sent += 1
     ledger.calls.extend(outcome.calls)
     ledger.drops.extend(outcome.drops)
@@ -189,10 +177,11 @@ def _record(
                 run.project,
                 task,
                 outcome.prediction,
-                run.model,
+                run.request.model,
                 record.actor,
                 request_id=run.params.request_id,
                 thresholds=record.thresholds,
+                pool=outcome.evidence,
             )
     except DatakeelError as exc:
         _fail(run, ledger, task, "revision_rejected", str(exc))
@@ -224,7 +213,7 @@ def _write_batch(
             )
         }
         # A person who saved meanwhile keeps their head: a draft never lands on newer work.
-        done = prelabeled_task_ids(session, identifiers, run.model) | {
+        done = prelabeled_task_ids(session, identifiers, run.request.model) | {
             target.id
             for target in batch
             if target.id in tasks and tasks[target.id].latest_revision_id != target.head
@@ -246,7 +235,7 @@ def _next_cost(run: _Run, ledger: Ledger, task: _Target) -> Decimal:
         return ledger.spent / ledger.sent
     size = targets.sizes.get(task.sample_id, (None, None))
     return image_estimate(
-        config, run.model.unit_price, size, targets.output_tokens, targets.prompt_tokens
+        config, run.request.model.unit_price, size, targets.output_tokens, targets.prompt_tokens
     )
 
 
@@ -285,8 +274,14 @@ def label_remaining(
                 return ledger, _stop(run, ledger, position)
 
             def send(task: _Target) -> ImageOutcome:
+                file = run.files.get(task.sample_id)
+                key = file.metadata.get("object_key") if file else None
                 return label_image(
-                    run.request, task.sample_id, run.keys.get(task.sample_id), client
+                    run.request,
+                    task.sample_id,
+                    key if isinstance(key, str) else None,
+                    client,
+                    task_id=task.id,
                 )
 
             outcomes = list(pool.map(send, batch))

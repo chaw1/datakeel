@@ -8,7 +8,8 @@ from sqlalchemy.orm import Session
 
 from datakeel.core.errors import ValidationError
 from datakeel.core.production_catalog_models import LabelSet
-from datakeel.core.production_models import AnnotationRevision, Project
+from datakeel.core.production_models import Project
+from datakeel.storage.annotation_frames import stored_revision
 from datakeel.storage.production_catalog import annotation_categories
 from datakeel.storage.production_rows import (
     ProductionProjectRow,
@@ -69,7 +70,7 @@ def migration_impact(session: Session, before: LabelSet, after: LabelSet) -> tup
         .where(ProductionTaskRow.project_id.in_(project_ids))
     )
     for row in session.scalars(statement):
-        revision = AnnotationRevision.model_validate(row.payload)
+        revision = stored_revision(row)
         count = sum(value in categories for value in annotation_categories(revision.annotation))
         annotations += count
         revisions += bool(count)

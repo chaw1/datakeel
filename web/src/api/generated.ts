@@ -2806,6 +2806,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/production/tasks/{task_id}/revisions/{revision_id}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Saved Candidates
+         * @description Export this exact revision's primary-view proposals under the task's source grants.
+         */
+        get: operations["saved_candidates_api_production_tasks__task_id__revisions__revision_id__candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/production/tasks/{task_id}/revisions/{revision_id}/candidates/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Candidates
+         * @description Compare a sparse policy change without calling the provider or writing a new draft.
+         */
+        post: operations["preview_candidates_api_production_tasks__task_id__revisions__revision_id__candidates_replay_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/production/tasks/{task_id}/status": {
         parameters: {
             query?: never;
@@ -4446,6 +4486,8 @@ export interface components {
             /** Actor */
             actor: string;
             annotation: components["schemas"]["AnnotationRecord"];
+            /** Candidate Pool Status */
+            candidate_pool_status?: ("available" | "over_limit") | null;
             /** Confidence */
             confidence?: number | null;
             /** Confidence Tier */
@@ -5651,6 +5693,110 @@ export interface components {
             kind: string;
             /** Label */
             label: string;
+        };
+        /**
+         * CandidateChange
+         * @description Pair a flipped decision with its geometry and the gate responsible for suppression.
+         */
+        CandidateChange: {
+            candidate: components["schemas"]["RawCandidate"];
+            suppression: components["schemas"]["SuppressedCandidate"];
+        };
+        /**
+         * CandidatePolicyChanges
+         * @description Only explicitly supplied fields replace the recorded policy, including explicit null.
+         */
+        CandidatePolicyChanges: {
+            /**
+             * Containment Max Area Ratio
+             * @default 2.2
+             */
+            containment_max_area_ratio: number;
+            /**
+             * Containment Threshold
+             * @default 0.87
+             */
+            containment_threshold: number | null;
+            /**
+             * Exclude Internal Edge
+             * @default true
+             */
+            exclude_internal_edge: boolean;
+            /**
+             * Min Box Area
+             * @default 1
+             */
+            min_box_area: number;
+            /**
+             * Min Confidence
+             * @default 0
+             */
+            min_confidence: number;
+            /**
+             * Nms Iou Threshold
+             * @default 0.5
+             */
+            nms_iou_threshold: number;
+        };
+        /**
+         * CandidatePoolEvidence
+         * @description Complete primary candidate pool for one successful tiled prediction.
+         *
+         *     The checksum detects drift. Source identity and authorization belong to the enclosing
+         *     revision. Mirrored checks, classification, parse errors and raw provider data are excluded.
+         */
+        CandidatePoolEvidence: {
+            /** Candidates */
+            candidates: components["schemas"]["RawCandidate"][];
+            config: components["schemas"]["TilingConfig"];
+            counts: components["schemas"]["SelectionGateCounts"];
+            /** Digest */
+            digest: string;
+            /** Kept Ids */
+            kept_ids: string[];
+            policy: components["schemas"]["SelectionPolicy"];
+            /**
+             * Schema Version
+             * @constant
+             */
+            schema_version: "1.0";
+            /** Suppressed */
+            suppressed: components["schemas"]["SuppressedCandidate"][];
+            /** Tiles */
+            tiles: components["schemas"]["TileWindow"][];
+        };
+        /**
+         * CandidateReplay
+         * @description Compare two selections over identical, verified primary boxes, without new inference.
+         */
+        CandidateReplay: {
+            after: components["schemas"]["CandidateSelectionResult"];
+            before: components["schemas"]["CandidateSelectionResult"];
+            original_policy: components["schemas"]["SelectionPolicy"];
+            policy: components["schemas"]["SelectionPolicy"];
+            /** Removed */
+            removed: components["schemas"]["CandidateChange"][];
+            /** Restored */
+            restored: components["schemas"]["CandidateChange"][];
+            /** Source Digest */
+            source_digest: string;
+        };
+        /**
+         * CandidateSelectionResult
+         * @description Retained proposals, suppression provenance, and per-gate counts from one selection pass.
+         */
+        CandidateSelectionResult: {
+            counts: components["schemas"]["SelectionGateCounts"];
+            /**
+             * Kept
+             * @default []
+             */
+            kept: components["schemas"]["RawCandidate"][];
+            /**
+             * Suppressed
+             * @default []
+             */
+            suppressed: components["schemas"]["SuppressedCandidate"][];
         };
         /**
          * CapabilitySummary
@@ -12286,6 +12432,45 @@ export interface components {
             truncated: boolean;
         };
         /**
+         * RawCandidate
+         * @description One unfiltered detection retained before downstream score, edge or duplicate gates.
+         */
+        RawCandidate: {
+            /** Box */
+            box: [
+                number,
+                number,
+                number,
+                number
+            ];
+            /** Candidate Id */
+            candidate_id: string;
+            /** Confidence */
+            confidence?: number | null;
+            /** Label */
+            label: string;
+            /** Mirrored Iou */
+            mirrored_iou?: number | null;
+            /**
+             * Scale
+             * @default tile
+             * @enum {string}
+             */
+            scale: "whole" | "tile";
+            /** Tile Id */
+            tile_id: string;
+            /**
+             * Touches Internal Edge
+             * @default false
+             */
+            touches_internal_edge: boolean;
+            /**
+             * Touches Outer Edge
+             * @default false
+             */
+            touches_outer_edge: boolean;
+        };
+        /**
          * ReadAnswer
          * @description The read-only function that answered directly and its exact arguments.
          */
@@ -12543,6 +12728,23 @@ export interface components {
             revision_id: string;
             /** Round */
             round: number;
+            /** Task Id */
+            task_id: string;
+        };
+        /**
+         * RevisionCandidates
+         * @description Keep provenance with exported proposals, separately from public revision history.
+         */
+        RevisionCandidates: {
+            /** Model Name */
+            model_name: string;
+            /** Model Version */
+            model_version: string;
+            pool: components["schemas"]["CandidatePoolEvidence"];
+            /** Revision Id */
+            revision_id: string;
+            /** Sample Id */
+            sample_id: string;
             /** Task Id */
             task_id: string;
         };
@@ -12951,6 +13153,77 @@ export interface components {
              * @enum {string}
              */
             status: "candidate" | "accepted" | "rejected";
+        };
+        /**
+         * SelectionGateCounts
+         * @description Explicit per-gate drop counts so selection sensitivity is fully auditable.
+         */
+        SelectionGateCounts: {
+            /**
+             * Containment Duplicate
+             * @default 0
+             */
+            containment_duplicate: number;
+            /**
+             * Internal Edge Truncated
+             * @default 0
+             */
+            internal_edge_truncated: number;
+            /** Kept */
+            kept: number;
+            /**
+             * Low Confidence
+             * @default 0
+             */
+            low_confidence: number;
+            /**
+             * Nms Duplicate
+             * @default 0
+             */
+            nms_duplicate: number;
+            /** Raw Total */
+            raw_total: number;
+            /**
+             * Small Area
+             * @default 0
+             */
+            small_area: number;
+        };
+        /**
+         * SelectionPolicy
+         * @description Offline re-selection thresholds applied to a saved raw candidate pool without API calls.
+         */
+        SelectionPolicy: {
+            /**
+             * Containment Max Area Ratio
+             * @default 2.2
+             */
+            containment_max_area_ratio: number;
+            /**
+             * Containment Threshold
+             * @default 0.87
+             */
+            containment_threshold: number | null;
+            /**
+             * Exclude Internal Edge
+             * @default true
+             */
+            exclude_internal_edge: boolean;
+            /**
+             * Min Box Area
+             * @default 1
+             */
+            min_box_area: number;
+            /**
+             * Min Confidence
+             * @default 0
+             */
+            min_confidence: number;
+            /**
+             * Nms Iou Threshold
+             * @default 0.5
+             */
+            nms_iou_threshold: number;
         };
         /** @enum {string} */
         Sensitivity: "public" | "internal" | "confidential" | "restricted";
@@ -13544,6 +13817,28 @@ export interface components {
         /** @enum {string} */
         StratificationSource: "all" | "classification" | "detection" | "spans" | "keypoints" | "segments";
         /**
+         * SuppressedCandidate
+         * @description Audit link explaining why a raw candidate was suppressed and what replaced it.
+         */
+        SuppressedCandidate: {
+            /** Candidate Id */
+            candidate_id: string;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Label */
+            label: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "low_confidence" | "small_area" | "internal_edge_truncated" | "nms_duplicate" | "containment_duplicate";
+            /** Retained Id */
+            retained_id?: string | null;
+        };
+        /**
          * TabularAssessment
          * @description Carry all profiled file evidence between scoring and report assembly.
          */
@@ -13853,6 +14148,87 @@ export interface components {
              * @enum {string}
              */
             tier: "high" | "medium" | "low";
+        };
+        /**
+         * TileWindow
+         * @description One native-pixel crop window planned over a full source image.
+         */
+        TileWindow: {
+            /** Full Height */
+            full_height: number;
+            /** Full Width */
+            full_width: number;
+            /** Height */
+            height: number;
+            /**
+             * Scale
+             * @enum {string}
+             */
+            scale: "whole" | "tile";
+            /** Tile Id */
+            tile_id: string;
+            /** Width */
+            width: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /**
+         * TilingConfig
+         * @description Configure multi-scale overlapping crops and cross-tile proposal merging.
+         */
+        TilingConfig: {
+            /**
+             * Containment Max Area Ratio
+             * @default 2.2
+             */
+            containment_max_area_ratio: number;
+            /**
+             * Containment Threshold
+             * @default 0.87
+             */
+            containment_threshold: number | null;
+            /**
+             * Exclude Internal Edge Margin
+             * @default 2
+             */
+            exclude_internal_edge_margin: number;
+            /**
+             * Include Full Image
+             * @default true
+             */
+            include_full_image: boolean;
+            /**
+             * Max Tiles
+             * @default 36
+             */
+            max_tiles: number;
+            /**
+             * Min Box Area
+             * @default 1
+             */
+            min_box_area: number;
+            /**
+             * Min Confidence
+             * @default 0
+             */
+            min_confidence: number;
+            /**
+             * Nms Iou Threshold
+             * @default 0.5
+             */
+            nms_iou_threshold: number;
+            /**
+             * Overlap
+             * @default 128
+             */
+            overlap: number;
+            /**
+             * Tile Size
+             * @default 512
+             */
+            tile_size: number;
         };
         /**
          * TimeRange
@@ -20319,6 +20695,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saved_candidates_api_production_tasks__task_id__revisions__revision_id__candidates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+                revision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevisionCandidates"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_candidates_api_production_tasks__task_id__revisions__revision_id__candidates_replay_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+                revision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CandidatePolicyChanges"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateReplay"];
                 };
             };
             /** @description Validation Error */

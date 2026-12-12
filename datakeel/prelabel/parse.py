@@ -40,9 +40,16 @@ class ParsedReply(NamedTuple):
     drops: tuple[tuple[str, str], ...]
 
 
+def _wire_integer(token: str) -> int | float:
+    # Oversized integers follow the same finite checks as overflowing exponents.
+    # Keep ordinary integers intact for diagnostics such as an unknown numeric label.
+    value = float(token)
+    return int(token) if math.isfinite(value) else value
+
+
 def _document(text: str) -> dict[str, JsonValue] | None:
     """Find the first whole reply document; a bare list of objects counts as ``objects``."""
-    decoder = json.JSONDecoder()
+    decoder = json.JSONDecoder(parse_int=_wire_integer)
     for index, char in enumerate(text):
         if char not in "{[":
             continue
@@ -59,7 +66,7 @@ def _document(text: str) -> dict[str, JsonValue] | None:
 
 def _salvage(text: str) -> list[JsonValue]:
     """Recover each complete object from a cut-off or malformed reply, in order."""
-    decoder = json.JSONDecoder()
+    decoder = json.JSONDecoder(parse_int=_wire_integer)
     found: list[JsonValue] = []
     index = text.find("{")
     while index != -1:
@@ -88,7 +95,8 @@ def _box_value(row: dict[str, JsonValue]) -> JsonValue:
 def _probability(value: JsonValue) -> float | None:
     if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
         return None
-    return min(max(float(value), 0.0), 1.0)
+    # Keep the formatted suppression reason identical after browsers serialize -0 as 0.
+    return 0.0 if value <= 0 else min(float(value), 1.0)
 
 
 def _label(value: JsonValue, lookup: dict[str, str]) -> str | None:
@@ -117,11 +125,14 @@ def source_box(raw: Box, view: SentImage, space: CoordinateSpace) -> tuple[Box |
         x1, x2 = view.width - x2, view.width - x1
     scale_x = view.source_width / view.width
     scale_y = view.source_height / view.height
+    # An exact image boundary can overshoot by one ulp after a divide and multiply.
+    right = float(view.source_width) if x2 == view.width else x2 * scale_x
+    bottom = float(view.source_height) if y2 == view.height else y2 * scale_y
     box = (
         view.origin_x + x1 * scale_x,
         view.origin_y + y1 * scale_y,
-        view.origin_x + x2 * scale_x,
-        view.origin_y + y2 * scale_y,
+        view.origin_x + right,
+        view.origin_y + bottom,
     )
     if box[2] - box[0] < _MIN_SIDE or box[3] - box[1] < _MIN_SIDE:
         return None, "degenerate"

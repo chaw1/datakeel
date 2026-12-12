@@ -11,9 +11,9 @@ from sqlalchemy.orm import Session
 from datakeel.actions.models import ActionPlan
 from datakeel.core.prelabel_models import AIReview, ConfidenceThresholds
 from datakeel.core.production_catalog_models import PrelabelRun
-from datakeel.core.production_models import AnnotationRevision
 from datakeel.storage.action_rows import ApprovalRow
 from datakeel.storage.action_store import audit
+from datakeel.storage.annotation_frames import stored_revision
 from datakeel.storage.production_ai_rows import latest_reviews
 from datakeel.storage.production_rows import ProductionRevisionRow
 
@@ -75,7 +75,7 @@ def audit_pass_through(session: Session, plan: ActionPlan, run: PrelabelRun) -> 
     submitted: list[str] = []
     for tier in run.tiers:
         row = session.get(ProductionRevisionRow, tier.revision_id) if tier.revision_id else None
-        revision = AnnotationRevision.model_validate(row.payload) if row is not None else None
+        revision = stored_revision(row) if row is not None else None
         if tier.routed != "submitted" or revision is None or revision.pass_through is None:
             continue
         given = revision.pass_through

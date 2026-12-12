@@ -45,7 +45,7 @@ PRELABEL_RUN_MUTATIONS = (
     Mutation(
         name="prelabel-run-failure-names-the-file",
         path="storage/production_cloud_runner.py",
-        before="filename=run.filenames.get(task.sample_id, task.sample_id),",
+        before="filename=file.filename if file else task.sample_id,",
         after="filename=task.sample_id,",
         case=_RUNNER + "test_failures_name_the_file_and_keep_the_sample_apart",
         runner="pytest",

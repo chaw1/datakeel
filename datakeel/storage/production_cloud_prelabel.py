@@ -87,13 +87,7 @@ def cloud_targets(
     A task whose current revision a person saved is skipped and counted on its own: drafting
     over it would hide their work behind the model's and charge for an image already done.
     """
-    if lock:
-        tasks = prediction_tasks(session, project.id, package_id)
-    else:
-        statement = select(ProductionTaskRow).where(ProductionTaskRow.project_id == project.id)
-        if package_id is not None:
-            statement = statement.where(ProductionTaskRow.package_id == package_id)
-        tasks = list(session.scalars(statement.order_by(ProductionTaskRow.id)))
+    tasks = prediction_tasks(session, project.id, package_id, lock=lock)
     done = prelabeled_task_ids(session, [task.id for task in tasks], model)
     editable = [task for task in tasks if task.state in EDITABLE_STATES and task.id not in done]
     human = human_head_task_ids(session, editable)

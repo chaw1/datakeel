@@ -37,7 +37,7 @@ PRODUCTION_MUTATIONS = (
     Mutation(
         name="production-revision-optimistic-cas",
         path="storage/production_revisions.py",
-        before="ProductionTaskRow.latest_revision_id == params.previous_revision_id,",
+        before="ProductionTaskRow.latest_revision_id == revision.previous_revision_id,",
         after="ProductionTaskRow.id == task.id,",
         case=(
             "tests/storage/test_production_workflow.py::"
