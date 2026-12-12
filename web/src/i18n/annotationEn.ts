@@ -82,6 +82,7 @@ export const annotationEn = {
   annotationBoxMissing: "Box missed by this annotator",
   annotationBoxExtra: "Box drawn only by this annotator",
   annotationBoxDuplicate: "Duplicate box",
+  annotationSameLabelNesting: "Nested objects with the same label",
   annotationSpanCategory: "Span category differs from panel majority",
   annotationSpanBoundary: "Span boundary differs from panel majority",
   annotationSpanMissing: "Span missed by this annotator",

@@ -79,6 +79,7 @@ export const annotationZh = {
   annotationBoxMissing: "此标注员漏框",
   annotationBoxExtra: "仅此标注员画了该框",
   annotationBoxDuplicate: "重复框",
+  annotationSameLabelNesting: "同类标注嵌套",
   annotationSpanCategory: "片段类别与多数人不一致",
   annotationSpanBoundary: "片段边界与多数人不一致",
   annotationSpanMissing: "此标注员漏标片段",

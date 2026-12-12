@@ -4243,7 +4243,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "minority_label" | "near_duplicate_conflict" | "bbox_size_outlier" | "bbox_aspect_outlier" | "invalid_bbox" | "multilabel_conflict" | "invalid_span" | "bbox_category_minority" | "bbox_missing" | "bbox_extra" | "duplicate_bbox" | "span_category_minority" | "span_boundary_minority" | "span_missing" | "span_extra" | "duplicate_span" | "span_length_outlier" | "rare_category";
+            code: "minority_label" | "near_duplicate_conflict" | "bbox_size_outlier" | "bbox_aspect_outlier" | "invalid_bbox" | "multilabel_conflict" | "invalid_span" | "bbox_category_minority" | "bbox_missing" | "bbox_extra" | "duplicate_bbox" | "inside_larger_same_label" | "span_category_minority" | "span_boundary_minority" | "span_missing" | "span_extra" | "duplicate_span" | "span_length_outlier" | "rare_category";
             /** Evidence */
             evidence: string[];
             /** Finding Id */

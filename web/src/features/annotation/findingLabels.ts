@@ -17,6 +17,7 @@ export const findingLabels: Record<FindingCode, MessageKey> = {
   bbox_missing: "annotationBoxMissing",
   bbox_extra: "annotationBoxExtra",
   duplicate_bbox: "annotationBoxDuplicate",
+  inside_larger_same_label: "annotationSameLabelNesting",
   span_category_minority: "annotationSpanCategory",
   span_boundary_minority: "annotationSpanBoundary",
   span_missing: "annotationSpanMissing",

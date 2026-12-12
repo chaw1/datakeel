@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
+import { I18nContext, translator } from "../../i18n/context";
+
+import { AnnotationFindings } from "./AnnotationFindings";
 import { AnnotationQuality } from "./AnnotationQuality";
 
 import type {
@@ -104,6 +107,38 @@ it("shows agreement, the nominal confusion matrix, findings and rework counts", 
   expect(screen.getByText("Box missed by this annotator")).toBeVisible();
   expect(screen.getByText("Inspection defects changed")).toBeVisible();
   expect(screen.getByText("2 / 2")).toBeVisible();
+});
+
+it.each([
+  ["en", "Nested objects with the same label"],
+  ["zh", "同类标注嵌套"],
+] as const)("shows the same-label containment rule in %s", (locale, label) => {
+  const nested: AnnotationReport = {
+    ...report,
+    result: {
+      ...report.result,
+      findings: [
+        {
+          finding_id: "nested",
+          sample_id: "file-7",
+          annotator_id: "cobalt",
+          code: "inside_larger_same_label",
+          reason: "Check for a duplicate polygon",
+          evidence: ["polygon[1] inside polygon[0]"],
+          related_sample_ids: [],
+        },
+      ],
+    },
+  };
+  render(
+    <I18nContext.Provider
+      value={{ locale, setLocale: vi.fn(), t: translator(locale) }}
+    >
+      <AnnotationFindings report={nested} />
+    </I18nContext.Provider>,
+  );
+  const row = screen.getByRole("row", { name: new RegExp(label) });
+  expect(row).toHaveTextContent("polygon[1] inside polygon[0]");
 });
 
 it("draws an AQL sample without ratio overrides", async () => {
