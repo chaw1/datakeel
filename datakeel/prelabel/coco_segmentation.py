@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import math
+from collections import defaultdict
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -14,6 +15,8 @@ from datakeel.core.annotation_models import AnnotationBox, AnnotationPoint, Anno
 from datakeel.core.errors import ValidationError
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from pydantic import JsonValue
 
 MAX_MASK_PIXELS = 16 * 1024 * 1024
@@ -150,13 +153,8 @@ def decode_coco_rle(
 
 
 def _signed_area_y_down(points: list[tuple[float, float]]) -> float:
-    return (
-        sum(
-            left[0] * right[1] - right[0] * left[1]
-            for left, right in zip(points, [*points[1:], points[0]], strict=True)
-        )
-        / 2.0
-    )
+    twice_area = sum(points[i - 1][0] * y - x * points[i - 1][1] for i, (x, y) in enumerate(points))
+    return twice_area / 2.0
 
 
 def _remove_collinear(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
@@ -220,20 +218,41 @@ def _boundary_edges(mask: np.ndarray) -> dict[tuple[int, int], list[tuple[int, i
     """Collect directed clockwise outer boundary unit edges around foreground pixels."""
     padded = np.pad(mask.astype(np.bool_), 1, mode="constant", constant_values=False)
     fg = padded[1:-1, 1:-1]
-    edges: dict[tuple[int, int], list[tuple[int, int]]] = {}
-
-    def add(src: tuple[int, int], dst: tuple[int, int]) -> None:
-        edges.setdefault(src, []).append(dst)
-
+    edges: defaultdict[tuple[int, int], list[tuple[int, int]]] = defaultdict(list)
     for r, c in np.argwhere(fg & ~padded[:-2, 1:-1]):
-        add((int(c), int(r)), (int(c + 1), int(r)))
+        edges[int(c), int(r)].append((int(c + 1), int(r)))
     for r, c in np.argwhere(fg & ~padded[1:-1, 2:]):
-        add((int(c + 1), int(r)), (int(c + 1), int(r + 1)))
+        edges[int(c + 1), int(r)].append((int(c + 1), int(r + 1)))
     for r, c in np.argwhere(fg & ~padded[2:, 1:-1]):
-        add((int(c + 1), int(r + 1)), (int(c), int(r + 1)))
+        edges[int(c + 1), int(r + 1)].append((int(c), int(r + 1)))
     for r, c in np.argwhere(fg & ~padded[1:-1, :-2]):
-        add((int(c), int(r + 1)), (int(c), int(r)))
+        edges[int(c), int(r + 1)].append((int(c), int(r)))
     return edges
+
+
+def _boundary_rings(mask: np.ndarray) -> Iterator[list[tuple[float, float]]]:
+    edges = _boundary_edges(mask)
+    for start in sorted(edges):
+        path: dict[tuple[int, int], None] = {}
+        curr = start
+        while options := edges[curr]:
+            if len(options) > 1 and path:
+                # Turn right in screen coordinates to stay on the same foreground pixel.
+                prev = next(reversed(path))
+                dx, dy = curr[0] - prev[0], curr[1] - prev[1]
+                nxt = (curr[0] - dy, curr[1] + dx)
+                options.remove(nxt)
+            else:
+                nxt = options.pop()
+            path[curr] = None
+            curr = nxt
+            if curr in path:
+                # A hole touching the exterior at one corner closes a separate ring.
+                ring: list[tuple[float, float]] = []
+                while curr in path:
+                    (x, y), _ = path.popitem()
+                    ring.append((float(x), float(y)))
+                yield ring[::-1]
 
 
 def mask_to_polygons(
@@ -243,28 +262,21 @@ def mask_to_polygons(
     min_area: float = _MIN_COMPONENT_AREA,
     max_polygons: int = _MAX_POLYGONS_PER_MASK,
 ) -> tuple[tuple[tuple[float, float], ...], ...]:
-    """Extract simplified exterior polygons from a 2D binary mask, keeping disconnected pieces."""
-    edges = _boundary_edges(mask)
+    """Extract every eligible exterior or reject the mask if it exceeds the component limit."""
     loops: list[tuple[float, tuple[tuple[float, float], ...]]] = []
-    for start in sorted(edges):
-        while edges[start]:
-            nxt = edges[start].pop()
-            ring: list[tuple[float, float]] = [(float(start[0]), float(start[1]))]
-            curr = nxt
-            while curr != start and edges.get(curr):
-                ring.append((float(curr[0]), float(curr[1])))
-                curr = edges[curr].pop()
-            if curr != start or len(ring) < _MIN_POLYGON_POINTS:
-                continue
-            area = _signed_area_y_down(ring)
-            # Positive area in y-down screen coordinates marks exteriors; holes are negative.
-            if area < min_area:
-                continue
-            simplified = _simplify_closed(ring, epsilon)
-            if abs(_signed_area_y_down(simplified)) >= min_area:
-                loops.append((area, tuple(simplified)))
+    for ring in _boundary_rings(mask):
+        area = _signed_area_y_down(ring)
+        if area < min_area:  # Holes have negative area in screen coordinates.
+            continue
+        if len(loops) >= max_polygons:
+            msg = f"COCO RLE mask exceeds the limit of {max_polygons} exterior polygons"
+            raise ValidationError(msg)
+        simplified = _simplify_closed(ring, epsilon)
+        if _signed_area_y_down(simplified) < min_area:
+            simplified = _remove_collinear(ring)
+        loops.append((area, tuple(simplified)))
     loops.sort(key=lambda item: (-item[0], item[1][0]))
-    return tuple(poly for _, poly in loops[:max_polygons])
+    return tuple(poly for _, poly in loops)
 
 
 def _validate_polygon_coords(
@@ -307,8 +319,6 @@ def parse_coco_segmentation(
 ) -> tuple[AnnotationPolygon, ...]:
     """Parse COCO polygon lists or uncompressed/compressed RLE into validated AnnotationPolygons."""
     if isinstance(segmentation, list):
-        if not segmentation:
-            return ()
         polygons: list[AnnotationPolygon] = []
         for ring in segmentation:
             if not isinstance(ring, list):
@@ -369,7 +379,8 @@ def extract_coco_shapes(
     box_scores: list[float] = []
     polygons: list[AnnotationPolygon] = []
     poly_scores: list[float] = []
-    for category, bbox, segmentation, score in items:
+    for index, (category, bbox, segmentation, score) in enumerate(items, 1):
+        before = len(boxes) + len(polygons)
         if "box" in allowed_kinds and bbox is not None:
             boxes.append(validated_box(category, bbox, width, height))
             box_scores.append(score)
@@ -377,11 +388,10 @@ def extract_coco_shapes(
             parsed_polys = parse_coco_segmentation(segmentation, category, width, height)
             polygons.extend(parsed_polys)
             poly_scores.extend([score] * len(parsed_polys))
-    if not boxes and not polygons:
+        if len(boxes) + len(polygons) == before:
+            msg = f"COCO annotation {index} has no supported box or nonempty segmentation"
+            raise ValidationError(msg)
+    if not items:
         msg = "Prediction image contains no supported boxes or segmentation annotations"
         raise ValidationError(msg)
-    return (
-        tuple(boxes) if boxes else None,
-        tuple(polygons) if polygons else None,
-        tuple(box_scores) + tuple(poly_scores),
-    )
+    return tuple(boxes) or None, tuple(polygons) or None, tuple(box_scores + poly_scores)

@@ -99,6 +99,8 @@ MCP 和 Agent 可调只读函数、可准备生产写计划，不能代人签批
 
 模型提供方有 `fake`、`import` 和 `cloud`，只有 `cloud` 连网，见 [AI 预标注](#ai-预标注置信度分流与-ai-预审)。`files` 上传文本内容、文件名和可选的明确样本身份/尺寸。COCO 框使用像素 `xywh`；当模型声明 `"polygon"` 能力时，COCO `segmentation` 还支持多边形点环以及未压缩 / LEB128 压缩 RLE 掩码（纯 Python/NumPy 离线解码，不依赖 `pycocotools`，保留离散多连通外轮廓并自动按 EXIF 摆正）；YOLO 保持面向 `"box"` 模型的归一化 `class cx cy width height [confidence]`。内部框统一像素 `xyxy`。类别明确映射到标签 ID 或名称；未知类别、越界形状、空图、坏文件逐图/逐文件报告，其余图片继续。COCO results 数组必须能精确定位图片，或由单文件显式绑定 sample_id，并提供类别映射，不猜序号。模型修订保存模型名、版本、对象置信度均值及上一版指针。COCO 图片若带 Datakeel 训练导出写入的 `datakeel_sample_id` 扩展字段，会先按该样本身份精确绑定，定稿版本导出的 COCO 无需改名即可导回。YOLO 导出的标签文件名是哈希，需按训练包 `MANIFEST.json` 为每个文件填 `sample_id`，类别序号按 `data.yaml` 映射。
 
+每条 COCO 标注都要提供至少一种模型支持的非空形状。一条不合格就会报告整张图导入失败，其余图片继续。RLE 按四邻域提取简化外轮廓，仅在对角接触的区域分开保留，内部孔洞不保留。单个掩码超过 64 个外轮廓时明确报错。结果数组指定 `coordinate_frame: "stored"` 且省略尺寸时，按清单记录的存储宽高读取。置信度按框在前、多边形在后的顺序保存，同一掩码拆出的多个外轮廓各自沿用该掩码的分数。
+
 预测框四条边允许绝对 `1e-7` 像素的浮点舍入容差，通过后把坐标裁回图片边界。容差不随图片尺寸放大，只吸收转换噪声；超过容差或裁剪后没有正面积的框仍然拒绝。
 
 图片导入时读图片头，把摆正后（按 EXIF Orientation 变换后）的宽高记在清单元数据的 `width`、`height` 里，旁边记 `stored_width`、`stored_height` 和 `orientation`；读不出来宽高记为 `null`（未知），读不出方向按 1。预测一律存成摆正后的坐标：YOLO 按摆正后的宽高解释归一化坐标（Ultralytics 训练和推理都先按 EXIF 摆正）。COCO 图片条目的 `width`/`height` 和摆正后的宽高一致就按摆正后的方向；只和存储方向的宽高一致（转了 90°）就按存储方向读，导入时换算过来；正方形图分不出来，默认按摆正后的方向。文件上的 `coordinate_frame: "display" | "stored"` 可以覆盖上面的推断。YOLO 没带 `image_width`、`image_height` 时用记下的宽高；这张图也没有记录时，整份导入返回 422，写明是哪张图、哪个预测文件。完整 COCO 文档可在 `images` 中逐图提供尺寸。多图 COCO results 数组可以整份导入：按 `image_id` 分组，`image_id` 要精确匹配项目样本 ID 或唯一文件名，不按项目顺序猜配导出序号；对不上任何图的组列为 `unknown_image` 并写明有几条结果没导入，对上了但没有宽高的图列为 `unknown_size`，不会静默丢掉。

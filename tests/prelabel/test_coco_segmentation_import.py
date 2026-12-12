@@ -81,13 +81,117 @@ def test_coco_rle_roundtrip_uncompressed_and_disconnected_polygons() -> None:
             cur, run = not cur, 1
     uncompressed_counts.append(run)
     decoded_uncompressed = decode_coco_rle(
-        {"size": [40, 60], "counts": uncompressed_counts}, expected_size=(40, 60)
+        {"size": [40, 60], "counts": [*uncompressed_counts]}, expected_size=(40, 60)
     )
     assert np.array_equal(decoded_uncompressed, mask)
 
     polygons = mask_to_polygons(decoded_compressed, epsilon=0.5)
     assert len(polygons) == 2
     assert all(len(poly) >= 4 for poly in polygons)
+
+
+@pytest.mark.parametrize("counts", [[1, 2, 1], [0, 1, 2, 1]])
+def test_corner_touching_rle_pixels_keep_two_independent_outlines(counts: list[int]) -> None:
+    """Each diagonal orientation keeps two unit squares instead of a merged triangle."""
+    mask = decode_coco_rle({"size": [2, 2], "counts": [*counts]})
+    expected = {
+        frozenset(((x, y), (x + 1, y), (x + 1, y + 1), (x, y + 1))) for y, x in np.argwhere(mask)
+    }
+    for epsilon in (0.0, 1.0):
+        polygons = mask_to_polygons(mask, epsilon=epsilon)
+        assert len(polygons) == 2
+        assert {frozenset(poly) for poly in polygons} == expected
+
+
+def test_coco_rle_reports_too_many_components_without_truncating() -> None:
+    """A mask at the limit keeps all pieces, while overflow rejects only its image."""
+    mask = np.zeros((20, 20), dtype=np.bool_)
+    mask[:16:2, :16:2] = True
+    good = encode_coco_rle(mask)
+    mask[18, 18] = True
+    bad = encode_coco_rle(mask)
+    samples = tuple(
+        PredictionSample(id=name, filename=f"{name}.png", width=20, height=20)
+        for name in ("bad", "good")
+    )
+    rows = [
+        {"image_id": "bad", "category_id": 1, "segmentation": bad},
+        {"image_id": "good", "category_id": 1, "segmentation": good, "score": 0.81},
+    ]
+    result = parse_coco(
+        PredictionFile(filename="pieces.json", content=json.dumps(rows)),
+        _label_set(),
+        {"1": "kernel"},
+        samples,
+        allowed_kinds=frozenset({"polygon"}),
+    )
+    assert [failure.filename for failure in result.failures] == ["bad.png"]
+    assert "64" in result.failures[0].message
+    (prediction,) = result.predictions
+    assert prediction.annotation.sample_id == "good"
+    assert len(prediction.annotation.polygons or ()) == 64
+    assert prediction.object_confidences == (0.81,) * 64
+
+
+@pytest.mark.parametrize(
+    ("kind", "invalid"),
+    [
+        ("box", {}),
+        ("box", {"segmentation": [[1, 1, 3, 1, 3, 3]]}),
+        ("polygon", {"segmentation": []}),
+        ("polygon", {"bbox": [0, 0, 1, 1]}),
+    ],
+)
+def test_coco_rejects_incomplete_image_even_with_one_good_object(
+    kind: str, invalid: dict[str, object]
+) -> None:
+    """A low-confidence object lacking usable geometry cannot disappear from a draft."""
+    valid = {"bbox": [0, 0, 4, 4], "segmentation": [[0, 0, 4, 0, 4, 4]]}
+    rows = [
+        {"image_id": "s", "category_id": 1, "score": 0.98, **valid},
+        {"image_id": "s", "category_id": 1, "score": 0.01, **invalid},
+    ]
+    result = parse_coco(
+        PredictionFile(filename="mixed.json", content=json.dumps(rows)),
+        _label_set(),
+        {"1": "kernel"},
+        (PredictionSample(id="s", filename="s.png", width=10, height=10),),
+        allowed_kinds=frozenset({kind}),
+    )
+    assert not result.predictions
+    assert [failure.filename for failure in result.failures] == ["s.png"]
+    assert "annotation 2" in result.failures[0].message
+
+
+def test_stored_coco_results_use_original_dimensions_and_preserve_score_order() -> None:
+    """Rotate stored off-center masks and order scores by boxes then each polygon piece."""
+    sample = PredictionSample(
+        id="s",
+        filename="s.png",
+        width=12,
+        height=8,
+        geometry=ImageGeometry(orientation=6, stored_width=8, stored_height=12),
+    )
+    mask = np.zeros((12, 8), dtype=np.bool_)
+    mask[8, 2] = mask[9, 1] = True
+    rows = [
+        {"image_id": "s", "category_id": 1, "score": 0.4, "segmentation": encode_coco_rle(mask)},
+        {"image_id": "s", "category_id": 1, "score": 0.7, "bbox": [0, 0, 4, 2]},
+    ]
+    file = PredictionFile(
+        filename="stored.json", content=json.dumps(rows), coordinate_frame="stored"
+    )
+    result = parse_coco(file, _label_set(), {"1": "ear"}, (sample,))
+    assert not result.failures
+    (prediction,) = result.predictions
+    assert prediction.object_confidences == (0.7, 0.4, 0.4)
+    assert prediction.confidence == pytest.approx(0.5)
+    assert {
+        (min(p.x for p in polygon.points), min(p.y for p in polygon.points))
+        for polygon in prediction.annotation.polygons or ()
+    } == {(2, 1), (3, 2)}
+    wrong = file.model_copy(update={"image_width": 12, "image_height": 8})
+    assert parse_coco(wrong, _label_set(), {"1": "ear"}, (sample,)).failures
 
 
 def test_coco_rle_and_polygon_validation_rejects_malformed_inputs() -> None:
@@ -254,3 +358,48 @@ def test_import_predictions_accepts_polygon_model_coco_masks(db: Database) -> No
                 ),
                 "local",
             )
+
+
+def test_mixed_batch_stores_only_complete_images_with_aligned_scores(db: Database) -> None:
+    """A bad sibling must not create a partial draft or alter another image's score order."""
+    fixture = catalog_project(db)
+    model = ProductionModel(
+        id="mixed", name="mixed", version="1", provider="import", capabilities=("polygon", "box")
+    )
+    mask = np.zeros((80, 100), dtype=np.bool_)
+    mask[20:25, 25:30] = mask[25:30, 20:25] = True
+    rows = [
+        {"image_id": "sample-0", "category_id": 1, "bbox": [1, 1, 8, 8], "score": 0.99},
+        {"image_id": "sample-0", "category_id": 1, "score": 0.02},
+        {
+            "image_id": "sample-1",
+            "category_id": 1,
+            "segmentation": encode_coco_rle(mask),
+            "score": 0.61,
+        },
+        {"image_id": "sample-1", "category_id": 2, "bbox": [1, 1, 8, 8], "score": 0.91},
+    ]
+    with db.session() as session:
+        save_model(session, RegisterModelParams(request_id="mdl-mixed", model=model))
+        run = import_predictions(
+            session,
+            ImportPredictionsParams(
+                request_id="mixed-results",
+                project_id=fixture.project.id,
+                model_id=model.id,
+                format="coco",
+                category_mapping={"1": "a", "2": "b"},
+                files=(PredictionFile(filename="mixed.json", content=json.dumps(rows)),),
+            ),
+            "local",
+        )
+        assert [failure.filename for failure in run.failures] == ["sample-0.png"]
+        (revision_id,) = run.revision_ids
+        row = session.get(ProductionRevisionRow, revision_id)
+        assert row is not None
+        revision = AnnotationRevision.model_validate(row.payload)
+        assert revision.annotation.sample_id == "sample-1"
+        assert [box.category for box in revision.annotation.boxes or ()] == ["b"]
+        assert [poly.category for poly in revision.annotation.polygons or ()] == ["a", "a"]
+        assert revision.object_confidences == (0.91, 0.61, 0.61)
+        assert revision.confidence == pytest.approx(0.71)

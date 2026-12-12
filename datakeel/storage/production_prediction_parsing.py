@@ -245,7 +245,8 @@ def _coco_results(
                 )
             )
             continue
-        width, height = file.image_width or sample.width, file.image_height or sample.height
+        recorded_width, recorded_height = frame_size(sample, file.coordinate_frame or "display")
+        width, height = file.image_width or recorded_width, file.image_height or recorded_height
         if width is None or height is None:
             failures.append(
                 PredictionFailure(
