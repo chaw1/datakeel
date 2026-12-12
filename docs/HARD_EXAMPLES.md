@@ -217,7 +217,8 @@ same pool digest.
   `(1 − weight) × similarity − weight × redundancy`. Redundancy is the largest positive cosine
   similarity to an existing pick in the same queue, or zero when all similarities are negative.
 
-Vectors are rounded to finite float32 coordinates before hashing and comparison. Tied scores use
+Vectors are rounded to finite float32 coordinates before hashing and comparison. Exactly
+proportional vectors receive a cosine of 1 or −1 according to direction. Tied scores use
 region ID order. Each pick records rank, revision, nearest seed, similarity, risk, policy score
 and applicable redundancy. `request_digest` covers the entire normalized input including excluded
 regions. `selection_digest` covers the frozen report. Reordering request rows does not change them.

@@ -104,6 +104,24 @@ def test_four_strategies_pick_fixed_budget_with_measured_reasons() -> None:
     assert HardExampleReport.model_validate_json(report.model_dump_json()) == report
 
 
+def test_proportional_float32_vectors_share_exact_scores() -> None:
+    """Independent norm rounding must not give a scaled copy priority over an exact match."""
+    request = _request(
+        _row("seed", (0, 1, 1)),
+        _row("a", (0, 1, 1)),
+        _row("b", (0, 3, 3)),
+        _row("c", (1e-5, 1, 1)),
+        _row("d", (0, -1, -1)),
+        budget=4,
+    )
+    similar, diverse = select_hard_examples(request).strategies[2:]
+    assert [pick.region_id for pick in similar.picks] == ["a", "b", "c", "d"]
+    assert diverse.picks[0].region_id == "a"
+    assert similar.picks[0].similarity == similar.picks[1].similarity == 1.0
+    assert 0.99 < similar.picks[2].similarity < 1.0
+    assert similar.picks[3].similarity == -1.0
+
+
 def test_shuffling_inputs_is_replayable_and_budget_policy_is_frozen() -> None:
     """Keep exact ties stable, cover all inputs with the checksum and separate exploration."""
     original = _select()

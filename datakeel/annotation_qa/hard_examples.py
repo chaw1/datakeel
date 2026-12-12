@@ -100,7 +100,17 @@ class _Embedding:
     def cosine(self, other: _Embedding) -> float:
         coordinates = zip(self.row.vector, other.row.vector, strict=True)
         dot = math.fsum(a * b for a, b in coordinates)
-        return max(-1.0, min(1.0, dot / (self.norm * other.norm)))
+        score = dot / (self.norm * other.norm)
+        # Avoid a second pass for ordinary pairs. Closeness alone never creates a tie.
+        if abs(score) < 1.0 and math.isclose(abs(score), 1.0) and self._parallel(other):
+            return math.copysign(1.0, dot)
+        return max(-1.0, min(1.0, score))
+
+    def _parallel(self, other: _Embedding) -> bool:
+        # Products of two finite float32 coordinates are exact in float64.
+        left, right = self.row.vector, other.row.vector
+        pivot = next(i for i, value in enumerate(left) if value)
+        return all(a * right[pivot] == b * left[pivot] for a, b in zip(left, right, strict=True))
 
 
 @dataclass(frozen=True)
