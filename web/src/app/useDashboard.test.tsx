@@ -159,6 +159,7 @@ it("refreshes approval count immediately on reload without advancing the clock",
   data = { ...data, approvals: [actionPlan] };
   act(() => {
     result.current.reload();
+    expect(fetch.mock.calls[4]?.[0]).toBe("/api/approvals");
   });
   await flush();
   expect(Date.now()).toBe(before);
@@ -167,6 +168,7 @@ it("refreshes approval count immediately on reload without advancing the clock",
   data = { ...data, approvals: [] };
   act(() => {
     result.current.reload();
+    expect(fetch.mock.calls[4]?.[0]).toBe("/api/approvals");
   });
   await flush();
   expect(Date.now()).toBe(before);
