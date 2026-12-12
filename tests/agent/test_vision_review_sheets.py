@@ -38,6 +38,7 @@ from datakeel.core.vision_models import MAX_IMAGE_EDGE, MAX_THUMBNAIL_BYTES
 from datakeel.dataset_store.dataset_service import import_paths, list_files, resolve_download
 from datakeel.http.vision_review_sheets import (
     SHEET_HEADER_HEIGHT,
+    render_crop_sheet,
     sheet_to_native,
     validate_review_observations,
 )
@@ -45,6 +46,7 @@ from datakeel.ontology.functions import function_definitions
 from datakeel.ontology.tool_models import ToolCallContext, ToolOutcome
 from datakeel.ontology.tooling import invoke_tool
 from datakeel.ontology.vision_context import vision_history
+from datakeel.transcription.images import normalize_image
 from tests.assets.entry_helpers import grant, publish, revoke
 
 if TYPE_CHECKING:
@@ -132,6 +134,7 @@ def test_side_by_side_review_sheet_renders_overlays_and_inverts_coordinates(
 
     sheet = inspection.crops[0].sheet
     assert sheet is not None
+    assert sheet.right_origin_x is not None
     assert sheet.right_origin_x == sheet.half_width
     assert (sheet.header_height, sheet.overlay_boxes_drawn, sheet.overlay_polygons_drawn) == (
         SHEET_HEADER_HEIGHT,
@@ -200,7 +203,9 @@ def test_blind_source_mode_and_noisy_byte_cap(db: Database, crop_dataset: Datase
             }
         ),
     )
-    sheet = CropReviewInspection.model_validate(blind.content.root["data"]).crops[0].sheet
+    inspection = CropReviewInspection.model_validate(blind.content.root["data"])
+    assert inspection.boxes == inspection.polygons == ()
+    sheet = inspection.crops[0].sheet
     assert sheet is not None
     assert sheet.right_origin_x is None
     assert (sheet.zoom, sheet.overlay_boxes_drawn) == (4.0, 0)
@@ -219,6 +224,132 @@ def test_blind_source_mode_and_noisy_byte_cap(db: Database, crop_dataset: Datase
     assert thumb is not None
     assert thumb.byte_length <= MAX_THUMBNAIL_BYTES
     assert thumb.width <= MAX_IMAGE_EDGE
+
+
+@pytest.mark.parametrize("polygon", [True, False])
+def test_partial_overlay_stays_inside_right_panel(*, polygon: bool) -> None:
+    """Annotations crossing the top and left edges cannot draw into the banner or raw panel."""
+    source = BytesIO()
+    Image.new("RGB", (400, 400), "white").save(source, format="PNG")
+    image = normalize_image(source.getvalue())
+    ref = AssetRef(asset_type="file", asset_id="sheet")
+    crop = CropRegion(x=100, y=100, width=192, height=200)
+    box = OverlayBox(category="k", x1=50, y1=90, x2=160, y2=160)
+    shape = OverlayPolygon(category="k", points=((50, 90), (160, 90), (160, 160), (50, 160)))
+    _, plain = render_crop_sheet(image, ref, crop, "side_by_side")
+    _, marked = render_crop_sheet(
+        image, ref, crop, "side_by_side", () if polygon else (box,), (shape,) if polygon else ()
+    )
+    assert plain is not None
+    assert marked is not None
+    with (
+        Image.open(BytesIO(base64.b64decode(plain.data.get_secret_value()))) as original,
+        Image.open(BytesIO(base64.b64decode(marked.data.get_secret_value()))) as annotated,
+    ):
+        # Compare complete JPEG blocks away from the chroma interpolation seam.
+        raw, overlay = np.asarray(original), np.asarray(annotated)
+        assert np.array_equal(raw[:, :190], overlay[:, :190])
+        assert np.array_equal(raw[:15], overlay[:15])
+        assert not np.array_equal(raw[24:, 200:], overlay[24:, 200:])
+
+
+@pytest.mark.parametrize("blind", [True, False])
+def test_narrow_review_sheet_uses_actual_vertical_scale(*, blind: bool) -> None:
+    """Rounded sheet widths must not distort the native Y coordinate or the matching overlay."""
+    source = BytesIO()
+    Image.new("RGB", (100, 1300), "white").save(source, format="PNG")
+    crop = CropRegion(x=10, y=50, width=50, height=1200)
+    box = OverlayBox(category="test", x1=15, x2=55, y1=1200, y2=1210)
+    evidence, block = render_crop_sheet(
+        normalize_image(source.getvalue()),
+        AssetRef(asset_type="file", asset_id="test"),
+        crop,
+        "blind_source" if blind else "side_by_side",
+        (box,),
+    )
+    sheet = evidence.sheet
+    assert sheet is not None
+    assert block is not None
+    assert (sheet.half_width, sheet.half_height) == (20, 488)
+    bottom = sheet.content_origin_y + sheet.half_height - 1
+    expected = (35.0, 50.0 + 487 * 1200 / 488)
+    assert sheet_to_native(crop, sheet, 10, bottom) == pytest.approx(expected)
+    if sheet.right_origin_x is not None:
+        assert sheet_to_native(crop, sheet, 30, bottom) == pytest.approx(expected)
+        with Image.open(BytesIO(base64.b64decode(block.data.get_secret_value()))) as rendered:
+            y = sheet.content_origin_y + int((box.y1 - crop.y) * sheet.half_height / crop.height)
+            assert np.asarray(rendered.convert("L"))[y, 30] < 190
+
+
+def test_agent_blind_source_omits_overlay_hints_from_provider_request(
+    db: Database, crop_dataset: DatasetView
+) -> None:
+    """The provider sees no candidate labels in the tool call, outcome or rehydrated evidence."""
+    args = JsonDocument(
+        {
+            "dataset_id": crop_dataset.id,
+            "file_id": _file_by_name(db, crop_dataset, "rotated.jpg"),
+            "mode": "blind_source",
+            "crops": [{"x": 20, "y": 20, "width": 120, "height": 120}],
+            "boxes": [{"category": "hidden_box", "x1": 30, "y1": 30, "x2": 90, "y2": 90}],
+            "polygons": [{"category": "hidden_poly", "points": [[30, 30], [90, 90], [50, 70]]}],
+        }
+    )
+    invalid = JsonDocument({**args.root, "boxes": [{"category": "missing_coordinates"}]})
+    assert _invoke_crops(db, invalid).status == "FAILED"
+    search = ToolCall(name="tool_search", arguments=JsonDocument({"query": "inspect_image_crops"}))
+    call = ToolCall(name="inspect_image_crops", arguments=args)
+    provider = FakeProvider(
+        [
+            ModelResponse(tool_calls=[search]),
+            ModelResponse(tool_calls=[call]),
+            ModelResponse(content="Reviewed the unmarked crop."),
+        ]
+    )
+    conv = create_conversation(db, ConversationCreate(dataset_id=crop_dataset.id))
+    events = list(send_message(db, conv.id, MessageInput(content="Check crop"), provider=provider))
+    assert events[-1].event == "done"
+    request = provider.requests[-1]
+    assert any(msg.images for msg in request.messages)
+    assert "hidden_box" not in request.model_dump_json()
+    assert "hidden_poly" not in request.model_dump_json()
+    assert "hidden_box" in get_conversation(db, conv.id).model_dump_json()
+
+
+def test_legacy_blind_result_redacts_candidates_and_checks_fingerprint(
+    db: Database, crop_dataset: DatasetView
+) -> None:
+    """A stored result from before redaction keeps matching pixels and hides candidate text."""
+    args = JsonDocument(
+        {
+            "dataset_id": crop_dataset.id,
+            "file_id": _file_by_name(db, crop_dataset, "rotated.jpg"),
+            "mode": "blind_source",
+            "crops": [{"x": 0, "y": 0, "width": 80, "height": 80}],
+        }
+    )
+    outcome = _invoke_crops(db, args)
+    data = outcome.content.root["data"]
+    assert isinstance(data, dict)
+    data["boxes"] = [{"category": "legacy_hint", "x1": 10, "y1": 10, "x2": 70, "y2": 70}]
+    history = Conversation(
+        id="legacy-blind",
+        config=ConversationCreate(),
+        messages=[
+            ChatMessage(role="user", content="Inspect crop"),
+            ChatMessage(role="tool", name=outcome.name, content=outcome.model_dump_json()),
+        ],
+    )
+    view = vision_history(db, history, "local")
+    assert len(view.messages[-1].images) == 1
+    assert "legacy_hint" not in view.model_dump_json()
+    assert "legacy_hint" in history.model_dump_json()
+    file_id = _file_by_name(db, crop_dataset, "rotated.jpg")
+    Image.new("RGB", (100, 100), "black").save(resolve_download(db, crop_dataset.id, file_id).path)
+    changed = vision_history(db, history, "local")
+    assert not changed.messages[-1].images
+    assert "source changed" in changed.messages[-1].content
+    assert "legacy_hint" not in changed.model_dump_json()
 
 
 def test_corrupt_and_animated_images_return_safe_error_codes(
@@ -311,11 +442,11 @@ def test_grants_rehydration_and_replay_enforcement(db: Database, crop_dataset: D
         }
     )
     card = publish(db, AssetRef(asset_id=crop_dataset.id), "request")
-    query_grant = grant(db, card, "active", "query", subject="reviewer")
+    query_grant = grant(db, card, "valid", "query", subject="reviewer")
     assert query_grant is not None
     assert _invoke_crops(db, args, actor="reviewer").status == "FAILED"
 
-    download_grant = grant(db, card, "active", "download", subject="reviewer")
+    download_grant = grant(db, card, "valid", "download", subject="reviewer")
     assert download_grant is not None
     outcome = _invoke_crops(db, args, call_id="crop-call", actor="reviewer")
     assert outcome.status == "SUCCEEDED"

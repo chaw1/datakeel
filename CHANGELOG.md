@@ -15,6 +15,7 @@ All notable changes are documented here using the Keep a Changelog format.
 ### Fixed
 
 - Quality reports and pre-review panels now show the same-label nesting rule in both English and Chinese.
+- Crop review sheets confine overlays to the right panel and map each axis at its rendered scale. Blind reviews omit overlay hints from the tool exchange sent to the model, including replays.
 
 ## [0.29.0] - 2026-12-05
 

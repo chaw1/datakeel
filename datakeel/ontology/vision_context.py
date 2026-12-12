@@ -5,9 +5,10 @@
 
 from pydantic import ValidationError as ModelValidationError
 
-from datakeel.core.agent_models import ChatMessage, Conversation
+from datakeel.core.agent_models import ChatMessage, Conversation, ToolCall
 from datakeel.core.data_asset_models import AccessContext
 from datakeel.core.errors import DatakeelError
+from datakeel.core.models import JsonDocument
 from datakeel.core.vision_crop_models import CropReviewInspection, InspectImageCropsParams
 from datakeel.core.vision_models import ImageInspection, InspectImageSamplesParams
 from datakeel.ontology.tool_models import ToolOutcome
@@ -17,8 +18,39 @@ from datakeel.storage.database import Database
 _VISION_TOOLS = frozenset({"inspect_image_samples", "inspect_image_crops"})
 
 
+def _provider_call(call: ToolCall) -> ToolCall:
+    args = call.arguments.root
+    if call.name != "inspect_image_crops" or args.get("mode") != "blind_source":
+        return call
+    filtered = JsonDocument({k: v for k, v in args.items() if k not in {"boxes", "polygons"}})
+    return call.model_copy(update={"arguments": filtered})
+
+
+def _provider_message(message: ChatMessage) -> ChatMessage:
+    """Project blind calls and older stored results without rewriting the original transcript."""
+    if message.tool_calls:
+        return message.model_copy(
+            update={"tool_calls": [_provider_call(call) for call in message.tool_calls]}
+        )
+    if message.role != "tool" or message.name != "inspect_image_crops":
+        return message
+    try:
+        outcome = ToolOutcome.model_validate_json(message.content)
+    except ModelValidationError:
+        return message
+    data = outcome.content.root.get("data")
+    if not isinstance(data, dict) or data.get("mode") != "blind_source":
+        return message
+    filtered = JsonDocument.model_validate(
+        {**outcome.content.root, "data": {**data, "boxes": [], "polygons": []}}
+    )
+    projected = outcome.model_copy(update={"content": filtered})
+    return message.model_copy(update={"content": projected.model_dump_json()})
+
+
 def vision_history(db: Database, conversation: Conversation, actor: str) -> Conversation:
     """Attach only the latest inspection in this user turn, freshly authorized each attempt."""
+    messages = [_provider_message(message) for message in conversation.messages]
     for message in reversed(conversation.messages):
         if message.role == "user" and message.name is None:
             break
@@ -26,9 +58,9 @@ def vision_history(db: Database, conversation: Conversation, actor: str) -> Conv
             continue
         visual = _rehydrate(db, message, actor)
         if visual is not None:
-            return conversation.model_copy(update={"messages": [*conversation.messages, visual]})
+            messages.append(visual)
         break
-    return conversation
+    return conversation.model_copy(update={"messages": messages})
 
 
 def _rehydrate(db: Database, message: ChatMessage, actor: str) -> ChatMessage | None:
@@ -50,6 +82,8 @@ def _rehydrate(db: Database, message: ChatMessage, actor: str) -> ChatMessage | 
                 polygons=evidence.polygons,
             )
             fresh = inspect_image_crops(db, crop_params, access)
+            if evidence.mode == "blind_source":
+                evidence = evidence.model_copy(update={"boxes": (), "polygons": ()})
         else:
             evidence = ImageInspection.model_validate(outcome.content.root.get("data"))
             sample_params = InspectImageSamplesParams(

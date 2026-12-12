@@ -80,10 +80,18 @@ exceeding the existing `512px` / `64 KiB` JPEG envelope:
 }
 ```
 
-- `mode: "side_by_side"` (default) renders a 24px geometry banner above two equal panels: unaltered
-  EXIF-upright crop pixels on the left and the same crop with colored box/polygon overlays on the
-  right. `mode: "blind_source"` renders only the unaltered crop without overlays for blind
-  first-pass source inventory.
+- `mode: "side_by_side"` (default) renders a 24px geometry banner above two equal panels.
+  The left panel shows the EXIF-upright crop. Boxes and polygons are drawn on a separate
+  right panel so shapes crossing the crop boundary cannot draw on the left panel or banner.
+- For a blind first pass, start a fresh conversation with `mode: "blind_source"` and omit
+  `boxes` and `polygons`. If supplied, both arrays are still validated. Their contents are
+  omitted from the rendered crop, inspection result and the model's copy of that tool exchange.
+  The original call remains in the audit history. Other messages, including earlier annotated
+  inspections and descriptions in the user prompt, can still reveal labels.
+- Both modes fit the crop into the JPEG budget. `sheet.zoom` describes the horizontal scale.
+  Raster dimensions are rounded separately, so use `half_width / crop.width` for X and
+  `half_height / crop.height` for Y. For example, a 50 × 1200 crop fits a 20 × 488 panel.
+  Its last row starts at native Y offset 487 × 1200 / 488 (about 1197.54).
 - Out-of-bounds crops return an explicit per-crop `crop_out_of_bounds` error rather than silently
   clipping coordinates. `sheet_to_native` and `validate_review_observations` invert rendered sheet
   coordinates back to native image pixels and reject checksum mismatches or out-of-bounds reviewer
@@ -92,9 +100,13 @@ exceeding the existing `512px` / `64 KiB` JPEG envelope:
   EXIF-stripped pixel encoding, `SecretStr` ephemeral storage and source-change fingerprint checks
   as `inspect_image_samples`.
 
+并排复核时，框和多边形只画在右图内。横纵轴按各自实际像素尺寸换算。盲审建议开启独立会话，
+先看原图，省略标注参数。即使传入候选框或多边形，仍会校验参数，并从本次工具交给模型的图像
+和文字中去掉候选信息。审计记录保留原始调用，其它消息中的标注描述也会保留。
+
 ## Verification and handoff
 
-The focused tests are `tests/agent/test_vision_evidence.py` and
+The focused tests are `tests/agent/test_vision_evidence.py`, `tests/agent/test_vision_review_sheets.py` and
 `tests/runtime/test_vision_chat.py`. They generate every image locally and block external
 networking. SDK request bodies are captured with `httpx.MockTransport`, including the
 Ollama-compatible endpoint; no model service or account is needed.

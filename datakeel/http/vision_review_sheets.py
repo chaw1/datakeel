@@ -113,26 +113,25 @@ def _intersects_polygon(crop: CropRegion, polygon: OverlayPolygon) -> bool:
 
 
 def _draw_overlays(
-    draw: ImageDraw.ImageDraw,
+    panel: Image.Image,
     crop: CropRegion,
-    zoom: float,
-    origin: tuple[int, int],
     boxes: tuple[OverlayBox, ...],
     polygons: tuple[OverlayPolygon, ...],
 ) -> tuple[int, int]:
-    origin_x, origin_y = origin
+    draw = ImageDraw.Draw(panel)
+    scale_x, scale_y = panel.width / crop.width, panel.height / crop.height
     boxes_drawn = 0
     for index, box in enumerate(boxes):
         if not _intersects_box(crop, box):
             continue
         color = _PALETTE[index % len(_PALETTE)]
-        x1 = origin_x + (box.x1 - crop.x) * zoom
-        y1 = origin_y + (box.y1 - crop.y) * zoom
-        x2 = origin_x + (box.x2 - crop.x) * zoom
-        y2 = origin_y + (box.y2 - crop.y) * zoom
+        x1 = (box.x1 - crop.x) * scale_x
+        y1 = (box.y1 - crop.y) * scale_y
+        x2 = (box.x2 - crop.x) * scale_x
+        y2 = (box.y2 - crop.y) * scale_y
         draw.rectangle([x1, y1, x2, y2], outline=color, width=2)
         tag = box.label or f"B{index}"
-        draw.text((max(origin_x, x1 + 2), max(origin_y, y1 + 2)), tag, fill=color)
+        draw.text((max(0, x1 + 2), max(0, y1 + 2)), tag, fill=color)
         boxes_drawn += 1
 
     polygons_drawn = 0
@@ -140,13 +139,10 @@ def _draw_overlays(
         if not _intersects_polygon(crop, polygon):
             continue
         color = _PALETTE[(boxes_drawn + index) % len(_PALETTE)]
-        pts = [
-            (origin_x + (px - crop.x) * zoom, origin_y + (py - crop.y) * zoom)
-            for px, py in polygon.points
-        ]
+        pts = [((px - crop.x) * scale_x, (py - crop.y) * scale_y) for px, py in polygon.points]
         draw.polygon(pts, outline=color, width=2)
         tag = polygon.label or f"P{index}"
-        draw.text((max(origin_x, pts[0][0] + 2), max(origin_y, pts[0][1] + 2)), tag, fill=color)
+        draw.text((max(0, pts[0][0] + 2), max(0, pts[0][1] + 2)), tag, fill=color)
         polygons_drawn += 1
     return boxes_drawn, polygons_drawn
 
@@ -168,7 +164,7 @@ def _compose_sheet(
     )
     half_h = max(1, min(MAX_IMAGE_EDGE - SHEET_HEADER_HEIGHT, round(crop.height * zoom)))
     effective_zoom = half_w / crop.width
-    panel = _resize_crop(cropped, half_w, half_h, effective_zoom)
+    panel = _resize_crop(cropped, half_w, half_h, zoom)
     total_w = half_w * 2 if mode == "side_by_side" else half_w
     total_h = SHEET_HEADER_HEIGHT + half_h
     canvas = Image.new("RGB", (total_w, total_h), _HEADER_BG)
@@ -179,10 +175,9 @@ def _compose_sheet(
     right_origin: int | None = None
     if mode == "side_by_side":
         right_origin = half_w
+        # Paste already copied the raw pixels. Draw locally to clip at the panel edges.
+        boxes_drawn, polygons_drawn = _draw_overlays(panel, crop, boxes, polygons)
         canvas.paste(panel, (right_origin, SHEET_HEADER_HEIGHT))
-        boxes_drawn, polygons_drawn = _draw_overlays(
-            draw, crop, effective_zoom, (right_origin, SHEET_HEADER_HEIGHT), boxes, polygons
-        )
         draw.line(
             [(right_origin, SHEET_HEADER_HEIGHT), (right_origin, total_h)], fill=_DIVIDER_COLOR
         )
@@ -275,16 +270,21 @@ def sheet_to_native(
         return None
     if ry < sheet.content_origin_y or ry >= sheet.content_origin_y + sheet.half_height:
         return None
-    if rx < 0:
-        return None
-    if rx < sheet.half_width:
-        local_x = rx
-    elif sheet.right_origin_x is not None and rx < sheet.right_origin_x + sheet.half_width:
+    if sheet.left_origin_x <= rx < sheet.left_origin_x + sheet.half_width:
+        local_x = rx - sheet.left_origin_x
+    elif (
+        sheet.right_origin_x is not None
+        and sheet.right_origin_x <= rx < sheet.right_origin_x + sheet.half_width
+    ):
         local_x = rx - sheet.right_origin_x
     else:
         return None
     local_y = ry - sheet.content_origin_y
-    return (crop.x + local_x / sheet.zoom, crop.y + local_y / sheet.zoom)
+    # Rounding the two raster dimensions can give each axis a different scale.
+    return (
+        crop.x + local_x * crop.width / sheet.half_width,
+        crop.y + local_y * crop.height / sheet.half_height,
+    )
 
 
 def validate_review_observations(

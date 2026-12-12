@@ -85,6 +85,8 @@ def inspect_image_crops(
         normalized, decode_error = None, "image_unavailable"
     else:
         normalized, decode_error = decode_authorized_image(download.path)
+    boxes = params.boxes if params.mode == "side_by_side" else ()
+    polygons = params.polygons if params.mode == "side_by_side" else ()
     rendered: list[tuple[CropReviewEvidence, ImageBlock | None]] = []
     if normalized is None:
         error_code: CropReviewError = (
@@ -100,17 +102,15 @@ def inspect_image_crops(
         ]
     else:
         rendered = [
-            render_crop_sheet(
-                normalized, file_ref, crop, params.mode, params.boxes, params.polygons
-            )
+            render_crop_sheet(normalized, file_ref, crop, params.mode, boxes, polygons)
             for crop in params.crops
         ]
     inspection = CropReviewInspection(
         dataset_id=params.dataset_id,
         file_id=params.file_id,
         mode=params.mode,
-        boxes=params.boxes,
-        polygons=params.polygons,
+        boxes=boxes,
+        polygons=polygons,
         crops=tuple(item for item, _ in rendered),
     )
     images: tuple[ImageBlock, ...] = tuple(block for _, block in rendered if block is not None)
