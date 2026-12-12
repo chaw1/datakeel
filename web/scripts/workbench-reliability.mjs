@@ -142,6 +142,9 @@ export async function durableEditing(h) {
     "automatic recovery save",
   );
   assert.equal(await localDraft(h.page, key), null);
+  await h.page
+    .locator(".error-banner")
+    .waitFor({ state: "hidden", timeout: 3000 });
   h.report.expectedFailurePhase = null;
 
   h.report.expectedFailurePhase = "W3-conflict";

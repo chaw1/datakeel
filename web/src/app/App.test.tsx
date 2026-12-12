@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 
@@ -193,4 +193,39 @@ it("restores a direct catalog link without loading file dataset details", async 
     false,
   );
   expect(screen.queryByText("No dataset selected")).not.toBeInTheDocument();
+});
+
+it("rechecks both workspace and dashboard failures when connectivity returns", async () => {
+  const fetch = mockWorkspace();
+  const respond = fetch.getMockImplementation();
+  if (!respond) throw new Error("Missing workspace fixture");
+  let down = true;
+  fetch.mockImplementation((path: string) =>
+    down && ["/api/datasets", "/api/approvals"].includes(path)
+      ? Promise.reject(new TypeError("Simulated outage"))
+      : respond(path),
+  );
+  const { unmount } = render(
+    <I18nProvider>
+      <App />
+    </I18nProvider>,
+  );
+  const banner = () => document.querySelector(".error-banner");
+  await waitFor(() => {
+    expect(banner()).toHaveTextContent("Simulated outage");
+  });
+  fetch.mockClear();
+  down = false;
+  fireEvent(window, new Event("online"));
+  await waitFor(() => {
+    expect(banner()).toBeNull();
+  });
+  const paths = fetch.mock.calls.map(([path]) => path);
+  expect(paths).toEqual(
+    expect.arrayContaining(["/api/datasets", "/api/approvals"]),
+  );
+  unmount();
+  fetch.mockClear();
+  fireEvent(window, new Event("online"));
+  expect(fetch).not.toHaveBeenCalled();
 });

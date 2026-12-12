@@ -1,4 +1,11 @@
-import { lazy, Suspense, useCallback, useDeferredValue, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useState,
+} from "react";
 
 import { CopilotDrawer } from "../features/copilot/CopilotDrawer";
 import { derivePageContext } from "../features/copilot/pageContext";
@@ -113,10 +120,17 @@ export default function App() {
     else
       window.location.hash = `/${next === "tasks" ? "runs?type=pipeline" : next === "action-runs" ? "runs?type=action" : next}`;
   }
-  function changed() {
+  const reload = dashboard.reload;
+  const changed = useCallback(() => {
     setRefresh((n) => n + 1);
-    dashboard.reload();
-  }
+    reload();
+  }, [setRefresh, reload]);
+  useEffect(() => {
+    window.addEventListener("online", changed);
+    return () => {
+      window.removeEventListener("online", changed);
+    };
+  }, [changed]);
   function openReceipt(target: LineageTarget) {
     window.location.hash = lineageHref(target);
     changed();
