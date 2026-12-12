@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 
 import { decidePlan } from "../../api/actions";
+import { Button, Input } from "../../components/ui";
 import { useI18n } from "../../i18n/useI18n";
 
 import { latestPausedPlan } from "./pausedPlan";
@@ -49,7 +50,10 @@ export function RejectedPlanBar({
     }
   }
   return (
-    <section className="agent-stop" aria-label={t("rejectedPlanTitle")}>
+    <section
+      className="agent-stop rejected-plan-bar"
+      aria-label={t("rejectedPlanTitle")}
+    >
       {rejected ? (
         <p>
           {conversation?.rejection_reasons?.[plan.id] || t("rejectionNoReason")}
@@ -57,7 +61,7 @@ export function RejectedPlanBar({
       ) : (
         <label>
           {t("rejectionReason")}
-          <input
+          <Input
             value={reason}
             maxLength={2000}
             disabled={busy || pending}
@@ -69,7 +73,7 @@ export function RejectedPlanBar({
       )}
       <label>
         {t("replanGuidance")}
-        <input
+        <Input
           value={guidance}
           maxLength={2000}
           disabled={busy || pending}
@@ -78,15 +82,15 @@ export function RejectedPlanBar({
           }}
         />
       </label>
-      <button
-        className="button subtle small"
+      <Button
+        size="sm"
         disabled={busy || pending || (!rejected && !reason.trim())}
         onClick={() => {
           void replan();
         }}
       >
         {t(rejected ? "replanRejected" : "rejectAndReplan")}
-      </button>
+      </Button>
       {error && (
         <p role="alert" className="error-text">
           {error}

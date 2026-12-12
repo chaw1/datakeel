@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { Icon } from "../../components/Icon";
-import { Select } from "../../components/ui";
+import { Button, Select } from "../../components/ui";
 import { useI18n } from "../../i18n/useI18n";
 import { useCompositionGuard } from "../../lib/useCompositionGuard";
 
@@ -77,12 +77,10 @@ export function MessageComposer({
           <option value="agent">{t("agentModeAgent")}</option>
         </Select>
         {busy && onStop ? (
-          <button className="button subtle" type="button" onClick={onStop}>
-            {t("agentStop")}
-          </button>
+          <Button onClick={onStop}>{t("agentStop")}</Button>
         ) : (
-          <button
-            className="button primary"
+          <Button
+            variant="primary"
             type="submit"
             onKeyDown={(event) => {
               if (event.key === "Enter" && isComposing(event.nativeEvent))
@@ -92,7 +90,7 @@ export function MessageComposer({
           >
             <Icon name="arrow" size={16} />
             {t(busy ? "agentWorking" : "sendMessage")}
-          </button>
+          </Button>
         )}
       </div>
     </form>

@@ -89,3 +89,77 @@ it("opens the conversation referenced by a signature sheet", async () => {
     ),
   ).toBe(false);
 });
+
+it("starts an empty workspace at the selected scope and mode without an inactive composer", async () => {
+  const user = userEvent.setup();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() => Promise.resolve(Response.json([]))),
+  );
+  render(<AgentPage {...props} datasetId={dataset.id} />);
+  expect(
+    await screen.findByRole("heading", {
+      name: "Start a conversation to explore this workspace.",
+    }),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("textbox", { name: "Message" }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByText(dataset.name, { selector: "strong" })).toBeVisible();
+  expect(screen.getByText("Controlled actions")).toBeVisible();
+  await user.selectOptions(
+    screen.getByLabelText("Dataset for a new conversation"),
+    "",
+  );
+  await user.click(screen.getByRole("checkbox", { name: "Dry run" }));
+  expect(
+    screen.getByText("Workspace-wide", { selector: "strong" }),
+  ).toBeVisible();
+  expect(screen.queryByText("Controlled actions")).toBeNull();
+  expect(
+    screen.getByRole("button", { name: "New conversation" }),
+  ).toBeEnabled();
+});
+
+it("resets conversation details and drafts together when switching sessions without key collisions", async () => {
+  const second = {
+    ...conversation,
+    id: "second",
+    config: { ...conversation.config, model: "second-model" },
+  };
+  const list = [conversation, second];
+  vi.stubGlobal("fetch", (path: string) =>
+    Promise.resolve(
+      Response.json(
+        path === "/api/agent/conversations"
+          ? list
+          : list.find((item) => path.endsWith(`/${item.id}`)),
+      ),
+    ),
+  );
+  const error = vi.spyOn(console, "error");
+  try {
+    const user = userEvent.setup();
+    const view = render(
+      <AgentPage {...props} conversationId={conversation.id} />,
+    );
+    await screen.findByText(conversation.config.model);
+    const budget = () =>
+      screen.getByText("Conversation budget", {
+        selector: ".conversation-budget > summary",
+      });
+    await user.click(budget());
+    expect(budget().closest("details")).toHaveAttribute("open");
+    await user.type(screen.getByRole("textbox", { name: "Message" }), "draft");
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue(
+      "draft",
+    );
+    view.rerender(<AgentPage {...props} conversationId={second.id} />);
+    await screen.findByText(second.config.model);
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("");
+    expect(budget().closest("details")).not.toHaveAttribute("open");
+    expect(error).not.toHaveBeenCalled();
+  } finally {
+    error.mockRestore();
+  }
+});

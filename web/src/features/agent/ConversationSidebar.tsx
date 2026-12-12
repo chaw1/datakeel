@@ -17,6 +17,7 @@ export function ConversationSidebar({
   conversations,
   datasets,
   selectedId,
+  startHere = false,
   datasetId,
   creating,
   disabled,
@@ -28,6 +29,7 @@ export function ConversationSidebar({
   conversations: Conversation[];
   datasets: Dataset[];
   selectedId: string;
+  startHere?: boolean;
   datasetId: string;
   creating: boolean;
   disabled: boolean;
@@ -43,6 +45,9 @@ export function ConversationSidebar({
   const { t, locale } = useI18n();
   const isComposing = useCompositionGuard();
   const [scope, setScope] = useState<string | null>(null);
+  const selectedDataset = datasets.find(
+    (item) => item.id === (scope ?? datasetId),
+  );
   const [dryRun, setDryRun] = useState(false);
   const [budget, setBudget] = useState<
     NonNullable<ConversationCreate["budget"]>
@@ -54,11 +59,11 @@ export function ConversationSidebar({
   });
   return (
     <aside className="card ui-surface conversation-sidebar">
-      <h2>{t("conversations")}</h2>
+      <h2>{t(startHere ? "noConversations" : "conversations")}</h2>
       <label htmlFor="conversation-dataset">{t("conversationDataset")}</label>
       <Select
         id="conversation-dataset"
-        value={scope ?? datasetId}
+        value={selectedDataset?.id ?? ""}
         disabled={disabled || creating}
         onChange={(event) => {
           setScope(event.target.value);
@@ -91,18 +96,26 @@ export function ConversationSidebar({
         onChange={setBudget}
         disabled={disabled || creating}
       />
+      {startHere && (
+        <div className="agent-start-summary" aria-live="polite">
+          <strong>{selectedDataset?.name ?? t("noDatasetScope")}</strong>
+          <Badge>{t(dryRun ? "dryRun" : "liveActions")}</Badge>
+        </div>
+      )}
       <Button
+        variant="primary"
         disabled={disabled || creating}
         onKeyDown={(event) => {
           if (isComposing(event.nativeEvent)) event.preventDefault();
         }}
         onClick={() => {
-          if (!isComposing()) onCreate(scope ?? datasetId, dryRun, budget);
+          if (!isComposing())
+            onCreate(selectedDataset?.id ?? "", dryRun, budget);
         }}
       >
         {t(creating ? "agentWorking" : "newConversation")}
       </Button>
-      {onQueryChange && (
+      {!startHere && onQueryChange && (
         <Input
           type="search"
           aria-label={t("conversationSearch")}
@@ -150,7 +163,7 @@ export function ConversationSidebar({
           </button>
         ))}
       </nav>
-      {!conversations.length && (
+      {!startHere && !conversations.length && (
         <p className="muted small">{t("noConversations")}</p>
       )}
     </aside>

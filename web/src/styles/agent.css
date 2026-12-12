@@ -1,16 +1,57 @@
 .agent-layout {
   display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
-  gap: calc(var(--space) * 6);
+  grid-template-columns: 252px minmax(0, 1fr);
+  gap: var(--section-gap);
   align-items: start;
 }
+.agent-layout[data-start] {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 560px;
+  gap: calc(var(--space) * 3);
+  margin: clamp(0px, 6vh, 60px) auto 0;
+}
+.agent-layout[data-start] .conversation-sidebar {
+  padding: calc(var(--space) * 5);
+}
+.agent-layout[data-start] .conversation-list:empty {
+  display: none;
+}
+.agent-layout[data-start] .conversation-sidebar .button {
+  margin-bottom: 0;
+}
+.agent-start-summary {
+  display: flex;
+  gap: calc(var(--space) * 2);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  border-top: var(--border-hairline);
+  padding-top: calc(var(--space) * 3);
+  overflow-wrap: anywhere;
+}
+.conversation-main .message-composer {
+  position: sticky;
+  bottom: 0;
+  background: var(--sheet);
+  padding: calc(var(--space) * 3) 0;
+  z-index: 1;
+}
+.conversation-list {
+  max-height: clamp(180px, 100dvh - 478px, 720px);
+  overflow-y: auto;
+  scroll-padding: var(--space);
+}
+.conversation-list button:focus-visible {
+  outline-offset: -2px;
+}
 .conversation-sidebar {
-  padding: calc(var(--space) * 5.5) calc(var(--space) * 4.5);
+  padding: calc(var(--space) * 4);
+  min-width: 0;
 }
 .conversation-sidebar h2 {
   font-size: var(--font-lg);
   font-family: var(--font-body);
-  margin-bottom: calc(var(--space) * 5.5);
+  margin-bottom: calc(var(--space) * 3);
 }
 .conversation-sidebar > label {
   display: block;
@@ -33,7 +74,7 @@
 }
 .conversation-sidebar > .button {
   width: 100%;
-  margin: calc(var(--space) * 3.75) 0;
+  margin: calc(var(--space) * 3) 0;
   justify-content: center;
 }
 .conversation-list {
@@ -43,11 +84,11 @@
 }
 .conversation-list button {
   display: grid;
-  gap: calc(var(--space) * 2.25);
+  gap: var(--space);
   text-align: left;
   border: 1px solid transparent;
-  border-radius: 7px;
-  padding: calc(var(--space) * 3.5) calc(var(--space) * 2.75);
+  border-radius: var(--radius-sm);
+  padding: calc(var(--space) * 2);
   background: transparent;
   color: var(--muted);
   font: inherit;
@@ -68,7 +109,7 @@
   font-family: var(--font-body);
 }
 .conversation-main {
-  padding: calc(var(--space) * 6.25);
+  padding: calc(var(--space) * 4);
   min-width: 0;
 }
 .conversation-heading {
@@ -76,7 +117,8 @@
   justify-content: space-between;
   gap: calc(var(--space) * 3.75);
   align-items: center;
-  padding-bottom: calc(var(--space) * 4.5);
+  padding-bottom: calc(var(--space) * 3);
+  flex-wrap: wrap;
   border-bottom: 1px solid var(--rule);
 }
 .conversation-heading > div {
@@ -85,7 +127,7 @@
   gap: calc(var(--space) * 2);
 }
 .conversation-budget {
-  margin: calc(var(--space) * 3.75) 0;
+  margin: calc(var(--space) * 3) 0;
   color: var(--muted);
   font-size: var(--font-xs);
   font-family: var(--font-body);
@@ -94,7 +136,7 @@
   margin-top: calc(var(--space) * 2.25);
 }
 .conversation-transcript {
-  max-height: 650px;
+  max-height: clamp(230px, 100dvh - 440px, 860px);
   min-height: 220px;
   overflow-y: auto;
   padding: calc(var(--space) * 2.5) calc(var(--space) * 1.25)
@@ -111,7 +153,8 @@
   max-width: 80%;
   border: 1px solid var(--rule);
   background: var(--paper);
-  border-radius: 12px 12px 2px 12px;
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-mark)
+    var(--radius-lg);
   padding: calc(var(--space) * 4.25) calc(var(--space) * 5);
 }
 .user-message p,
@@ -133,7 +176,7 @@
   padding: calc(var(--space) * 3) calc(var(--space) * 3.75);
   background: var(--sheet);
   border: 1px solid var(--rule);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 .tool-observation summary {
   font-size: var(--font-xs);
@@ -168,6 +211,22 @@
   color: var(--warn);
   margin: calc(var(--space) * 4.5) 0;
 }
+.rejected-plan-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--space) * 3);
+  align-items: end;
+}
+.rejected-plan-bar label {
+  display: grid;
+  flex: 1 1 220px;
+  min-width: 0;
+  gap: var(--space);
+}
+.rejected-plan-bar > p {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
 .agent-stop p {
   margin-top: calc(var(--space) * 1.75);
 }
@@ -188,7 +247,7 @@
   min-width: 0;
   resize: vertical;
   border: 1px solid var(--rule);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--sheet);
   color: var(--ink);
   padding: calc(var(--space) * 3.25);
@@ -211,7 +270,7 @@
   font-size: var(--font-xs);
   font-family: var(--font-body);
 }
-.agent-stop .button {
+.agent-stop:where(:not(.rejected-plan-bar)) .button {
   margin-top: calc(var(--space) * 3);
 }
 .agent-call-tree {
@@ -301,7 +360,7 @@
   grid-template-columns: 145px minmax(0, 1fr) 65px;
   gap: calc(var(--space) * 4);
   align-items: center;
-  margin: calc(var(--space) * 3.75) 0;
+  margin: calc(var(--space) * 3) 0;
   font-size: var(--font-xs);
   font-family: var(--font-body);
   color: var(--muted);
@@ -323,13 +382,13 @@
 .token-track {
   height: 11px;
   background: var(--paper);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   overflow: hidden;
 }
 .token-track > span {
   height: 100%;
   display: block;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 .token-track .stable {
   background: var(--pencil);
@@ -375,9 +434,22 @@
     max-height: 200px;
     overflow: auto;
   }
-  .conversation-heading {
-    flex-wrap: wrap;
+  .agent-layout[data-start] {
+    margin: 0;
   }
+  .agent-layout:not([data-start]) .conversation-main {
+    grid-row: 1;
+  }
+  .conversation-main .message-composer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .conversation-main .message-composer-actions select {
+    max-width: 48%;
+  }
+
   .message-composer {
     flex-direction: column;
     align-items: stretch;
@@ -408,7 +480,7 @@
 .budget-fields input {
   width: 100%;
   border: 1px solid var(--rule);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: calc(var(--space) * 1.75) calc(var(--space) * 2.5);
   background: var(--sheet);
   color: inherit;

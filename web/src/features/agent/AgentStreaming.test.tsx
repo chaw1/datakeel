@@ -11,6 +11,10 @@ import type { AgentEvent } from "../../api/types";
 async function openStream() {
   let writer!: ReadableStreamDefaultController<Uint8Array>;
   let sent = false;
+  let load!: (response: Response) => void;
+  const detail = new Promise<Response>((resolve) => {
+    load = resolve;
+  });
   const saved: AgentEvent[] = [];
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
@@ -19,8 +23,10 @@ async function openStream() {
   });
   vi.stubGlobal(
     "fetch",
-    vi.fn((path: string) => {
-      if (path.endsWith("/messages")) {
+    vi.fn((path: string, init?: RequestInit) => {
+      if (!sent && path === `/api/agent/conversations/${conversation.id}`)
+        return detail;
+      if (path.endsWith("/messages") && init?.method === "POST") {
         sent = true;
         return Promise.resolve(
           new Response(stream, {
@@ -56,11 +62,17 @@ async function openStream() {
     />,
   );
   const user = userEvent.setup();
-  await user.type(
-    await screen.findByRole("textbox", { name: "Message" }),
-    "Inspect low quality files",
-  );
+  const input = await screen.findByRole("textbox", { name: "Message" });
+  // The composer mounts before the conversation can accept a message.
+  expect(input).toBeDisabled();
+  load(Response.json(conversation));
+  await waitFor(() => {
+    expect(input).toBeEnabled();
+  });
+  await user.type(input, "Inspect low quality files");
+  expect(input).toHaveValue("Inspect low quality files");
   await user.click(screen.getByRole("button", { name: "Send message" }));
+  expect(sent).toBe(true);
   return {
     async push(event: AgentEvent) {
       if (!["text_delta", "planner_stage"].includes(event.event))

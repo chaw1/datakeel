@@ -1,15 +1,9 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
 import { createConversation, exportConversationUrl } from "../api/agent";
 import { Icon } from "../components/Icon";
 import { ResourceState } from "../components/ResourceState";
-import {
-  Badge,
-  Button,
-  EmptyState,
-  PageHeader,
-  Surface,
-} from "../components/ui";
+import { Badge, Button, PageHeader, Surface } from "../components/ui";
 import { AgentCallTree } from "../features/agent/AgentCallTree";
 import { contextFromQuery } from "../features/agent/agentLink";
 import { ConversationSidebar } from "../features/agent/ConversationSidebar";
@@ -60,6 +54,8 @@ export function AgentPage({
   );
   const id =
     chosenConversation || conversationId || conversations.value?.[0]?.id || "";
+  const startHere =
+    !id && !query && !conversations.error && !conversations.loading;
   const session = useConversation(id);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
@@ -136,8 +132,9 @@ export function AgentPage({
         error={error || conversations.error}
         onRetry={conversations.reload}
       />
-      <div className="agent-layout">
+      <div className="agent-layout" data-start={startHere || undefined}>
         <ConversationSidebar
+          startHere={startHere}
           conversations={conversations.value ?? []}
           datasets={datasets}
           datasetId={params.get("dataset") ?? datasetId}
@@ -154,137 +151,141 @@ export function AgentPage({
             void create(dataset, dryRun, budget);
           }}
         />
-        <Surface as="section" className="conversation-main">
-          {setup?.problem && (
-            <div className="warning-banner" role="status">
-              <div>
-                <strong>{t("modelSetupProblem")}</strong>
-                <p>
-                  {setup.problem === "no_model_key"
-                    ? t("modelSetupNoKey")
-                    : t("modelSetupUnrouted", {
-                        endpoint: setup.endpoint ?? "",
-                      })}
-                </p>
-              </div>
-            </div>
-          )}
-          <ResourceState {...session} onRetry={session.reload} />
-          {session.value ? (
-            <>
-              <div className="conversation-heading">
+        {(!startHere || initialContent) && (
+          <Surface as="section" className="conversation-main">
+            {setup?.problem && (
+              <div className="warning-banner" role="status">
                 <div>
-                  <Badge>{session.value.config.model}</Badge>
-                  <Badge>
-                    {t(session.value.config.dry_run ? "dryRun" : "liveActions")}
-                  </Badge>
-                </div>
-                <div>
-                  <a
-                    className="text-button ui-button-link"
-                    href={exportConversationUrl(id, "markdown")}
-                    download
-                  >
-                    {t("exportConversationReport")}
-                  </a>
-                  <Button
-                    variant="link"
-                    disabled={session.live.running}
-                    onClick={() => {
-                      onTrace(id);
-                    }}
-                  >
-                    {t("viewTrace")}
-                    <Icon name="arrow" size={14} />
-                  </Button>
+                  <strong>{t("modelSetupProblem")}</strong>
+                  <p>
+                    {setup.problem === "no_model_key"
+                      ? t("modelSetupNoKey")
+                      : t("modelSetupUnrouted", {
+                          endpoint: setup.endpoint ?? "",
+                        })}
+                  </p>
                 </div>
               </div>
-              <AgentCallTree
-                key={id}
-                conversationId={id}
-                revision={session.value.events.length}
-                budget={session.value.config.budget}
-              />
-              {session.value.config.budget && (
-                <details className="conversation-budget">
-                  <summary>{t("conversationBudget")}</summary>
-                  <p>
-                    {t("tokenBudget", {
-                      count: session.value.config.budget.conversation_tokens,
-                    })}{" "}
-                    ·{" "}
-                    {money(
-                      session.value.config.budget.conversation_usd,
-                      locale,
-                    )}
-                  </p>
-                  <p>
-                    {t("dailyBudget")}:{" "}
-                    {t("tokenBudget", {
-                      count: session.value.config.budget.daily_tokens,
-                    })}{" "}
-                    · {money(session.value.config.budget.daily_usd, locale)}
-                  </p>
-                </details>
-              )}
-              <ConversationTranscript
-                conversation={session.value}
-                live={session.live}
-                busy={session.live.running}
-                onResolved={resolved}
-                onOpenReceipt={onOpenReceipt}
-                onReply={say}
-                onReplan={async (planId, guidance) => {
-                  await session.rejectAndReplan(planId, guidance);
-                  conversations.reload();
-                  onDataChanged();
-                }}
-                onResume={(planId) => {
-                  void session.resume(planId).then(() => {
-                    conversations.reload();
-                    onDataChanged();
-                  });
-                }}
-                onEscalateAgent={(request) => {
-                  say(request, "agent");
-                }}
-              />
-              <RejectedPlanBar
-                key={id}
-                conversation={session.value}
-                busy={session.live.running}
-                onReplan={async (planId, guidance) => {
-                  await session.rejectAndReplan(planId, guidance);
-                  conversations.reload();
-                  onDataChanged();
-                }}
-              />
-              {session.live.error && (
-                <div className="error-banner" role="alert">
+            )}
+            <ResourceState {...session} onRetry={session.reload} />
+            {session.value ? (
+              <Fragment key={`details:${id}`}>
+                <div className="conversation-heading">
                   <div>
-                    <strong>{t("streamInterrupted")}</strong>
-                    <p>{session.live.error}</p>
-                    <button onClick={refresh}>{t("reloadConversation")}</button>
+                    <Badge>{session.value.config.model}</Badge>
+                    <Badge>
+                      {t(
+                        session.value.config.dry_run ? "dryRun" : "liveActions",
+                      )}
+                    </Badge>
+                  </div>
+                  <div>
+                    <a
+                      className="text-button ui-button-link"
+                      href={exportConversationUrl(id, "markdown")}
+                      download
+                    >
+                      {t("exportConversationReport")}
+                    </a>
+                    <Button
+                      variant="link"
+                      disabled={session.live.running}
+                      onClick={() => {
+                        onTrace(id);
+                      }}
+                    >
+                      {t("viewTrace")}
+                      <Icon name="arrow" size={14} />
+                    </Button>
                   </div>
                 </div>
-              )}
-            </>
-          ) : (
-            !session.loading && <EmptyState title={t("chooseConversation")} />
-          )}
-          <MessageComposer
-            key={id}
-            initialContent={initialContent}
-            disabled={!session.value || session.loading || !!session.live.error}
-            busy={session.live.running}
-            onSend={say}
-            mode={mode}
-            onModeChange={setMode}
-            onStop={() => {
-              void session.stop();
-            }}
-          />
-        </Surface>
+                <AgentCallTree
+                  conversationId={id}
+                  revision={session.value.events.length}
+                  budget={session.value.config.budget}
+                />
+                {session.value.config.budget && (
+                  <details className="conversation-budget">
+                    <summary>{t("conversationBudget")}</summary>
+                    <p>
+                      {t("tokenBudget", {
+                        count: session.value.config.budget.conversation_tokens,
+                      })}{" "}
+                      ·{" "}
+                      {money(
+                        session.value.config.budget.conversation_usd,
+                        locale,
+                      )}
+                    </p>
+                    <p>
+                      {t("dailyBudget")}:{" "}
+                      {t("tokenBudget", {
+                        count: session.value.config.budget.daily_tokens,
+                      })}{" "}
+                      · {money(session.value.config.budget.daily_usd, locale)}
+                    </p>
+                  </details>
+                )}
+                <ConversationTranscript
+                  conversation={session.value}
+                  live={session.live}
+                  busy={session.live.running}
+                  onResolved={resolved}
+                  onOpenReceipt={onOpenReceipt}
+                  onReply={say}
+                  onReplan={async (planId, guidance) => {
+                    await session.rejectAndReplan(planId, guidance);
+                    conversations.reload();
+                    onDataChanged();
+                  }}
+                  onResume={(planId) => {
+                    void session.resume(planId).then(() => {
+                      conversations.reload();
+                      onDataChanged();
+                    });
+                  }}
+                  onEscalateAgent={(request) => {
+                    say(request, "agent");
+                  }}
+                />
+                <RejectedPlanBar
+                  conversation={session.value}
+                  busy={session.live.running}
+                  onReplan={async (planId, guidance) => {
+                    await session.rejectAndReplan(planId, guidance);
+                    conversations.reload();
+                    onDataChanged();
+                  }}
+                />
+                {session.live.error && (
+                  <div className="error-banner" role="alert">
+                    <div>
+                      <strong>{t("streamInterrupted")}</strong>
+                      <p>{session.live.error}</p>
+                      <button onClick={refresh}>
+                        {t("reloadConversation")}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </Fragment>
+            ) : null}
+            <MessageComposer
+              key={id}
+              initialContent={initialContent}
+              disabled={
+                !session.value || session.loading || !!session.live.error
+              }
+              busy={session.live.running}
+              onSend={say}
+              mode={mode}
+              onModeChange={setMode}
+              onStop={() => {
+                void session.stop();
+              }}
+            />
+          </Surface>
+        )}
       </div>
     </>
   );

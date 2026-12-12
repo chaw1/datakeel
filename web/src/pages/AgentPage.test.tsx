@@ -26,6 +26,16 @@ const props = {
   onOpenReceipt: vi.fn(),
   onTrace: vi.fn(),
 };
+async function sendInspection(user: ReturnType<typeof userEvent.setup>) {
+  const input = await screen.findByRole("textbox", { name: "Message" });
+  await waitFor(() => {
+    expect(input).toBeEnabled();
+  });
+  await user.type(input, "Inspect low quality files");
+  expect(input).toHaveValue("Inspect low quality files");
+  await user.click(screen.getByRole("button", { name: "Send message" }));
+}
+
 function withMessage(events: Conversation["events"]): Conversation {
   return {
     ...conversation,
@@ -60,11 +70,7 @@ it("renders a POST SSE turn and reloads the saved transcript without duplicating
   });
   vi.stubGlobal("fetch", fetch);
   render(<AgentPage {...props} />);
-  await user.type(
-    await screen.findByRole("textbox", { name: "Message" }),
-    "Inspect low quality files",
-  );
-  await user.click(screen.getByRole("button", { name: "Send message" }));
+  await sendInspection(user);
   await waitFor(() => {
     expect(screen.getByRole("textbox", { name: "Message" })).toBeEnabled();
   });
@@ -101,11 +107,7 @@ it("restores persisted messages after a dropped stream without repeating the POS
   });
   vi.stubGlobal("fetch", fetch);
   render(<AgentPage {...props} />);
-  await user.type(
-    await screen.findByRole("textbox", { name: "Message" }),
-    "Inspect low quality files",
-  );
-  await user.click(screen.getByRole("button", { name: "Send message" }));
+  await sendInspection(user);
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "connection was interrupted",
   );
