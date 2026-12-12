@@ -3,7 +3,6 @@ import { useState } from "react";
 import { useI18n } from "../../../i18n/useI18n";
 
 import { CandidateCrop } from "./CandidateCrop";
-import { ratio } from "./format";
 
 import type {
   CandidateReplay,
@@ -40,6 +39,15 @@ const reasonNames: Record<Suppression["reason"], MessageKey> = {
 };
 const PAGE = 5;
 
+/** Preserve distinctions at the exact cutoff, including very small nonzero scores. */
+function scorePercent(value: number) {
+  return value.toLocaleString("en", {
+    style: "percent",
+    maximumSignificantDigits: 17,
+    notation: value > 0 && value < 1e-7 ? "scientific" : "standard",
+  });
+}
+
 function originalDecisions(pool: Pool) {
   const dropped = new Map(
     pool.suppressed.map((reason) => [reason.candidate_id, reason]),
@@ -74,7 +82,7 @@ export function CandidateDecisions(props: Props) {
               {" · "}
               {candidate.confidence == null
                 ? t("wbUnavailable")
-                : ratio(candidate.confidence)}
+                : scorePercent(candidate.confidence)}
               <div>
                 {suppression
                   ? t(reasonNames[suppression.reason])

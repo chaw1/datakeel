@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_hash": "023632afcf247ba3da316c6c3a9001f2df40bf7a2d5787d372ce2807800b76ef",
+  "source_hash": "f3b70ea8acfacd188da0811a85fac5f24310771bc9f54ba4421d84dc719a752a",
   "packages": [
     "node_modules/@fontsource/source-code-pro",
     "node_modules/@fontsource/source-serif-4",
