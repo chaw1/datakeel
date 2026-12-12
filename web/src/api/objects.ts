@@ -1,5 +1,5 @@
 import { get, ApiError } from "./client";
-import { queryEvidence } from "./evidence";
+import { samples } from "./objectSamples";
 
 import type {
   CatalogObject,
@@ -35,6 +35,7 @@ export type ObjectData = {
   quality: Quality | null;
   report: Report | null;
   samples: EvidenceSample[];
+  deferredCandidates?: boolean;
   table?: CatalogTableDetail;
   catalog?: CatalogObject;
   catalogNeighbors?: ImpactResult;
@@ -82,32 +83,10 @@ async function context(target: ObjectTarget): Promise<ObjectTarget> {
     versionId: target.versionId ?? found.version_id ?? undefined,
   };
 }
-async function samples(
-  datasetId: string,
-  versionId?: string,
-  includeDeleted = false,
-): Promise<EvidenceSample[]> {
-  const items: EvidenceSample[] = [];
-  let cursor: string | null = null;
-  do {
-    const page = await queryEvidence({
-      schema_version: "1.1",
-      namespace: "default",
-      object_type: "file",
-      include_deleted: includeDeleted,
-      limit: 10000,
-      page_size: 200,
-      sort: "review",
-      dataset_id: datasetId,
-      version_ids: versionId ? [versionId] : [],
-      cursor,
-    });
-    items.push(...page.items);
-    cursor = page.next_cursor;
-  } while (cursor);
-  return items;
-}
-async function datasetData(target: ObjectTarget): Promise<Partial<ObjectData>> {
+async function datasetData(
+  target: ObjectTarget,
+  deferCandidates: boolean,
+): Promise<Partial<ObjectData>> {
   const datasetId = target.kind === "dataset" ? target.id : target.datasetId;
   if (!datasetId) throw new Error(`Dataset context missing: ${target.id}`);
   const base = `/api/datasets/${encodeURIComponent(datasetId)}`;
@@ -118,11 +97,13 @@ async function datasetData(target: ObjectTarget): Promise<Partial<ObjectData>> {
       get<Version[]>(`${base}/versions`),
       optional<Quality>(`${base}/quality`),
       optional<Report>(`${base}/report`),
-      samples(
-        datasetId,
-        target.kind === "version" ? target.id : target.versionId,
-        target.kind !== "dataset",
-      ),
+      deferCandidates && target.kind === "dataset"
+        ? undefined
+        : samples(
+            datasetId,
+            target.kind === "version" ? target.id : target.versionId,
+            target.kind !== "dataset",
+          ),
     ]);
   versions.sort((a, b) => b.created_at - a.created_at);
   const version = versions.find(
@@ -150,10 +131,13 @@ async function datasetData(target: ObjectTarget): Promise<Partial<ObjectData>> {
     report,
     file,
     version,
+    ...(evidence === undefined && { deferredCandidates: true }),
     samples:
-      target.kind === "file"
-        ? evidence.filter((item) => item.asset_ref.asset_id === target.id)
-        : evidence,
+      evidence === undefined
+        ? []
+        : target.kind === "file"
+          ? evidence.filter((item) => item.asset_ref.asset_id === target.id)
+          : evidence,
     name:
       file?.filename ??
       (version
@@ -209,12 +193,15 @@ async function actionData(target: ObjectTarget): Promise<Partial<ObjectData>> {
   );
   return { action, plan, name: action.action_type };
 }
-export async function loadObject(initial: ObjectTarget): Promise<ObjectData> {
+export async function loadObject(
+  initial: ObjectTarget,
+  { deferCandidates = false } = {},
+): Promise<ObjectData> {
   const target = await context(initial);
   const [graph, details] = await Promise.all([
     get<Graph>(objectGraphPath(target)),
     ["dataset", "file", "version"].includes(target.kind)
-      ? datasetData(target)
+      ? datasetData(target, deferCandidates)
       : target.kind === "action_run"
         ? actionData(target)
         : catalogData(target),

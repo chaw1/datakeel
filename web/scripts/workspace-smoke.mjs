@@ -103,6 +103,10 @@ export async function workspaceSmoke({ page, json, post, screenshot, checks }) {
     return archive.locator(`[data-fact="${key}"]`);
   }
   async function factValue(key, expected) {
+    if (key === "objCandidates")
+      await page
+        .locator('[data-fact="objCandidates"][aria-busy="true"]')
+        .waitFor({ state: "hidden" });
     assert.equal(
       (await fact(key).locator("strong").textContent()).trim(),
       String(expected),

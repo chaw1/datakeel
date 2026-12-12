@@ -43,6 +43,8 @@ export const objectEn = {
   objCurrentVersion: "Current version",
   objFileCount: "Files",
   objQuality: "Quality score",
+  objCandidateUnavailable:
+    "Count unavailable. Open Evidence to check assertions.",
   objCandidates: "Candidate assertions",
   objUpdated: "Updated",
   objColumns: "Fields",

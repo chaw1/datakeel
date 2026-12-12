@@ -4,6 +4,7 @@ import { localizedObjectName } from "../../i18n/graphCatalogNames";
 import { useI18n } from "../../i18n/useI18n";
 
 import { objectFacts } from "./descriptors";
+import { useCandidateCount } from "./useCandidateCount";
 
 import type { ObjectTarget } from "./navigation";
 import type { ObjectData } from "../../api/objects";
@@ -36,6 +37,7 @@ export function ObjectFacts({
       active = false;
     };
   }, [data.version]);
+  const candidates = useCandidateCount(data);
   const digest = data.plan?.plan_digest ?? manifestHash;
   async function copy() {
     try {
@@ -47,12 +49,22 @@ export function ObjectFacts({
   }
   return (
     <section className="object-facts" aria-label={t("objFacts")}>
-      {objectFacts(data, target).map((fact) => (
+      {objectFacts(data, target, candidates).map((fact) => (
         <a
           className="object-fact"
           key={fact.label}
           href={fact.href}
           data-fact={fact.label}
+          aria-busy={
+            fact.label === "objCandidates" && candidates === "…"
+              ? true
+              : undefined
+          }
+          title={
+            fact.label === "objCandidates" && candidates === "—"
+              ? t("objCandidateUnavailable")
+              : undefined
+          }
         >
           <span>{t(fact.label)}</span>
           <strong>

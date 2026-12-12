@@ -45,6 +45,7 @@ export const objectZh: Record<keyof typeof objectEn, string> = {
   objCurrentVersion: "当前版本",
   objFileCount: "文件数",
   objQuality: "质量分",
+  objCandidateUnavailable: "暂时无法统计，打开证据页可核对断言。",
   objCandidates: "候选断言数",
   objUpdated: "更新于",
   objColumns: "字段数",

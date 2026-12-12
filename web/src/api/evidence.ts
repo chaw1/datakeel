@@ -10,8 +10,8 @@ import type {
   VectorQueryResult,
 } from "./types";
 
-export function queryEvidence(query: EvidenceQuery) {
-  return post<EvidenceQueryResult>("/api/evidence/query", query);
+export function queryEvidence(query: EvidenceQuery, signal?: AbortSignal) {
+  return post<EvidenceQueryResult>("/api/evidence/query", query, signal);
 }
 export function evidencePath(assetId: string, versionId: string) {
   return `/api/evidence/assets/${encodeURIComponent(assetId)}?version_id=${encodeURIComponent(versionId)}`;

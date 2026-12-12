@@ -1,3 +1,4 @@
+import { candidateCount } from "../../api/objectSamples";
 import { bytes, date, display } from "../../lib/format";
 
 import { objectHref } from "./navigation";
@@ -135,6 +136,7 @@ export function objectRelationEdges(
 export function objectFacts(
   data: ObjectData,
   target: ObjectTarget,
+  candidates?: string | number,
 ): ObjectFact[] {
   const link = (
     label: MessageKey,
@@ -186,17 +188,9 @@ export function objectFacts(
       link("objQuality", data.quality?.total.toFixed(1) ?? "—", {
         tab: "quality",
       }),
-      link(
-        "objCandidates",
-        data.samples.reduce(
-          (n, sample) =>
-            n +
-            sample.assertions.filter((item) => item.status === "candidate")
-              .length,
-          0,
-        ),
-        { tab: "evidence" },
-      ),
+      link("objCandidates", candidates ?? candidateCount(data.samples), {
+        tab: "evidence",
+      }),
       link(
         "objUpdated",
         date(latest?.occurred_at ?? data.dataset?.created_at),

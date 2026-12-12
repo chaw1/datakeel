@@ -18,7 +18,10 @@ export function useObject(target: ObjectTarget) {
   }>({ identity: "", key: "", value: null, error: "" });
   useEffect(() => {
     let active = true;
-    void loadObject({ kind, id, datasetId, versionId }).then(
+    void loadObject(
+      { kind, id, datasetId, versionId },
+      { deferCandidates: true },
+    ).then(
       (value) => {
         if (active) setState({ identity, key, value, error: "" });
       },
