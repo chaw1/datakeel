@@ -326,6 +326,59 @@ def test_invalid_or_leaking_row_is_rejected(invalid: dict[str, object]) -> None:
         HardExampleRow.model_validate({**_row("x").model_dump(), **invalid})
 
 
+def test_offline_request_cannot_alias_one_task_across_splits() -> None:
+    """Reject a mixed-source upload before any trainer can rank a held-out task."""
+    origin = {"task_id": "task", "box": (0, 0, 20, 20)}
+    with pytest.raises(ValueError, match="ambiguous_task"):
+        _request(
+            _row("seed", origin=origin),
+            _row("other", origin=origin),
+            _row("held", origin=origin, split="test"),
+        )
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"task_id": "other-task"}, "ambiguous_revision"),
+        ({"pool_digest": "f" * 64}, "ambiguous_revision"),
+        ({"box": (1, 0, 20, 20)}, "ambiguous_candidate"),
+    ],
+)
+def test_offline_request_rejects_conflicting_revision_evidence(
+    change: dict[str, object], message: str
+) -> None:
+    """One revision belongs to one task and pool, with fixed proposal coordinates."""
+    origin = {
+        "task_id": "task",
+        "box": (0, 0, 20, 20),
+        "revision_id": "rev",
+        "pool_digest": "a" * 64,
+        "candidate_id": "cand-00001",
+    }
+    with pytest.raises(ValueError, match=message):
+        _request(
+            _row("seed", origin=origin),
+            _row(
+                "second",
+                sample_id="sample-seed",
+                content_revision=vector_hash("seed"),
+                origin=origin | change,
+            ),
+        )
+
+
+def test_candidate_numbers_and_pool_digests_do_not_link_unrelated_tasks() -> None:
+    """Two different images can independently produce the same proposal pool."""
+    shared = {"box": (0, 0, 20, 20), "pool_digest": "a" * 64, "candidate_id": "cand-00001"}
+    request = _request(
+        _row("seed", origin={**shared, "task_id": "task1", "revision_id": "rev1"}),
+        _row("other", origin={**shared, "task_id": "task2", "revision_id": "rev2"}),
+    )
+    restored = HardExampleRequest.model_validate_json(request.model_dump_json())
+    assert select_hard_examples(restored).eligible_groups == 1
+
+
 def test_shared_space_unique_identity_and_budget_are_validated() -> None:
     """Mixing models, ambiguous revisions, unknown seeds and excessive work fail closed."""
     seed = _row("seed")

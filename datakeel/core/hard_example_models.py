@@ -8,6 +8,7 @@ from typing import Annotated, Literal, Self, cast
 
 from pydantic import AfterValidator, BeforeValidator, ConfigDict, Field, model_validator
 
+from datakeel.core.hard_example_origins import validate_region_origins
 from datakeel.core.models import BoundaryModel
 from datakeel.core.training_models import SplitName
 from datakeel.core.vector_models import Digest, vector_hash
@@ -209,6 +210,7 @@ class HardExampleRequest(_Input):
             if samples.setdefault(row.sample_id, identity) != identity:
                 msg = "hard_example_ambiguous_sample"
                 raise ValueError(msg)
+        validate_region_origins(self.rows)
         return self
 
     def digest(self) -> str:

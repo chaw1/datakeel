@@ -203,6 +203,11 @@ All four queues take at most one region per remaining group. `shortfall` reports
 These checks rely on the supplied groups and metadata. Offline selection cannot discover missing records,
 verify the original crop bytes or detect undeclared relatives.
 
+When combining rows with an `origin`, keep one source image per task, one task and pool
+per revision, and one box per candidate ID within a revision. Conflicting links fail before
+selection. Different revisions can reuse candidate IDs and different images can yield the
+same pool digest.
+
 ## Read the ranking evidence
 
 - `random` uses seeded hash draws per group and then per region within the group.

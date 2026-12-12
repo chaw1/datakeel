@@ -20,6 +20,7 @@ All notable changes are documented here using the Keep a Changelog format.
 
 ### Fixed
 
+- Offline review selection rejects conflicting source images, revision links and proposal coordinates when combining rows with production evidence.
 - Browser test cleanup preserves the original test failure when a permission error is followed by confirmed process group exit on macOS.
 - Ignore out-of-range integers in individual model detections without dropping valid detections or usage. Normalize negative zero so browser exports reproduce the same replay digest.
 - Exact right and bottom edges stay inside the upright image when mapping downscaled predictions back to source pixels.
