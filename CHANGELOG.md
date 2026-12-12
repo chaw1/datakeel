@@ -24,6 +24,12 @@ All notable changes are documented here using the Keep a Changelog format.
 
 ### Fixed
 
+- Exactly proportional region vectors now tie consistently despite rounding in the two norms. Regenerate any pre-release queues affected by the old scores before collecting reviews.
+- The workbench distinguishes detection scores just below a cutoff from scores exactly on it, including small nonzero values.
+- Project detection coordinates directly from their declared grid to source pixels. Exact one-pixel boxes and boxes at an integer area cutoff survive conversion. Stored proposals keep their original decisions.
+- Check label IDs before pricing or sending tiled detection requests. Classification-only runs ignore unsolicited boxes when merging tile replies.
+- Offline review selection rejects conflicting source images, revision links and proposal coordinates when combining rows with production evidence.
+- Browser test cleanup preserves the original test failure when a permission error is followed by confirmed process group exit on macOS.
 - Ignore out-of-range integers in individual model detections without dropping valid detections or usage. Normalize negative zero so browser exports reproduce the same replay digest.
 - Exact right and bottom edges stay inside the upright image when mapping downscaled predictions back to source pixels.
 

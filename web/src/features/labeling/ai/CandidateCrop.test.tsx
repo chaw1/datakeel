@@ -5,12 +5,37 @@ import { translator } from "../../../i18n/context";
 
 import { CandidateCrop } from "./CandidateCrop";
 import { current, edge, report, source } from "./candidateFixtures";
-import { button, drawer, edit, mockApi, respond } from "./candidateTestHarness";
+import {
+  button,
+  drawer,
+  edit,
+  mockApi,
+  open,
+  respond,
+} from "./candidateTestHarness";
 
 import type { Locale } from "../../../i18n/context";
 
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+it("distinguishes crop scores on opposite sides of the cutoff", async () => {
+  const scores = [0.4999, 0.5, Number.MIN_VALUE, null];
+  const candidates = source.pool.candidates.map((candidate, index) => ({
+    ...candidate,
+    confidence: scores[index] ?? null,
+  }));
+  mockApi().mockResolvedValueOnce(
+    respond({ ...source, pool: { ...source.pool, candidates } }),
+  );
+  open();
+  const title = translator("en")("wbPoolBaseline");
+  fireEvent.click(await screen.findByText(title));
+  const list = screen.getByRole("list", { name: title });
+  expect(list).toHaveTextContent("49.99%");
+  expect(list).toHaveTextContent("50%");
+  expect(list).toHaveTextContent("5E-322%");
 });
 
 function mockPixels() {

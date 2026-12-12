@@ -56,7 +56,7 @@ def cloud_request(
     if model.cloud is None:
         message = "Cloud requests need a cloud model"
         raise ValueError(message)
-    model.cloud.validate_kinds(kinds)
+    model.cloud.validate_kinds(kinds, label_ids=labels)
     lookup = {
         value.casefold(): identifier
         for identifier, name in labels.items()
@@ -118,6 +118,9 @@ def call_views(
             request.config, tiles, parsed
         )
     else:
+        # Unrequested boxes in a classification reply are not detection candidates.
+        if tiles:
+            parsed = [r._replace(objects=()) if r is not None else None for r in parsed]
         primary, mirrored = resolve_cloud_replies(request.config, tiles, parsed)
         evidence = None
     if primary is None:

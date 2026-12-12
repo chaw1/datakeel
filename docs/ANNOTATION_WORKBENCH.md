@@ -42,7 +42,7 @@ A 409 never silently replaces a revision. **Reload server revision** discards th
 
 ## Inspect suppressed detections
 
-In **Revision history**, open **Replay tiled detections** for a draft with a saved pool. Choose **Check original policy**, then change minimum confidence, minimum area, NMS IoU or internal seam filtering and click **Preview changes**. True image boundaries remain distinct from internal seams.
+In **Revision history**, open **Replay tiled detections** for a draft with a saved pool. Choose **Check original policy**, then change minimum confidence, minimum area, NMS IoU or internal seam filtering and click **Preview changes**. True image boundaries remain distinct from internal seams. The candidate list preserves score differences near a cutoff. With a minimum confidence of 0.5, a score of 49.99% falls below the cutoff and 50% passes this check.
 
 Expand a restored or removed proposal and choose **Inspect crop**. Toggle **Show candidate box** to see the same source pixels without the overlay. Coordinates refer to the EXIF-upright original. The preview makes no model calls and leaves the draft intact. Check the detection before editing through the normal annotation workflow.
 

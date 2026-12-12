@@ -48,6 +48,7 @@ def seed_cloud_project(  # noqa: PLR0913  # Tests vary count, tier, template, la
     label_mode: str | None = None,
     *,
     orientation: int | None = None,
+    cat_id: str = "cat",
 ) -> tuple[Project, tuple[ProductionTask, ...]]:
     """Create ``count`` images with one red rectangle each and a project over them.
 
@@ -66,7 +67,7 @@ def seed_cloud_project(  # noqa: PLR0913  # Tests vary count, tier, template, la
         paths.append(path)
     dataset = import_paths(db, "Generated prelabel", paths)
     version = list_versions(db, dataset.id)[0]
-    labels = [{"id": "cat", "name": "Cat"}, {"id": "dog", "name": "Dog"}]
+    labels = [{"id": cat_id, "name": "Cat"}, {"id": "dog", "name": "Dog"}]
     run_action(db, "create_label_set", {"label_set_id": "pl-labels", "labels": labels})
     run_action(db, "publish_label_set", {"label_set_id": "pl-labels", "version": 1})
     config = {"label_mode": label_mode} if label_mode else {}

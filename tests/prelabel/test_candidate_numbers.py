@@ -4,6 +4,7 @@
 """Check provider number ranges, billing and candidate exports across JSON runtimes."""
 
 import json
+import math
 from pathlib import Path
 
 import httpx
@@ -15,12 +16,15 @@ from datakeel.core.prelabel_replay_models import CandidatePoolEvidence
 from datakeel.core.prelabel_tiling_models import TilingConfig
 from datakeel.core.production_catalog_models import PrelabelRun
 from datakeel.prelabel import (
+    ParsedReply,
+    encode_tile_view,
     encode_view,
     parse_reply,
     plan_tiles,
     replay_candidate_pool,
     use_transport,
 )
+from datakeel.prelabel.parse import Detection, source_box
 from datakeel.prelabel.tiling import merge_with_candidates
 from datakeel.storage.database import Database
 from datakeel.storage.production_queries import list_revisions
@@ -118,3 +122,72 @@ def test_browser_number_roundtrip_preserves_checksums_and_reasons(threshold: flo
     wire["candidates"][0]["confidence"] = 0.00001
     with pytest.raises(ValidationError, match="checksum"):
         CandidatePoolEvidence.model_validate_json(json.dumps(wire), strict=True)
+
+
+@pytest.mark.parametrize("sent_side", [200, 73])
+def test_integral_normalized_boxes_survive_size_and_area_gates(sent_side: int) -> None:
+    """Map 1x20 and 20x20 boxes exactly, even after shrinking the provider view."""
+    config = TilingConfig(min_box_area=400)
+    tiles = plan_tiles(200, 200, config)
+    view = encode_view(Image.new("RGB", (200, 200)), sent_side)
+    parsed = parse_reply(
+        '{"objects":[{"label":"cat","box":[35,0,40,100]},{"label":"cat","box":[45,0,145,100]}]}',
+        view,
+        {"cat": "cat"},
+        "normalized_1000",
+    )
+    assert parsed is not None
+    assert not parsed.drops
+    assert [item.box for item in parsed.objects] == [(7, 0, 8, 20), (9, 0, 29, 20)]
+    _, selection, candidates = merge_with_candidates(tiles, [parsed], config)
+    pool = CandidatePoolEvidence.capture(config, tiles, candidates, selection)
+    assert pool.kept_ids == ("cand-00002",)
+    assert pool.counts.small_area == 1
+    replay = replay_candidate_pool(pool, pool.policy.model_copy(update={"min_box_area": 20.0}))
+    assert replay.before == selection
+    assert [change.candidate.candidate_id for change in replay.restored] == ["cand-00001"]
+
+
+def test_normalized_coordinates_use_mirrored_tile_grid_and_strict_bounds() -> None:
+    """Both axes use the native tile extent, and invalid grid values cannot round in."""
+    config = TilingConfig(tile_size=200, overlap=40, include_full_image=False)
+    tile = plan_tiles(360, 100, config)[1]
+    view = encode_tile_view(Image.new("RGB", (360, 100)), tile, 73, mirrored=True)
+    expected = (167, 9, 168, 29)
+    assert source_box((960, 90, 965, 290), view, "normalized_1000") == (expected, "")
+    assert source_box((0.96, 0.09, 0.965, 0.29), view, "normalized_1") == (expected, "")
+    for box in (
+        (0, 0, math.nextafter(1000, math.inf), 1000),
+        (0, math.nextafter(0, -math.inf), 1000, 1000),
+    ):
+        assert source_box(box, view, "normalized_1000") == (None, "out_of_bounds")
+    assert source_box((960, 90, 964.999, 290), view, "normalized_1000") == (None, "degenerate")
+    almost = (35, 0, math.nextafter(40, 0), 100)
+    assert source_box(almost, view._replace(mirrored=False), "normalized_1000") == (
+        None,
+        "degenerate",
+    )
+
+
+def test_pixel_grid_maps_partial_extent_before_dividing() -> None:
+    """An interior edge at pixel 55 of a 66-pixel view maps to native pixel 60."""
+    view = encode_view(Image.new("RGB", (72, 72)), 66)
+    assert source_box((0, 0, 55, 55), view, "pixel") == ((0, 0, 60, 60), "")
+    native = encode_view(Image.new("RGB", (72, 72)), 72)
+    narrow = (math.nextafter(0, 1), 0, 1, 3)
+    assert source_box(narrow, native, "pixel") == (None, "degenerate")
+
+
+def test_replay_keeps_preexisting_fractional_edges_and_decisions() -> None:
+    """An old pool stores native floats, not grid positions to be reinterpreted."""
+    config = TilingConfig(min_box_area=400)
+    tiles = plan_tiles(200, 200, config)
+    previous = Detection("cat", (9, 0, math.nextafter(29, 0), 20), 0.8)
+    reply = ParsedReply((previous,), None, None, ())
+    _, selected, raw = merge_with_candidates(tiles, [reply], config)
+    pool = CandidatePoolEvidence.capture(config, tiles, raw, selected)
+    saved = CandidatePoolEvidence.model_validate_json(pool.model_dump_json(), strict=True)
+    replay = replay_candidate_pool(saved, saved.policy)
+    assert replay.before == replay.after == selected
+    assert replay.after.counts.small_area == 1
+    assert not replay.restored
