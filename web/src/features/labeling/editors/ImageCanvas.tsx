@@ -8,6 +8,7 @@ import { CanvasControls } from "./CanvasControls";
 import { CHIP_NAME, chipTitleAt } from "./chipLayout";
 import { CanvasScaleContext, CanvasViewContext } from "./editorContext";
 import { arrowDelta, clamp } from "./geometry";
+import { stageBounds } from "./stageBounds";
 import { useCanvasTokens } from "./useCanvasTokens";
 import { useImageSource } from "./useImageSource";
 
@@ -45,7 +46,7 @@ export function ImageCanvas({
   const { t } = useI18n();
   const tokens = useCanvasTokens();
   const container = useRef<HTMLDivElement>(null);
-  const [viewport, setViewport] = useState({ width: 720, height: 480 });
+  const [viewport, setViewport] = useState(stageBounds(0, 0, 720, 480));
   const [view, setView] = useState({ zoom: 1, x: 0, y: 0 });
   const [pan, setPan] = useState(false);
   const { image, failed, loading } = useImageSource(mediaUrl, thumbnailUrl);
@@ -55,10 +56,15 @@ export function ImageCanvas({
     const observer = new ResizeObserver((entries) => {
       const entry = entries.at(0);
       if (entry && entry.contentRect.width > 0) {
-        setViewport({
-          width: Math.round(entry.contentRect.width),
-          height: Math.max(240, Math.round(entry.contentRect.height)),
-        });
+        const bounds = node.getBoundingClientRect();
+        setViewport(
+          stageBounds(
+            bounds.left + node.clientLeft,
+            bounds.top + node.clientTop,
+            entry.contentRect.width,
+            entry.contentRect.height,
+          ),
+        );
       }
     });
     observer.observe(node);
@@ -191,7 +197,10 @@ export function ImageCanvas({
         role="application"
         aria-label={t("wbEditorCanvas")}
       >
-        <div className="wb-canvas-stage">
+        <div
+          className="wb-canvas-stage"
+          style={{ left: viewport.left, top: viewport.top }}
+        >
           <Stage
             width={viewport.width}
             height={viewport.height}
