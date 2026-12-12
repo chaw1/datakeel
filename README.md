@@ -60,7 +60,7 @@ The demo includes four generated collections for file processing, paired image e
 
 Start in **Focused view** with 11 core modules. Choose **All modules** to show every sidebar entry; opening an advanced page keeps its entry visible even in Focused view. `⌘K / Ctrl+K` finds objects and modules in either view, and existing deep links stay available.
 
-The workbench lists active queues first. Open a dataset to check its facts, or choose **Evidence** to compare samples. On narrow screens, expand **Filters and sorting** to open a saved slice. Use `J` and `K` in sample details to move between results, then `Esc` to return to the list. In **Labeling**, the task list gives way to the editor when you open a sample.
+The workbench lists active queues first. Open a dataset to check its facts, or choose **Evidence** to compare samples. On narrow screens, expand **Filters and sorting** to open a saved slice. Use `J` and `K` in sample details to move between results, then `Esc` to return to the list. If you change the selection after preparing a deletion, follow the plan link to review the original files separately in **Approvals**. In **Annotation workbench**, opening a sample gives the editor the full task area.
 
 | Lane | Start here | Expand when needed |
 | --- | --- | --- |
@@ -106,7 +106,7 @@ Loopback inference defaults to $0 in model accounting, excluding hardware and en
 | Explain a business metric | Inspect its definition version, source fields, parameterized SQL, and time range. Ask for a breakdown or follow the metric to its lineage. | [Ask data](docs/ASK.md) |
 | Review an Agent proposal | Inspect the affected objects, outbound scope, and cost. The Web UI and CLI handle approval and execution. | [Controlled actions](docs/ACTIONS.md) · [MCP](#mcp-and-models) |
 
-The bilingual UI includes a keyboard-driven evidence review panel, global search with `⌘K / Ctrl+K`, and a contextual Copilot with `⌘J / Ctrl+J`. [UI design](docs/design/UI-DIRECTION-B.md)
+The bilingual UI includes a keyboard-driven evidence review panel, global search with `⌘K / Ctrl+K`, and a contextual Copilot with `⌘J / Ctrl+J`. If you close Copilot or change context while its first conversation is being created, it keeps the unsent draft in this tab. Check the context before sending again. Reloading the page clears drafts. [UI design](docs/design/UI-DIRECTION-B.md)
 
 For labeling production, audio and video processing, LLM dataset checks, knowledge graphs, and semantic catalog imports, use the [documentation hub](docs/README.md) or browse the [documentation site](https://datakeel.jiawis.com/docs/).
 

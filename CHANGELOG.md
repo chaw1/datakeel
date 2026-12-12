@@ -33,6 +33,8 @@ All notable changes are documented here using the Keep a Changelog format.
 - Ignore out-of-range integers in individual model detections without dropping valid detections or usage. Normalize negative zero so browser exports reproduce the same replay digest.
 - Exact right and bottom edges stay inside the upright image when mapping downscaled predictions back to source pixels.
 
+- Align the annotation canvas center to whole screen pixels for precise keypoint placement. Reserve a drag area above the timeline so a new segment can overlap an existing one without moving it.
+- Keep the original files associated with each approval when evidence filters or selections change. Restore unsent Copilot drafts after an interrupted conversation setup, and prevent stale task lists from opening the wrong sample.
 - Preserved readable destructive approval controls on hover and keyboard focus. The pending count updates as soon as approvals arrive, even while recent runs are loading. Direct approval links now distinguish an unavailable plan from an empty queue. The copilot follows the selected dataset and version, and narrow navigation restores focus on close.
 - Quality reports and pre-review panels now show the same-label nesting rule in both English and Chinese.
 - Crop review sheets confine overlays to the right panel and map each axis at its rendered scale. Blind reviews omit overlay hints from the tool exchange sent to the model, including replays.
