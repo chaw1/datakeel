@@ -12,6 +12,8 @@ DATAKEEL_HOME=$(mktemp -d) uv run datakeel demo --port 8773
 
 Open <http://127.0.0.1:8773/> and wait for the initialization tasks to finish. The screenshots use **Chinese UI text and the Light theme**; choose 中文 to match them. English labels are included below. All data is generated, and IDs and timestamps vary between runs. The tour changes this temporary workspace. Press Ctrl+C in the launch terminal when finished; use the launcher again for a fresh replay.
 
+The sidebar starts in **Focused view**. Click **Focused view** to switch to **All modules** for Data catalog, Annotation workbench, Memory and other tools. You can also press ⌘K (macOS) or Ctrl+K and search for a module by name. On a phone, open the navigation menu first to see the sidebar.
+
 ## If you already have local configuration
 
 If you previously set `DATAKEEL_*` environment variables, replace the one-line launcher with this isolated launch. It clears inherited database, storage, and model settings and creates a fresh temporary directory for the tour. Only the explicitly configured sandbox image and runtime endpoint are retained; execution is forced to `container` and the development subprocess backend is disabled. For section 11, build the image and export its digest before running this launcher.
@@ -41,21 +43,21 @@ PY
 
 ## 1. Workbench: find the objects behind the status (30 seconds)
 
-Open Workbench (工作台). Confirm that active pipelines have returned to zero, then inspect pending approvals, recent actions, and quality alerts. Recent actions link to their details, so you do not need to remember IDs.
+Open Workbench (工作台) and wait for active pipelines to reach zero. Check the approval and quality alert counts. When the queues are empty, the six datasets, file counts and quality scores appear directly below the totals. Open a row under Recent action runs (最近动作运行) to see which object it affected.
 
-![Workbench with an empty running queue and recent actions](images/demo/01-workbench.jpg)
+![Workbench totals, file counts and quality scores for six datasets, and recent runs](images/demo/01-workbench.jpg)
 
 ## 2. Review a sample and create a version (2 minutes)
 
-Open Evidence (证据), confirm that Evidence dataset (证据数据集) is `Paired scenes · evidence demo`, and click Find pedestrian annotation gaps (查找行人标注缺口). Page through the results to find and inspect `val/scene-0817/image.png`. The drawer combines the image, caption, annotations, and assertion matrix. Unknown evidence is distinct from measured absence.
+Open Evidence (证据) and select `Paired scenes · evidence demo`. On a narrow screen, expand Filters and sorting (筛选与排序). Click Find pedestrian annotation gaps (查找行人标注缺口). The matrix in the results distinguishes confirmed absence from unknown evidence. Page through the results to find `scene-0817/image.png` in the `val` split. Open it and check the full path `val/scene-0817/image.png`. Switch between the annotated and original images in the drawer and check the assertions against the caption.
 
-![Sample image, caption, and assertion matrix](images/demo/02a-evidence-overview.jpg)
+![Annotated image, caption and assertions awaiting review in the sample drawer](images/demo/02a-evidence-overview.jpg)
 
 On the `mentions` assertion for a person, click Locate evidence (定位证据) to highlight its caption anchor, then Accept assertion (接受断言). The decision is recorded separately, preserving the extracted evidence.
 
 ![Accepted mentions assertion with its evidence anchors](images/demo/02-evidence-review.jpg)
 
-Press Esc, select this sample, and click Create version (生成版本). Open the dataset from Data library (数据库) and choose Versions (版本). The new version contains the one selected file; earlier manifests remain available.
+Press Esc to close the drawer, select this sample, then click Create version (生成版本). Open the dataset from Data library (数据库) and choose Versions (版本). The header counts all 1,000 files in the dataset. The Candidate version (交付候选版本) lists the single selected file. The Baseline version (对比基线版本) lists 1,000 files. The 999 removals count entries omitted from the new manifest. The source files and previous manifests remain available.
 
 ![Dataset versions including the new single-file selection](images/demo/03-created-version.jpg)
 
@@ -87,7 +89,7 @@ After execution, open the lineage receipt (查看血缘回执). The relations vi
 
 ## 4. Understand a number through the data catalog (1 minute)
 
-Open Data catalog (数据目录), expand `ecommerce`, and select `ecommerce/main/orders`. Open Downstream impact (下游影响) for `paid_amount`. The view shows that `retail_revenue` depends on this amount field: the business definition has a concrete source.
+In All modules, open Data catalog (数据目录), expand `ecommerce`, and select `ecommerce/main/orders`. Open Downstream impact (下游影响) for `paid_amount`. The view shows that `retail_revenue` depends on this amount field: the business definition has a concrete source.
 
 ![Downstream metric dependency of paid_amount](images/demo/07-catalog.jpg)
 
@@ -125,7 +127,7 @@ Return to Ask and enter `上个季度华东区零售额是多少`. Submit the sa
 
 ## 7. Find the object again with ⌘K / Ctrl+K (30 seconds)
 
-Press ⌘K on macOS or Ctrl+K elsewhere, type `retail_revenue`, select Retail revenue (零售额 in Chinese), and press Enter to open the metric object. In English, the object title, breadcrumb, relationship card and approval sheet use the same name; objects without a translation keep their original names. The Chinese interface retains its existing labels.
+Press ⌘K on macOS or Ctrl+K elsewhere, type `retail_revenue` in **Object name, module or ID**, select Retail revenue (零售额 in Chinese), and press Enter to open the metric object. In English, the object title, breadcrumb, relationship card and approval sheet use the same name; objects without a translation keep their original names. The Chinese interface retains its existing labels.
 
 ![Command palette finding a metric by ID](images/demo/14-command-palette.jpg)
 
@@ -195,7 +197,7 @@ JSON
 
 Read [filter_lines.py](../examples/custom_operators/filter_lines.py) and copy the entire file. Refresh the browser and open **Custom operators**. Enter `filter_lines`, select **Text**, paste the complete source, and **Submit for code review**. The sheet shows all source lines, SHA-256 and static findings. Review them and choose **Approve and register custom operator code**. An absence of findings does not establish safety; containment still comes from the container.
 
-Under **Approved versions**, select `Custom operator demo`, enter `{"contains":"keep"}` and choose **Run in pipeline**. Wait for the worker, then refresh. Check the successful sandbox record, exit reason and actual image digest. In **Data library**, open this dataset's **Relations** and inspect the custom operator lineage event. Its `code_hash` must equal the complete reviewed hash; inspect the parameter digest and resource usage too. The generated `filtered-0.txt` contains only `keep first` and `keep third`.
+Under **Approved versions**, select `Custom operator demo`, enter `{"contains":"keep"}` and choose **Run in pipeline**. Wait for the worker, then refresh. Check the successful sandbox record, exit reason and actual image digest. In **Data library**, open this dataset and choose **Trace → Relations**. Inspect the custom operator lineage event. Its `code_hash` must equal the complete reviewed hash; inspect the parameter digest and resource usage too. The generated `filtered-0.txt` contains only `keep first` and `keep third`.
 
 Add a comment to the source and submit it again. Check that the new sheet has another hash while the original approved version remains. The changed code needs another approval before it can run. A second example, [tag_images.py](../examples/custom_operators/tag_images.py), labels generated images with `{"label":"generated-fixture"}`. See the [custom operator reference](CUSTOM_OPERATORS.md) for contracts, CLI, validation and threat-model limits. This section is separate from the existing screenshot replay script below.
 
@@ -203,7 +205,7 @@ Add a comment to the source and submit it again. Check that the new sheet has an
 
 Return to **Evidence** and select the same generated paired dataset used in step 2. Find the pedestrian annotation gaps again, select a sample and click **Create version**. Clear the selection, select that same sample plus one additional sample and create another version. These are two independent frozen selections; use their actual IDs in **Data library → dataset → Versions**.
 
-Select the single-file version as **Before version** and the two-file version as **After version**, then click **Compare versions**. Inspect **Added**, **Removed**, **Content changed**, **Metadata only** and **Unchanged**, along with annotation, quality and evidence decision summaries. The two selections naturally demonstrate added and unchanged files; the other categories may have zero counts.
+Scroll past **Dataset delivery review** to the **Compare versions** section. Select the single-file version as **Before version** and the two-file version as **After version**, then click **Compare versions**. Inspect **Added**, **Removed**, **Content changed**, **Metadata only** and **Unchanged**, along with annotation, quality and evidence decision summaries. The two selections naturally demonstrate added and unchanged files; the other categories may have zero counts.
 
 Expand **Publish a release**, select the two-file version, use tag `v1.0.0` and enter `Reviewed generated samples` as the release notes. Click **Review release plan**, inspect the source version and frozen file impact, then **Approve and publish release**. Expand `v1.0.0` in **Releases** and click **Export delivery package**. Save the download as `delivery.tar.gz`.
 
@@ -233,7 +235,7 @@ See the [quality-rule reference](QUALITY_RULES.md) for YAML, UTC cron, timeouts 
 
 ## 15. Review annotation agreement and sampling acceptance (1 minute)
 
-Open the dataset **Aster harbor · annotation quality demo** and choose the **Annotation quality** tab. The top card compares three fictional reviewers: Fleiss' κ, Krippendorff's α, pairwise Cohen's κ with raw agreement, and an expandable K×K confusion matrix, followed by box match rate, mean IoU and span F1. Select **Initial harbor annotations** in the batch list: **Sampling acceptance** shows the approved AQL 6.5 rejection (sample 8, Ac 1, 2 defective), and **Suspected annotation errors** lists 19 review items with reasons and evidence, exportable as rework JSON or CSV. Switch back to **Reworked harbor annotations**: the rework comparison shows 19 corrected findings, 1 new finding, and both rejected units changed.
+Open the dataset **Aster harbor · annotation quality demo** and choose **Review → Annotation quality**. The top card compares three fictional reviewers: Fleiss' κ, Krippendorff's α, pairwise Cohen's κ with raw agreement, and an expandable K×K confusion matrix, followed by box match rate, mean IoU and span F1. Select **Initial harbor annotations** in the batch list: **Sampling acceptance** shows the approved AQL 6.5 rejection (sample 8, Ac 1, 2 defective), and **Suspected annotation errors** lists 19 review items with reasons and evidence, exportable as rework JSON or CSV. Switch back to **Reworked harbor annotations**: the rework comparison shows 19 corrected findings, 1 new finding, and both rejected units changed.
 
 ![Annotation agreement, inspection history and rework comparison](images/demo/21-annotation-quality.jpg)
 
@@ -241,7 +243,7 @@ See the [annotation quality reference](ANNOTATION_QA.md) for metric definitions,
 
 ## 16. Generate a cited dataset datasheet (2 minutes)
 
-Open **Data library**, choose **Paired scenes · evidence demo**, and select **Datasheet**. Under **Dataset version**, choose **Version 1**, the imported version that carries the evidence assertions. Keep English and **Offline template**, click **Generate draft**, review the reversible plan, then choose **Execute action**. The document has all seven chapters; Motivation, Uses and Distribution say that the platform has no record. Hover over a sentence to see its source fact, then click it to expand the fact ID, source object, field, value and recording time. Expand **Removed sentences**: the template keeps every sentence. Download the Markdown and HTML files; the HTML keeps a citation on every sentence.
+Open **Data library**, choose **Paired scenes · evidence demo**, and select **Delivery → Datasheet**. Under **Dataset version**, choose **Version 1**, the imported version that carries the evidence assertions. Keep English and **Offline template**, click **Generate draft**, review the reversible plan, then choose **Execute action**. The document has all seven chapters; Motivation, Uses and Distribution say that the platform has no record. Hover over a sentence to see its source fact, then click it to expand the fact ID, source object, field, value and recording time. Expand **Removed sentences**: the template keeps every sentence. Download the Markdown and HTML files; the HTML keeps a citation on every sentence.
 
 Because the demo pipeline already created Version 2, this datasheet shows **Out of date**. Choose **Publish datasheet**: it prepares an approval sheet and publishes only after you approve. Then choose **Regenerate for latest version**, execute the plan, and pick the Version 1 document under **Compare with a saved datasheet**. **Changes between the two datasheets** lists the changed chapters and facts above the two documents shown side by side. To try the model path without credentials, select **Configured model** with **Offline fake**; the plan is queued under **Runs** and the result appears after **Refresh datasheets**. Finally switch the interface to Chinese, open **Images and diagrams · knowledge graph demo**, and generate a Chinese datasheet that cites the graph entities. See the [datasheet reference](DATASHEETS.md) for citation and model boundaries. This section is a manual walkthrough; the screenshot replay below covers the earlier sections, and `npm run smoke:ui` exercises this one.
 
@@ -259,7 +261,7 @@ Under **Export training data**, select COCO, YOLO, ImageFolder, HuggingFace imag
 
 Create an independent generated JSONL dataset with one valid conversation, one exact repeat, a preference pair with identical answers, and a record containing the reserved example address `reviewer@example.test`. Import your own generated evaluation questions as a text file in that same dataset. The [training-data guide](LLM_DATA.md) includes accepted formats and the HTTP import/analysis interfaces; no benchmark content or model is required.
 
-Open **Data library → your dataset → Text data governance**. Expand **Register your evaluation set**, give the set a name, select the imported evaluation file and register it. The new set is selected for checking. Keep automatic format detection and click **Analyze and preview cleaning**. Inspect rule counts, the language distribution, duplicate groups and evaluation hits. In **Redacted record samples**, the address appears as a highlighted `[EMAIL]`; bad records show file and line plus a drop reason. Download the complete decision ledger to inspect every keep/drop/redact decision. The dataset still has its original version.
+Open **Data library → your dataset → Review → Text data governance**. Expand **Register your evaluation set**, give the set a name, select the imported evaluation file and register it. The new set is selected for checking. Keep automatic format detection and click **Analyze and preview cleaning**. Inspect rule counts, the language distribution, duplicate groups and evaluation hits. In **Redacted record samples**, the address appears as a highlighted `[EMAIL]`; bad records show file and line plus a drop reason. Download the complete decision ledger to inspect every keep/drop/redact decision. The dataset still has its original version.
 
 Switch between English/Chinese and Light/Dark to inspect the same report. Choose **Review cleaning plan**, verify the frozen source version and plan digest, then **Approve and create a cleaned training version**. The receipt links to lineage; **Versions** keeps the original manifest and adds the cleaned one. Generate a new offline datasheet for an analyzed version to inspect cited training facts. The automated tour creates its own generated seven-record fixture and exercises this entire approval path.
 

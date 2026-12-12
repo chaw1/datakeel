@@ -53,9 +53,10 @@ export async function evidenceTour({
     name: "样本证据详情",
     exact: true,
   });
+  await dialog.locator(".assertion-review-card").first().waitFor();
   await capture(
     "02a-evidence-overview",
-    "打开 scene-0817，查看原图、caption、证据矩阵与断言来源",
+    "打开 scene-0817，查看标注图、caption、审核断言与来源事件",
     { filename, pageNumber },
   );
   const card = dialog.getByRole("article", {
@@ -70,11 +71,18 @@ export async function evidenceTour({
   await card.getByRole("button", { name: "接受断言", exact: true }).click();
   const reviewRun = await (await decision).json();
   assert.equal(reviewRun.status, "SUCCEEDED");
-  await dialog
-    .locator(
-      `.assertion-review-card.accepted[data-assertion-id="${assertion.id}"]`,
-    )
-    .waitFor();
+  const accepted = dialog.locator(
+    `.assertion-review-card.accepted[data-assertion-id="${assertion.id}"]`,
+  );
+  await accepted.waitFor();
+  // Decisions reorder the review queue. Keep the reviewed item in the picture.
+  await accepted.evaluate((item) => item.scrollIntoView({ block: "center" }));
+  const bounds = await accepted.boundingBox();
+  assert.ok(
+    bounds &&
+      bounds.y >= 0 &&
+      bounds.y + bounds.height <= page.viewportSize().height,
+  );
   await capture(
     "02-evidence-review",
     "查找行人标注缺口，打开 scene-0817，定位并接受 mentions 断言",
@@ -102,6 +110,11 @@ export async function evidenceTour({
   assert.ok(version);
   await page.goto(`${base.origin}/#/object/dataset/${dataset.id}?tab=versions`);
   await page.locator(".object-body").waitFor();
+  const candidate = page.getByRole("combobox", {
+    name: "交付候选版本",
+    exact: true,
+  });
+  assert.equal(await candidate.inputValue(), version.id);
   await capture(
     "03-created-version",
     "勾选已审样本，生成版本，再打开数据集的版本页",
@@ -155,6 +168,11 @@ export async function evidenceTour({
   );
   assert.ok(plan && plan.impact.object_count > 0);
   assert.equal((await api("/api/actions/runs")).length, beforeRuns.length);
+  const planSelector = `.approval-sheet[data-plan-id="${plan.id}"]`;
+  const proposal = page.locator(".conversation-turn").filter({
+    has: page.locator(planSelector),
+  });
+  await proposal.getByText(plan.plan_digest, { exact: true }).waitFor();
   await capture(
     "04-agent-proposal",
     "新建 fake 会话，查询证据后请求删除；确认只产生待签批计划",
@@ -164,10 +182,16 @@ export async function evidenceTour({
       planId: plan.id,
       objectCount: plan.impact.object_count,
     },
+    proposal.locator(".user-message"),
   );
   await page.goto(`${base.origin}/#/approvals`);
-  const sheet = page.locator(`.approval-sheet[data-plan-id="${plan.id}"]`);
-  await sheet.waitFor();
+  // The outgoing conversation also renders this plan during the route change.
+  const sheet = page.locator(".approval-grid").locator(planSelector);
+  await sheet.getByText(plan.plan_digest, { exact: true }).waitFor();
+  assert.equal(
+    await sheet.locator(".approval-objects li").count(),
+    plan.impact.object_count,
+  );
   await capture(
     "05-approval-sheet",
     "打开审批待办，核对受影响对象、不可逆提示与计划摘要",

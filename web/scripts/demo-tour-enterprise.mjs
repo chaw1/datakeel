@@ -33,9 +33,11 @@ export async function enterpriseTour({ page, base, capture, report }) {
     .locator(".catalog-nested-tables button")
     .filter({ has: page.getByText("ecommerce/main/orders", { exact: true }) })
     .click();
-  await page
-    .getByRole("button", { name: "下游影响: paid_amount", exact: true })
-    .click();
+  const impact = page.getByRole("button", {
+    name: "下游影响: paid_amount",
+    exact: true,
+  });
+  await impact.click();
   await page
     .getByRole("region", { name: "下游影响", exact: true })
     .getByText("retail_revenue", { exact: true })
@@ -44,7 +46,7 @@ export async function enterpriseTour({ page, base, capture, report }) {
     "07-catalog",
     "数据目录中打开 ecommerce → orders，查看 paid_amount 的下游指标依赖",
     {},
-    page.getByRole("region", { name: "下游影响", exact: true }),
+    page.getByRole("table").filter({ has: impact }),
   );
   await page.goto(`${base.origin}/#/ask`);
   const original = await ask(question);

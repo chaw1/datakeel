@@ -194,7 +194,7 @@ try {
   };
   await page.goto(`${base.origin}/#/workbench`);
   await appearance(page, "zh", "light");
-  await page.locator(".workbench-section").first().waitFor();
+  await page.locator(".workbench-landing").first().waitFor();
   await capture("01-workbench", "打开工作台，查看完成的流水线与工作区摘要", {
     completedTasks: tasks.length,
   });
@@ -204,7 +204,7 @@ try {
     process.platform === "darwin" ? "Meta+k" : "Control+k",
   );
   const search = page.getByRole("combobox", {
-    name: "对象名称或 ID",
+    name: "对象名称、模块或 ID",
     exact: true,
   });
   await search.fill("retail_revenue");
@@ -269,7 +269,7 @@ try {
         name,
         "登记生成的评测题，检查文本数据治理的脱敏报告及浅深主题",
         {},
-        panel,
+        panel.locator(".llm-data-history"),
       ),
   });
   assert.deepEqual(report.blockedRequests, []);
