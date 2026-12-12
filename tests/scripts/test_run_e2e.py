@@ -6,11 +6,13 @@
 from __future__ import annotations
 
 import json
+import signal
 import socket
 import subprocess
 import sys
 import time
 from pathlib import Path
+from unittest.mock import Mock, call
 
 import pytest
 
@@ -88,6 +90,53 @@ def test_failed_and_timed_out_stages_propagate(tmp_path: Path) -> None:
         run_step([sys.executable, "-c", "raise SystemExit(2)"], tmp_path, env, log, 5)
     with pytest.raises(subprocess.TimeoutExpired):
         run_step([sys.executable, "-c", "import time; time.sleep(60)"], tmp_path, env, log, 1)
+
+
+def test_exiting_group_does_not_mask_journey_failure(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """After a denied final signal, only check existence until the group disappears."""
+    process = Mock(pid=42)
+    kill = Mock(side_effect=[None, PermissionError(), PermissionError(), ProcessLookupError()])
+    failure = RuntimeError("journey failed")
+    monkeypatch.setattr("scripts.e2e_local.subprocess.Popen", Mock(return_value=process))
+    monkeypatch.setattr("scripts.e2e_local.os.killpg", kill)
+    with (
+        pytest.raises(RuntimeError, match="journey failed"),
+        child(["driver"], tmp_path, {}, tmp_path / "driver.log"),
+    ):
+        raise failure
+    assert kill.call_args_list == [
+        call(process.pid, signal.SIGTERM),
+        call(process.pid, signal.SIGKILL),
+        call(process.pid, 0),
+        call(process.pid, 0),
+    ]
+
+
+@pytest.mark.parametrize("denied", [True, False])
+def test_cleanup_fails_when_group_cannot_be_confirmed_gone(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, *, denied: bool
+) -> None:
+    """A live group or persistent access denial must preserve the original cleanup error."""
+    process = Mock(pid=42)
+    failure = PermissionError("final signal denied")
+
+    def signal_group(pid: int, sig: int) -> None:
+        assert pid == process.pid
+        if sig == signal.SIGKILL:
+            raise failure
+        if sig == 0 and denied:
+            raise PermissionError
+
+    monkeypatch.setattr("scripts.e2e_local.subprocess.Popen", Mock(return_value=process))
+    monkeypatch.setattr("scripts.e2e_local.os.killpg", signal_group)
+    with (
+        pytest.raises(PermissionError) as caught,
+        child(["driver"], tmp_path, {}, tmp_path / "log"),
+    ):
+        pass
+    assert caught.value is failure
 
 
 def test_cli_default_and_explicit_paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

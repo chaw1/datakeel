@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+    from collections.abc import Generator, Sequence
 
 ROOT = Path(__file__).resolve().parents[1]
 HOST = "127.0.0.1"
@@ -28,7 +28,7 @@ STOP_TIMEOUT = 8
 
 
 @contextmanager
-def workspace() -> Iterator[Path]:
+def workspace() -> Generator[Path]:
     """Provide a new private working directory for one run, including on failure."""
     with tempfile.TemporaryDirectory(prefix="datakeel-e2e-state-", dir="/tmp") as directory:
         yield Path(directory).resolve()
@@ -78,6 +78,22 @@ def _signal_group(pid: int, sig: signal.Signals) -> None:
         os.killpg(pid, sig)
 
 
+def _group_disappeared(pid: int) -> bool:
+    # On macOS the last helper can briefly yield EPERM as it exits. Probe with
+    # signal zero so a recycled group ID never receives another cleanup signal.
+    for delay in (0, 0.002, 0.008, 0.02, 0.05, 0.1):
+        if delay:
+            time.sleep(delay)
+        try:
+            os.killpg(pid, 0)
+        except ProcessLookupError:
+            return True
+        except PermissionError:
+            continue
+        return False
+    return False
+
+
 def _stop(process: subprocess.Popen[bytes]) -> None:
     # Playwright launches Chromium in its own group. A second TERM asks a driver
     # stuck in graceful close to force-kill that browser tree before we stop Node.
@@ -92,7 +108,11 @@ def _stop(process: subprocess.Popen[bytes]) -> None:
         _signal_group(process.pid, signal.SIGKILL)
         process.wait()
     # The leader may have exited before a subprocess in the same group.
-    _signal_group(process.pid, signal.SIGKILL)
+    try:
+        _signal_group(process.pid, signal.SIGKILL)
+    except PermissionError:
+        if not _group_disappeared(process.pid):
+            raise
 
 
 @contextmanager
@@ -101,7 +121,7 @@ def child(
     work: Path,
     env: dict[str, str],
     log: Path,
-) -> Iterator[subprocess.Popen[bytes]]:
+) -> Generator[subprocess.Popen[bytes]]:
     """Capture output and reap this process group even on timeout or interruption."""
     with log.open("wb") as stream:
         process = subprocess.Popen(  # noqa: S603  # Local commands, no shell.
