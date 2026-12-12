@@ -20,6 +20,7 @@ All notable changes are documented here using the Keep a Changelog format.
 
 ### Fixed
 
+- Project detection coordinates directly from their declared grid to source pixels. Exact one-pixel boxes and boxes at an integer area cutoff survive conversion. Stored proposals keep their original decisions.
 - Check label IDs before pricing or sending tiled detection requests. Classification-only runs ignore unsolicited boxes when merging tile replies.
 - Offline review selection rejects conflicting source images, revision links and proposal coordinates when combining rows with production evidence.
 - Browser test cleanup preserves the original test failure when a permission error is followed by confirmed process group exit on macOS.

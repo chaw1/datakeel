@@ -3,23 +3,22 @@
 
 """Validate untrusted model JSON into source-pixel boxes and labels, recording every drop.
 
-Coordinates go through the shared P11 conversion (``to_pixels``) for the view that was sent,
-are mirrored back when the view was mirrored, checked against that view's bounds, and only
-then scaled to the source image. Out-of-bounds and degenerate boxes are dropped with a reason.
+Check and unmirror coordinates in the provider's grid, then project once into native
+pixels. Out-of-bounds and degenerate boxes are dropped with a reason.
 """
 
 import json
 import math
+from fractions import Fraction
 from typing import NamedTuple, cast
 
 from pydantic import JsonValue
 
-from datakeel.core.transcription_coordinates import to_pixels
 from datakeel.core.transcription_models import CoordinateSpace
 from datakeel.prelabel.images import SentImage
 
 Box = tuple[float, float, float, float]
-_MIN_SIDE = 1.0
+_MIN_SIDE = 1
 BOX_KEYS = ("box", "bbox_2d", "bbox")
 
 
@@ -116,24 +115,31 @@ def _coordinates(value: JsonValue) -> Box | None:
 
 def source_box(raw: Box, view: SentImage, space: CoordinateSpace) -> tuple[Box | None, str]:
     """Map one model box to source pixels, or return the drop reason."""
-    x1, y1, x2, y2 = to_pixels(raw, view.width, view.height, space)
+    # Normalized coordinates span a square grid even for a rectangular, resized tile.
+    if space != "pixel":
+        units = 1000 if space == "normalized_1000" else 1
+        view = view._replace(width=units, height=units)
+    # Preserve decimal grid positions through mirroring and scaling. For example,
+    # 35 / 1000 * 200 in binary floats makes [35, 40] narrower than one pixel.
+    x1, y1, x2, y2 = (Fraction(str(value)) for value in raw)
     if x2 <= x1 or y2 <= y1:
         return None, "degenerate"
     if x1 < 0 or y1 < 0 or x2 > view.width or y2 > view.height:
         return None, "out_of_bounds"
+    # At a large tile offset, a genuinely subpixel width can round up to a full pixel.
+    scale_x = Fraction(view.source_width, view.width)
+    scale_y = Fraction(view.source_height, view.height)
+    if (x2 - x1) * scale_x < _MIN_SIDE or (y2 - y1) * scale_y < _MIN_SIDE:
+        return None, "degenerate"
     if view.mirrored:
         x1, x2 = view.width - x2, view.width - x1
-    scale_x = view.source_width / view.width
-    scale_y = view.source_height / view.height
-    # An exact image boundary can overshoot by one ulp after a divide and multiply.
-    right = float(view.source_width) if x2 == view.width else x2 * scale_x
-    bottom = float(view.source_height) if y2 == view.height else y2 * scale_y
     box = (
-        view.origin_x + x1 * scale_x,
-        view.origin_y + y1 * scale_y,
-        view.origin_x + right,
-        view.origin_y + bottom,
+        float(view.origin_x + x1 * scale_x),
+        float(view.origin_y + y1 * scale_y),
+        float(view.origin_x + x2 * scale_x),
+        float(view.origin_y + y2 * scale_y),
     )
+    # Stored float coordinates must also satisfy the replay geometry contract.
     if box[2] - box[0] < _MIN_SIDE or box[3] - box[1] < _MIN_SIDE:
         return None, "degenerate"
     return box, ""
