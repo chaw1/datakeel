@@ -1,11 +1,8 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 
-import { executePlan } from "../../api/actions";
-import { post } from "../../api/client";
 import { getEvidence } from "../../api/evidence";
 import { Button, Surface } from "../../components/ui";
 import { useI18n } from "../../i18n/useI18n";
-import { useCompositionGuard } from "../../lib/useCompositionGuard";
 import { ActionReceipt } from "../actions/ActionReceipt";
 import { PlanCard } from "../actions/PlanCard";
 import { useEvidenceSelection } from "../copilot/viewSelection";
@@ -18,19 +15,15 @@ import { EvidenceQueryState } from "./EvidenceQueryState";
 import { EvidenceResults } from "./EvidenceResults";
 import { EvidenceSelectionBar } from "./EvidenceSelectionBar";
 import { EvidenceSlices } from "./EvidenceSlices";
-import { exactSelection, initialFilters } from "./query";
+import { initialFilters } from "./query";
+import { useEvidenceActions } from "./useEvidenceActions";
 import { useEvidenceQuery } from "./useEvidenceQuery";
 import { VectorEvidence } from "./VectorEvidence";
 import "./evidence-compact.css";
 import "./evidence-polish.css";
 
 import type { EvidenceFilters as Filters } from "./query";
-import type {
-  ActionPlan,
-  ActionRun,
-  Dataset,
-  EvidenceSample,
-} from "../../api/types";
+import type { Dataset, EvidenceSample } from "../../api/types";
 import type { LineageTarget } from "../../app/navigation";
 
 export function EvidenceExplorer({
@@ -45,17 +38,25 @@ export function EvidenceExplorer({
   dataset?: Dataset;
 }) {
   const { t } = useI18n();
-  const isComposing = useCompositionGuard();
   const [filters, setFilters] = useState(initialFilters);
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
-  const [revision, setRevision] = useState(0);
-  const [selected, setSelected] = useState<EvidenceSample[]>([]);
-  const selectionEpoch = useRef(0);
   const [detail, setDetail] = useState<EvidenceSample | null>(null);
-  const [plan, setPlan] = useState<ActionPlan | null>(null);
-  const [run, setRun] = useState<ActionRun | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const {
+    revision,
+    reload,
+    refresh,
+    selected,
+    select,
+    selectionEpoch,
+    selection,
+    clearSelection,
+    busy,
+    error,
+    act,
+    review,
+    resolved,
+    receipts,
+  } = useEvidenceActions(onDataChanged);
   const resource = useEvidenceQuery(
     datasetId,
     filters,
@@ -64,58 +65,15 @@ export function EvidenceExplorer({
   );
   const result = resource.value;
   useEvidenceSelection(datasetId, result?.items, selected, detail);
-  const selection = exactSelection(selected);
-  function clearSelection() {
-    selectionEpoch.current++;
-    setSelected([]);
-  }
-  function refresh() {
-    clearSelection();
-    setRevision((value) => value + 1);
-    onDataChanged();
-  }
   function filter(value: Filters) {
     setFilters(value);
     setCursors([null]);
     clearSelection();
-    setError("");
   }
   function loadSlice(value: Filters) {
     filter(value);
     setDetail(null);
-    setRevision((current) => current + 1);
-  }
-  async function act(
-    action:
-      "create_version_from_selection" | "quarantine_files" | "delete_files",
-  ) {
-    if (!selection || busy || isComposing()) return;
-    setBusy(true);
-    setError("");
-    setPlan(null);
-    setRun(null);
-    try {
-      const prepared = await post<ActionPlan>(
-        `/api/actions/${action}/prepare`,
-        { selection },
-      );
-      if (
-        action === "delete_files" ||
-        !prepared.reversible ||
-        prepared.external
-      )
-        setPlan(prepared);
-      else {
-        const outcome = await executePlan(prepared);
-        setRun(outcome);
-        if (outcome.status === "SUCCEEDED") refresh();
-        else setError(outcome.error || t("evActionFailed"));
-      }
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason));
-    } finally {
-      setBusy(false);
-    }
+    reload();
   }
   return (
     <div className="evidence-explorer">
@@ -145,15 +103,14 @@ export function EvidenceExplorer({
               )
             )
               throw new Error(t("vecRestart"));
-            setSelected((items) =>
-              items.some(
+            if (
+              !selected.some(
                 (item) =>
                   item.asset_ref.asset_id === sample.asset_ref.asset_id &&
                   item.source_version === sample.source_version,
               )
-                ? items
-                : [...items, sample],
-            );
+            )
+              select([...selected, sample]);
           }}
         />
       </EvidenceFilters>
@@ -172,7 +129,7 @@ export function EvidenceExplorer({
             variant="ghost"
             onClick={() => {
               clearSelection();
-              setRevision((value) => value + 1);
+              reload();
             }}
           >
             {t("refreshDataset")}
@@ -204,12 +161,7 @@ export function EvidenceExplorer({
             {error}
           </p>
         )}
-        <EvidenceQueryState
-          {...resource}
-          onRetry={() => {
-            setRevision((value) => value + 1);
-          }}
-        />
+        <EvidenceQueryState {...resource} onRetry={reload} />
         {result && (
           <>
             {result.truncated && (
@@ -222,7 +174,7 @@ export function EvidenceExplorer({
               <EvidenceResults
                 items={result.items}
                 selected={selected}
-                onSelect={setSelected}
+                onSelect={select}
                 onInspect={setDetail}
                 showFootnotes={!detail}
               />
@@ -263,19 +215,40 @@ export function EvidenceExplorer({
           </>
         )}
       </Surface>
-      {run && <ActionReceipt run={run} onOpenReceipt={onOpenReceipt} />}
-      {plan && (
+      {receipts.map((run) => (
+        <ActionReceipt key={run.id} run={run} onOpenReceipt={onOpenReceipt} />
+      ))}
+      {review && (
         <div className="evidence-pending-plan">
-          <p role="status">{t("evPendingDelete")}</p>
-          <PlanCard
-            key={plan.id}
-            plan={plan}
-            onOpenReceipt={onOpenReceipt}
-            onResolved={(outcome) => {
-              if (outcome?.status === "SUCCEEDED") refresh();
-            }}
-            onInvalidated={clearSelection}
-          />
+          {review.state === "current" ? (
+            <p role="status">{t("evPendingDelete")}</p>
+          ) : (
+            review.state !== "resolved" && (
+              <p role="status">
+                {t("evPreviousSelection")}{" "}
+                <a
+                  href={`#/approvals?${new URLSearchParams({ plan: review.plan.id })}`}
+                >
+                  {t("reviewSingleApproval")} · {review.plan.id.slice(0, 8)}
+                </a>
+              </p>
+            )
+          )}
+          {review.state !== "link" && (
+            <fieldset disabled={review.state === "detached"}>
+              <PlanCard
+                key={review.plan.id}
+                plan={review.plan}
+                onOpenReceipt={onOpenReceipt}
+                onResolved={(outcome) => {
+                  resolved(review, outcome);
+                }}
+                onInvalidated={() => {
+                  if (selectionEpoch.current === review.epoch) clearSelection();
+                }}
+              />
+            </fieldset>
+          )}
         </div>
       )}
       {detail && (

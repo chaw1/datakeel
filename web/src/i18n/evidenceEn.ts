@@ -129,6 +129,9 @@ export const evidenceEn = {
   evSource: "Source",
   evState: "State",
   evDirectDistance: "Direct distance: {distance}",
+  evPreviousSelection:
+    "This plan belongs to an earlier selection. Review it separately in Approvals.",
+  evSelectionChanged: "The selection changed. The previous action did not run.",
   evPendingDelete: "Deletion is waiting for your approval below.",
   vecTitle: "Vector evidence",
   vecIntro:

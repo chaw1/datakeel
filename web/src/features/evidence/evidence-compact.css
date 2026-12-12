@@ -500,3 +500,10 @@
     width: 100%;
   }
 }
+
+.evidence-pending-plan > fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
