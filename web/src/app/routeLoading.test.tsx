@@ -2,6 +2,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
+import { ontology } from "../test/actionFixtures";
+
 import App from "./App";
 
 function pendingChunk() {
@@ -13,7 +15,9 @@ function pendingChunk() {
 }
 
 beforeEach(() => {
-  vi.stubGlobal("fetch", () => Promise.resolve(Response.json([])));
+  vi.stubGlobal("fetch", (path: string) =>
+    Promise.resolve(Response.json(path === "/api/ontology" ? ontology : [])),
+  );
 });
 
 it("keeps the shell interactive while loading a deep link, then renders its filter", async () => {
@@ -64,7 +68,10 @@ it("requests workflows on navigation and keeps the workbench visible until the m
 
   chunk.finish();
   expect(
-    await main.findByRole("heading", { level: 1, name: "Workflows" }),
+    await main.findByText("No workflow definitions are available."),
+  ).toBeVisible();
+  expect(
+    main.getByRole("heading", { level: 1, name: "Workflows" }),
   ).toBeVisible();
   expect(workbench).not.toBeInTheDocument();
 });
