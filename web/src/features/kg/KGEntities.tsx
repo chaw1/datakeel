@@ -11,7 +11,7 @@ export function KGEntities({
 }) {
   const { t } = useI18n();
   return (
-    <div className="table-scroll">
+    <div className="table-scroll kg-scroll">
       <table>
         <thead>
           <tr>

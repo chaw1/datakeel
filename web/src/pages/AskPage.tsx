@@ -132,27 +132,27 @@ export function AskPage({
   }
   return (
     <div className="ask-page">
-      <PageHeader
-        eyebrow={t("askNav")}
-        title={`${t("askTitle")} · ${String(savedAnswers.length)}`}
-      />
-      <AskConversations
-        key={actor}
-        actor={actor}
-        activeId={conversationId}
-        disabled={waiting}
-        onBusyChange={setConversationBusy}
-        onOpen={openConversation}
-        onNew={newConversation}
-        onDeleted={(id) => {
-          if (id === conversationId) newConversation();
-        }}
-      />
+      <PageHeader title={`${t("askTitle")} · ${String(savedAnswers.length)}`} />
       <AskComposer
         key={hash}
         initialQuestion={prefill.get("question") ?? ""}
         initialMetricId={prefill.get("metric") ?? undefined}
         initialActor={actor}
+        answered={!!answer}
+        conversations={
+          <AskConversations
+            key={actor}
+            actor={actor}
+            activeId={conversationId}
+            disabled={waiting}
+            onBusyChange={setConversationBusy}
+            onOpen={openConversation}
+            onNew={newConversation}
+            onDeleted={(id) => {
+              if (id === conversationId) newConversation();
+            }}
+          />
+        }
         busy={busy}
         disabled={conversationBusy}
         onActorChange={(nextActor) => {
@@ -282,9 +282,6 @@ export function AskPage({
       )}
       {!answer && !waiting && !error && (
         <Surface className="ask-empty">
-          <span className="ask-empty-symbol" aria-hidden="true">
-            ?
-          </span>
           <h2>{t("askEmptyTitle")}</h2>
           <p>{t("askEmptyBody")}</p>
         </Surface>

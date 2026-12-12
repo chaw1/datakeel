@@ -18,8 +18,8 @@ import { KnowledgeGraphPage } from "./KnowledgeGraphPage";
 
 import type { KGResult } from "../api/kg";
 
-function apiFixture() {
-  let result: KGResult = kgResult;
+function apiFixture(initial = kgResult) {
+  let result: KGResult = initial;
   const fetch = vi.fn((path: string, init?: RequestInit) => {
     let data: unknown = null;
     if (path.endsWith("/versions")) data = [version];
@@ -209,4 +209,36 @@ it("opens the knowledge lab with no imported dataset or graph reads", () => {
   expect(screen.getByRole("region", { name: "Knowledge lab" })).toBeVisible();
   expect(screen.getByRole("button", { name: "Verify span" })).toBeEnabled();
   expect(fetch).not.toHaveBeenCalled();
+});
+
+it("preserves the active page and checks across keyboard tab changes", async () => {
+  apiFixture({
+    ...kgResult,
+    relations: Array.from({ length: 32 }, (_, i) => ({
+      ...suspect,
+      assertion: { ...suspect.assertion, id: "relation-" + String(i) },
+    })),
+  });
+  const user = userEvent.setup();
+  renderPage();
+  await user.click(
+    await screen.findByRole("checkbox", {
+      name: "Select all displayed relations",
+    }),
+  );
+  expect(screen.getByText("25 selected")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  expect(screen.getByText("26–32 of 32")).toBeVisible();
+  expect(
+    screen.getByRole("checkbox", { name: "Select all displayed relations" }),
+  ).not.toBeChecked();
+  const first = screen.getByRole("tab", { name: "Relations" });
+  first.focus();
+  await user.keyboard("{ArrowRight}");
+  expect(screen.getByRole("tab", { name: "Entities" })).toHaveFocus();
+  await user.keyboard("{Home}");
+  expect(first).toHaveFocus();
+  expect(screen.getByRole("tabpanel", { name: "Relations" })).toBeVisible();
+  expect(screen.getByText("26–32 of 32")).toBeVisible();
+  expect(screen.getByText("25 selected")).toBeVisible();
 });

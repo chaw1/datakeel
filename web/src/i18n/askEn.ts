@@ -49,6 +49,7 @@ export const askEn = {
   askTitle: "Ask data",
   askIntro:
     "Explore Fictional Kitchen Co. through registered metrics and source-backed knowledge about owners and dependencies.",
+  askSettingsHelp: "About identity and dates",
   askQuestion: "Business question",
   askPlaceholder: "For example: 上个季度华东区零售额是多少",
   askReference: "Calculation reference date (UTC)",

@@ -17,7 +17,7 @@
 .legend-dot {
   height: 6px;
   width: 6px;
-  border-radius: 2px;
+  border-radius: var(--radius-mark);
   background: var(--pencil);
 }
 .legend-line {

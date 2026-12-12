@@ -40,14 +40,20 @@ export function KnowledgeClaimCard({
         <strong>{claim.tail.name}</strong>
       </button>
       <div className="kg-detail-meta">
-        <span className={`kg-badge ${claim.relation_status}`}>
-          {t(
-            claim.relation_status === "accepted"
-              ? "knowledgeAccepted"
-              : "knowledgeCandidate",
-          )}
+        <span className="knowledge-state">
+          <small>{t("kgPredicate")}</small>
+          <span className={`kg-badge ${claim.relation_status}`}>
+            {t(
+              claim.relation_status === "accepted"
+                ? "knowledgeAccepted"
+                : "knowledgeCandidate",
+            )}
+          </span>
         </span>
-        <KGBadge value={claim.verification} />
+        <span className="knowledge-state">
+          <small>{t("kgVerification")}</small>
+          <KGBadge value={claim.verification} />
+        </span>
         {claim.consistency && (
           <span
             className={`kg-badge ${claim.consistency === "consistent" ? "verified" : "needs_review"}`}

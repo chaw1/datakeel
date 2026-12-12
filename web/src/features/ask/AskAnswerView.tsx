@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+
 import { FootnoteReference } from "../../components/FootnoteReference";
 import { useI18n } from "../../i18n/useI18n";
 import { date } from "../../lib/format";
@@ -64,6 +66,12 @@ export function AskAnswerView({
   onChooseProfileDataset?: (id: string) => void;
 }) {
   const { t, locale } = useI18n();
+  const region = useRef<HTMLElement>(null);
+  useEffect(() => {
+    region.current?.focus({ preventScroll: true });
+    if (typeof region.current?.scrollIntoView === "function")
+      region.current.scrollIntoView({ block: "start" });
+  }, [answer]);
   const result = answer.result;
   const footnotes = answerFootnotes(answer, t);
   const scalar = result?.rows.length === 1 && result.columns.length === 1;
@@ -79,7 +87,12 @@ export function AskAnswerView({
     answer.status === "clarification" &&
     (answer.knowledge?.intent_candidates ?? []).length > 0;
   return (
-    <article className={`card ask-answer ask-answer-${answer.status}`}>
+    <article
+      tabIndex={-1}
+      ref={region}
+      aria-label={t(labels[answer.status])}
+      className={`card ask-answer ask-answer-${answer.status}`}
+    >
       <header className="ask-answer-heading">
         <span
           className={`badge ${answer.status === "answered" ? "green" : ""}`}
@@ -121,9 +134,27 @@ export function AskAnswerView({
       ) : answer.status === "answered" ? (
         <>
           <div className="ask-result">
-            <span className="eyebrow">
-              {answer.metric_card && metricName(answer.metric_card, locale)}
-            </span>
+            <div className="ask-result-meta">
+              {answer.metric_card && (
+                <>
+                  <strong className="eyebrow">
+                    {metricName(answer.metric_card, locale)}
+                  </strong>
+                  <span>
+                    {t("askMetric")} ·{" "}
+                    {t("askVersion", {
+                      version: answer.metric_card.definition.version,
+                    })}
+                  </span>
+                </>
+              )}
+              {answer.time_range && (
+                <span title={t("askRangeHint")}>
+                  {t("askRange")} [{answer.time_range.start},{" "}
+                  {answer.time_range.end})
+                </span>
+              )}
+            </div>
             {answer.chart ? (
               <AskChart
                 key={answer.id}
@@ -138,7 +169,12 @@ export function AskAnswerView({
                   aria-label={t("askResult")}
                 >
                   {displayValue(result.rows[0]?.[0] ?? null, locale, t)}
-                </output>
+                </output>{" "}
+                {answer.metric_card?.definition.unit && (
+                  <span className="ask-unit">
+                    {answer.metric_card.definition.unit}
+                  </span>
+                )}
                 <span className="ask-answer-references">
                   {footnotes.map((item, index) => (
                     <FootnoteReference
@@ -190,9 +226,6 @@ export function AskAnswerView({
               <p className="ask-muted">{t("askTruncated")}</p>
             )}
           </div>
-          {answer.knowledge && (
-            <KnowledgeAnswerView knowledge={answer.knowledge} />
-          )}
         </>
       ) : (
         <AskResolution
@@ -202,6 +235,12 @@ export function AskAnswerView({
         />
       )}
       <AnswerProvenance answer={answer} onOpenReceipt={onOpenReceipt} />
+      {!knowledgeAnswer &&
+        !profileAnswer &&
+        answer.status === "answered" &&
+        answer.knowledge && (
+          <KnowledgeAnswerView knowledge={answer.knowledge} />
+        )}
     </article>
   );
 }

@@ -5,6 +5,7 @@ import { useI18n } from "../../i18n/useI18n";
 import { useCompositionGuard } from "../../lib/useCompositionGuard";
 
 import type { AskRequest } from "../../api/ask";
+import type { ReactNode } from "react";
 
 const examples = [
   ["askExampleRetail", "askQuestionRetail"],
@@ -17,6 +18,8 @@ const examples = [
 
 export function AskComposer({
   busy,
+  answered = false,
+  conversations,
   disabled = false,
   onSubmit,
   initialQuestion = "",
@@ -25,6 +28,8 @@ export function AskComposer({
   initialActor = "local-user",
 }: {
   busy: boolean;
+  answered?: boolean;
+  conversations?: ReactNode;
   disabled?: boolean;
   initialQuestion?: string;
   initialMetricId?: string;
@@ -73,55 +78,76 @@ export function AskComposer({
           </button>
         </p>
       )}
-      <label htmlFor="ask-actor">{t("assetActor")}</label>
-      <Input
-        className="ask-actor"
-        id="ask-actor"
-        value={actor}
-        required
-        disabled={waiting}
-        onChange={(event) => {
-          setActor(event.target.value);
-          onActorChange?.(event.target.value.trim());
-        }}
-      />
-      <p className="muted">{t("assetActorHelp")}</p>
       <label htmlFor="ask-question">{t("askQuestion")}</label>
-      <textarea
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && isComposing(event.nativeEvent))
-            event.preventDefault();
-        }}
-        id="ask-question"
-        value={question}
-        rows={3}
-        maxLength={2000}
-        required
-        disabled={waiting}
-        placeholder={t("askPlaceholder")}
-        onChange={(event) => {
-          setQuestion(event.target.value);
-        }}
-      />
-      <div className="ask-examples" role="group" aria-label={t("askExamples")}>
-        <span>{t("askExamples")}</span>
-        {examples.map(([label, value]) => (
-          <button
-            key={label}
-            className="ask-example"
-            type="button"
-            disabled={waiting}
-            onClick={() => {
-              setQuestion(t(value));
-              setMetricId(undefined);
-              document.getElementById("ask-question")?.focus();
-            }}
-          >
-            {t(label)}
-          </button>
-        ))}
+      <div className="ask-prompt">
+        <textarea
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && isComposing(event.nativeEvent))
+              event.preventDefault();
+          }}
+          id="ask-question"
+          value={question}
+          rows={2}
+          maxLength={2000}
+          required
+          disabled={waiting}
+          placeholder={t("askPlaceholder")}
+          onChange={(event) => {
+            setQuestion(event.target.value);
+          }}
+        />
+        <Button
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && isComposing(event.nativeEvent))
+              event.preventDefault();
+          }}
+          type="submit"
+          variant="primary"
+          disabled={waiting || !question.trim() || !reference || !actor.trim()}
+        >
+          {t(busy ? "askWorking" : "askSubmit")}
+        </Button>
       </div>
-      <div className="ask-composer-footer">
+      <details className="ask-suggestions" open={!answered}>
+        <summary>{t("askExamples")}</summary>
+        <div
+          className="ask-examples"
+          role="group"
+          aria-label={t("askExamples")}
+        >
+          {examples.map(([label, value]) => (
+            <button
+              key={label}
+              className="ask-example"
+              type="button"
+              disabled={waiting}
+              onClick={() => {
+                setQuestion(t(value));
+                setMetricId(undefined);
+                document.getElementById("ask-question")?.focus();
+              }}
+            >
+              {t(label)}
+            </button>
+          ))}
+        </div>
+      </details>
+      <div className="ask-settings">
+        <div>
+          <label htmlFor="ask-actor">{t("assetActor")}</label>
+          <Input
+            className="ask-actor"
+            id="ask-actor"
+            aria-describedby="ask-actor-hint"
+            value={actor}
+            required
+            disabled={waiting}
+            onChange={(event) => {
+              setActor(event.target.value);
+              onActorChange?.(event.target.value.trim());
+            }}
+          />
+        </div>
         <div className="ask-reference">
           <label htmlFor="ask-reference">{t("askReference")}</label>
           <Input
@@ -141,20 +167,14 @@ export function AskComposer({
               setReference(event.target.value);
             }}
           />
-          <p id="ask-reference-hint">{t("askReferenceHint")}</p>
         </div>
-        <Button
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && isComposing(event.nativeEvent))
-              event.preventDefault();
-          }}
-          type="submit"
-          variant="primary"
-          disabled={waiting || !question.trim() || !reference || !actor.trim()}
-        >
-          {t(busy ? "askWorking" : "askSubmit")}
-        </Button>
+        {conversations}
       </div>
+      <details className="ask-hints">
+        <summary>{t("askSettingsHelp")}</summary>
+        <p id="ask-actor-hint">{t("assetActorHelp")}</p>
+        <p id="ask-reference-hint">{t("askReferenceHint")}</p>
+      </details>
     </form>
   );
 }

@@ -38,3 +38,28 @@ it("shows the registered inverse of a reversible action", async () => {
   expect(screen.getByText("Inverse action")).toBeVisible();
   expect(screen.getByText("unquarantine_files")).toBeVisible();
 });
+it("browses a compact index, opens a second definition and retains the card view", async () => {
+  const user = userEvent.setup();
+  render(
+    <RegistryBrowser
+      registry={{
+        ...ontology,
+        object_types: [
+          ...ontology.object_types,
+          { ...ontology.object_types[0], id: "versioned_asset" },
+        ],
+      }}
+    />,
+  );
+  expect(
+    screen.getByRole("table", { name: "Registered definitions" }),
+  ).toBeVisible();
+  expect(screen.getAllByRole("article")).toHaveLength(1);
+  await user.click(screen.getByRole("button", { name: "versioned_asset" }));
+  expect(
+    screen.getByRole("heading", { name: "versioned_asset" }),
+  ).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Card view" }));
+  expect(screen.getAllByRole("article")).toHaveLength(2);
+  expect(screen.queryByRole("table")).toBeNull();
+});

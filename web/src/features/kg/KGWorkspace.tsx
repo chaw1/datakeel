@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { decideRelations } from "../../api/kg";
 import { ResourceState } from "../../components/ResourceState";
@@ -6,6 +6,7 @@ import { Button, Select, Surface } from "../../components/ui";
 import { useI18n } from "../../i18n/useI18n";
 import { useCompositionGuard } from "../../lib/useCompositionGuard";
 import { useResource } from "../../lib/useResource";
+import { useGraphSelection } from "../copilot/viewSelection";
 
 import { KGAssetLinks } from "./KGAssetLinks";
 import { KGEntities } from "./KGEntities";
@@ -17,20 +18,26 @@ import { KGGraphPanel } from "./KGGraphPanel";
 import { KGRelationDrawer } from "./KGRelationDrawer";
 import { KGRelations } from "./KGRelations";
 import { KGReports } from "./KGReports";
-import { workspaceTabs as tabs } from "./labels";
+import { KGTabs } from "./KGTabs";
 import { useKGQuery } from "./useKGQuery";
-import "./kg.css";
 
+import "./kg.css";
+import "./graph-workspace.css";
+
+import type { workspaceTabs as tabs } from "./labels";
 import type { KGEntity, KGQuery, KGRun, KGSchema } from "../../api/kg";
 import type { Version } from "../../api/types";
 import type { LineageTarget } from "../../app/navigation";
+import type { ReactNode } from "react";
 
 export function KGWorkspace({
   datasetId,
+  datasetPicker,
   onDataChanged,
   onOpenReceipt,
 }: {
   datasetId: string;
+  datasetPicker: ReactNode;
   onDataChanged: () => void;
   onOpenReceipt: (target: LineageTarget) => void;
 }) {
@@ -39,6 +46,8 @@ export function KGWorkspace({
   const [tab, setTab] = useState<keyof typeof tabs>("relations");
   const [filters, setFilters] = useState<KGQuery>({ limit: 200 });
   const [revision, setRevision] = useState(0);
+  const [relationPage, setRelationPage] = useState(0);
+  const positionRef = useRef({ top: 0, left: 0 });
   const [selected, setSelected] = useState<string[]>([]);
   const [relationId, setRelationId] = useState("");
   const [entity, setEntity] = useState<KGEntity | null>(null);
@@ -52,7 +61,15 @@ export function KGWorkspace({
   const orderedVersions = [...(versions.value ?? [])].sort(
     (a, b) => b.created_at - a.created_at,
   );
-  const versionId = version || orderedVersions[0]?.id || "";
+  const versionId =
+    orderedVersions.find((item) => item.id === version)?.id ??
+    orderedVersions.at(0)?.id ??
+    "";
+  useGraphSelection(
+    datasetId,
+    tab === "links" ? undefined : versionId,
+    !!versionId && !versions.loading && !versions.error,
+  );
   const schemas = useResource<KGSchema[]>("/api/kg/schemas");
   const query = {
     ...filters,
@@ -63,7 +80,7 @@ export function KGWorkspace({
     "/api/kg/query",
     query,
     revision,
-    !versions.loading,
+    !versions.loading && !versions.error,
   );
   const runs = useResource<KGRun[]>(
     `/api/kg/runs?${new URLSearchParams({ dataset_id: datasetId, ...(versionId ? { version_id: versionId } : {}) }).toString()}`,
@@ -115,24 +132,31 @@ export function KGWorkspace({
   return (
     <div className="kg-workspace">
       <div className="kg-toolbar">
+        {datasetPicker}
         <label>
           {t("kgVersion")}
           <Select
             aria-label={t("kgVersion")}
-            value={versionId}
-            onBlur={(event) => {
-              setVersion(event.target.value);
-              setSelected([]);
-              setEntity(null);
-              setRelationId("");
-            }}
+            value={tab === "links" ? "" : versionId}
+            disabled={!versionId || busy || tab === "links"}
             onChange={(event) => {
+              setRelationPage(0);
+              positionRef.current = { top: 0, left: 0 };
               setVersion(event.target.value);
               setSelected([]);
               setEntity(null);
               setRelationId("");
             }}
           >
+            {tab === "links" ? (
+              <option value="">{t("kgLatest")}</option>
+            ) : (
+              !versionId && (
+                <option value="">
+                  {t(versions.loading ? "loadingData" : "kgNoVersion")}
+                </option>
+              )
+            )}
             {orderedVersions.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.id}
@@ -144,6 +168,83 @@ export function KGWorkspace({
       </div>
       <ResourceState {...versions} onRetry={versions.reload} />
       <ResourceState {...schemas} onRetry={schemas.reload} />
+      {pending && <p role="status">{t("kgPending")}</p>}
+      <Surface as="section" className="kg-results">
+        <KGTabs tab={tab} onChange={setTab}>
+          {(["relations", "entities", "graph"] as string[]).includes(tab) && (
+            <KGFilters
+              value={filters}
+              types={types}
+              onChange={(next) => {
+                setRelationPage(0);
+                positionRef.current = { top: 0, left: 0 };
+                setFilters(next);
+                setSelected([]);
+                setSaved(false);
+              }}
+            />
+          )}
+          {error && (
+            <p className="error-banner" role="alert">
+              {error}
+            </p>
+          )}
+          {saved && <p role="status">{t("kgReviewSaved")}</p>}
+          {(tab === "relations" || tab === "entities") && (
+            <>
+              <ResourceState {...resource} onRetry={refresh} />
+              {resource.value?.truncated && (
+                <p className="warning-banner">{t("kgBounded")}</p>
+              )}
+            </>
+          )}
+          {tab === "relations" && resource.value && (
+            <KGRelations
+              pageIndex={relationPage}
+              onPage={setRelationPage}
+              positionRef={positionRef}
+              onDecide={(status) => {
+                void decide(status);
+              }}
+              busy={busy}
+              relations={resource.value.relations}
+              selected={selected}
+              onSelect={setSelected}
+              onInspect={setRelationId}
+            />
+          )}
+          {tab === "entities" && resource.value && (
+            <KGEntities
+              entities={resource.value.entities}
+              onInspect={setEntity}
+            />
+          )}
+          {tab === "links" && (
+            <KGAssetLinks
+              key={`${datasetId}:${String(revision)}`}
+              datasetId={datasetId}
+              onChanged={onDataChanged}
+            />
+          )}
+          {tab === "graph" && !versions.loading && !versions.error && (
+            <KGGraphPanel
+              query={query}
+              revision={revision}
+              onInspect={setRelationId}
+            />
+          )}
+          {(tab === "runs" || tab === "proposals") && (
+            <>
+              <ResourceState {...runs} onRetry={runs.reload} />
+              <KGReports
+                runs={runs.value ?? []}
+                proposalsOnly={tab === "proposals"}
+              />
+            </>
+          )}
+          {tab === "evaluations" && <KGEvaluations />}
+        </KGTabs>
+      </Surface>
       <KGExtractionConfiguration
         key={`${datasetId}:${versionId}`}
         datasetId={datasetId}
@@ -152,116 +253,6 @@ export function KGWorkspace({
         onChanged={refresh}
         onOpenReceipt={onOpenReceipt}
       />
-      {pending && <p role="status">{t("kgPending")}</p>}
-      <Surface as="section" className="kg-results">
-        <div className="kg-tabs" role="tablist" aria-label={t("kgNav")}>
-          {(Object.keys(tabs) as (keyof typeof tabs)[]).map((key) => (
-            <button
-              type="button"
-              key={key}
-              role="tab"
-              aria-selected={tab === key}
-              onClick={() => {
-                setTab(key);
-              }}
-            >
-              {t(tabs[key])}
-            </button>
-          ))}
-        </div>
-        {(["relations", "entities", "graph"] as string[]).includes(tab) && (
-          <KGFilters
-            value={filters}
-            types={types}
-            onChange={(next) => {
-              setFilters(next);
-              setSelected([]);
-              setSaved(false);
-            }}
-          />
-        )}
-        {error && (
-          <p className="error-banner" role="alert">
-            {error}
-          </p>
-        )}
-        {saved && <p role="status">{t("kgReviewSaved")}</p>}
-        {(tab === "relations" || tab === "entities") && (
-          <>
-            <ResourceState {...resource} onRetry={refresh} />
-            {resource.value?.truncated && (
-              <p className="warning-banner">{t("kgBounded")}</p>
-            )}
-          </>
-        )}
-        {tab === "relations" && (
-          <>
-            <div className="kg-selection">
-              <strong>{t("kgSelected", { count: selected.length })}</strong>
-              <span>
-                {t("kgRelationCount", {
-                  count: resource.value?.relations.length ?? 0,
-                })}
-              </span>
-              <Button
-                disabled={!selected.length || busy || resource.loading}
-                onClick={() => {
-                  void decide("accepted");
-                }}
-              >
-                {t("kgAccept")}
-              </Button>
-              <Button
-                variant="danger"
-                disabled={!selected.length || busy || resource.loading}
-                onClick={() => {
-                  void decide("rejected");
-                }}
-              >
-                {t("kgReject")}
-              </Button>
-            </div>
-            {resource.value && (
-              <KGRelations
-                relations={resource.value.relations}
-                selected={selected}
-                onSelect={setSelected}
-                onInspect={setRelationId}
-              />
-            )}
-          </>
-        )}
-        {tab === "entities" && resource.value && (
-          <KGEntities
-            entities={resource.value.entities}
-            onInspect={setEntity}
-          />
-        )}
-        {tab === "links" && (
-          <KGAssetLinks
-            key={`${datasetId}:${String(revision)}`}
-            datasetId={datasetId}
-            onChanged={onDataChanged}
-          />
-        )}
-        {tab === "graph" && (
-          <KGGraphPanel
-            query={query}
-            revision={revision}
-            onInspect={setRelationId}
-          />
-        )}
-        {(tab === "runs" || tab === "proposals") && (
-          <>
-            <ResourceState {...runs} onRetry={runs.reload} />
-            <KGReports
-              runs={runs.value ?? []}
-              proposalsOnly={tab === "proposals"}
-            />
-          </>
-        )}
-        {tab === "evaluations" && <KGEvaluations />}
-      </Surface>
       {relationId && (
         <KGRelationDrawer
           key={relationId}

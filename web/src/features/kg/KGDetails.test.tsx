@@ -113,6 +113,22 @@ it("renders bounded graph states, accepted alias membership, and edge inspection
   ).toBeVisible();
   await user.click(screen.getByLabelText("Inspect relation: kg.uses"));
   expect(inspect).toHaveBeenCalledWith("relation-review");
+  await user.click(screen.getByRole("button", { name: "Fit graph" }));
+  expect(document.querySelector(".kg-graph-scroll svg")).toHaveAttribute(
+    "width",
+    "100%",
+  );
+  await user.click(screen.getByRole("button", { name: "Return to selection" }));
+  expect(document.querySelector(".kg-graph-scroll")).toHaveAttribute(
+    "data-fit",
+    "false",
+  );
+  await user.click(screen.getByRole("button", { name: "Full screen" }));
+  expect(screen.getByRole("dialog")).toContainElement(
+    screen.getByRole("button", { name: "Exit full screen" }),
+  );
+  await user.click(screen.getByRole("button", { name: "Exit full screen" }));
+  expect(screen.getByRole("button", { name: "Full screen" })).toHaveFocus();
   expect(fetch).toHaveBeenCalledWith(
     "/api/kg/graph",
     expect.objectContaining({

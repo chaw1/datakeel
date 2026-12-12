@@ -122,6 +122,14 @@ it("shows a pending request, rejects duplicate input, and replaces old numerical
   );
   await user.click(screen.getByRole("button", { name: "Ask data" }));
   await screen.findByLabelText("Calculated result");
+  expect(
+    screen.getByRole("article", { name: "Answered with a registered metric" }),
+  ).toHaveFocus();
+  const examples = screen.getByText("Try a sample question", {
+    selector: "summary",
+  });
+  expect(examples.parentElement).not.toHaveAttribute("open");
+  await user.click(examples);
   await user.click(
     screen.getByRole("button", { name: "Why did the return rate rise?" }),
   );

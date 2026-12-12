@@ -195,7 +195,7 @@
   gap: calc(var(--space) * 3);
 }
 .kg-drawer h2 {
-  font-family: var(--font-serif);
+  font-family: var(--font-body);
 }
 .kg-source {
   margin-block: calc(var(--space) * 5);
@@ -263,7 +263,7 @@
 }
 .kg-graph-name {
   fill: var(--ink);
-  font-family: var(--font-serif);
+  font-family: var(--font-body);
   font-size: var(--font-md);
 }
 .kg-graph-meta,

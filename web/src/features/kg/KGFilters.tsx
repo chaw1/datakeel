@@ -1,3 +1,4 @@
+import { Input, Select } from "../../components/ui";
 import { useI18n } from "../../i18n/useI18n";
 
 import { statusLabels } from "./labels";
@@ -18,7 +19,7 @@ export function KGFilters({
     <div className="kg-filters">
       <label>
         {t("kgName")}
-        <input
+        <Input
           type="search"
           value={value.name ?? ""}
           onChange={(event) => {
@@ -28,12 +29,9 @@ export function KGFilters({
       </label>
       <label>
         {t("kgType")}
-        <select
+        <Select
           aria-label={t("kgType")}
           value={value.entity_type ?? ""}
-          onBlur={(event) => {
-            onChange({ ...value, entity_type: event.target.value || null });
-          }}
           onChange={(event) => {
             onChange({ ...value, entity_type: event.target.value || null });
           }}
@@ -42,19 +40,13 @@ export function KGFilters({
           {types.map((type) => (
             <option key={type}>{type}</option>
           ))}
-        </select>
+        </Select>
       </label>
       <label>
         {t("kgStatus")}
-        <select
+        <Select
           aria-label={t("kgStatus")}
           value={value.status ?? ""}
-          onBlur={(event) => {
-            onChange({
-              ...value,
-              status: (event.target.value || null) as KGQuery["status"],
-            });
-          }}
           onChange={(event) => {
             onChange({
               ...value,
@@ -68,20 +60,13 @@ export function KGFilters({
               {t(statusLabels[status])}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label>
         {t("kgVerification")}
-        <select
+        <Select
           aria-label={t("kgVerification")}
           value={value.verification ?? ""}
-          onBlur={(event) => {
-            onChange({
-              ...value,
-              verification: (event.target.value ||
-                null) as KGQuery["verification"],
-            });
-          }}
           onChange={(event) => {
             onChange({
               ...value,
@@ -96,7 +81,7 @@ export function KGFilters({
               {t(statusLabels[status])}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
     </div>
   );

@@ -47,6 +47,7 @@ export const askZh: Record<keyof typeof askEn, string> = {
   askTitle: "问数",
   askIntro:
     "基于虚构厨电公司的已登记指标和文档知识，查询数值、负责人及上下游。",
+  askSettingsHelp: "操作人与日期说明",
   askQuestion: "业务问题",
   askPlaceholder: "例如：上个季度华东区零售额是多少",
   askReference: "计算基准日期（UTC）",
