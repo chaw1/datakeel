@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ApiError } from "../../../api/client";
 
 import { AnnotationSession } from "./AnnotationSession";
+import { draftKey } from "./draftStorage";
 
 import type { SessionOptions } from "./types";
 
@@ -49,6 +50,10 @@ it.each([
     expect(save).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
     expect(save).toHaveBeenCalledTimes(2);
+    const first = save.mock.calls[0][2];
+    expect(first.id).toMatch(/^[0-9a-f-]{36}$/i);
+    expect(first.retry).toBe(false);
+    expect(save.mock.calls[1][2]).toEqual({ id: first.id, retry: true });
     expect(session.getSnapshot()).toMatchObject({
       status: "saved",
       dirty: false,
@@ -81,3 +86,54 @@ it.each([400, 401, 403, 409, 422])(
     session.dispose();
   },
 );
+
+it("starts a new request after an edit, even when retrying the same parent", async () => {
+  const { save, session } = setup();
+  save.mockRejectedValueOnce(new TypeError("Lost connection"));
+  expect(await session.flush()).toBe(false);
+  session.edit({ ...session.getSnapshot().annotation, labels: ["revised"] });
+  expect(await session.flush()).toBe(true);
+  expect(save.mock.calls[1][2].id).not.toBe(save.mock.calls[0][2].id);
+  expect(save.mock.calls[1][2].retry).toBe(false);
+  expect(save.mock.calls[1][1]).toBeNull();
+  session.dispose();
+});
+
+it("starts a new request for an explicit overwrite of another parent with the same content", async () => {
+  const { save, session } = setup();
+  save.mockRejectedValueOnce(new ApiError(409, "Changed head"));
+  expect(await session.flush()).toBe(false);
+  session.setAdapters(save, () =>
+    Promise.resolve({
+      annotation: { ...session.getSnapshot().annotation, labels: ["other"] },
+      revisionId: "new-version",
+    }),
+  );
+  expect(await session.overwrite()).toBe(true);
+  expect(save.mock.calls[1][2].id).not.toBe(save.mock.calls[0][2].id);
+  expect(save.mock.calls[1][2].retry).toBe(false);
+  expect(save.mock.calls[1][0]).toEqual(save.mock.calls[0][0]);
+  expect(save.mock.calls[1][1]).toBe("new-version");
+  session.dispose();
+});
+
+it("upgrades a legacy offline draft without a request identifier on first save", async () => {
+  const annotation = {
+    sample_id: "sample",
+    annotator_id: "person",
+    labels: ["edited"],
+  };
+  const base = { annotation: { ...annotation, labels: [] }, revisionId: null };
+  localStorage.setItem(
+    draftKey("retry-test"),
+    JSON.stringify({ version: 1, base, annotation }),
+  );
+  const { save, session } = setup();
+  expect(session.getSnapshot().canUndo).toBe(false);
+  expect(session.getSnapshot().annotation).toEqual(annotation);
+  expect(await session.flush()).toBe(true);
+  expect(save.mock.calls[0][2].id).toMatch(/^[0-9a-f-]{36}$/i);
+  expect(save.mock.calls[0][2].retry).toBe(false);
+  expect(localStorage.getItem(draftKey("retry-test"))).toBeNull();
+  session.dispose();
+});

@@ -24,6 +24,7 @@ All notable changes are documented here using the Keep a Changelog format.
 
 ### Fixed
 
+- Restoring an interrupted annotation save reuses the original request ID for the same edit. Conflicting revisions retain the local draft and keep both recovery actions visible on narrow screens.
 - Exactly proportional region vectors now tie consistently despite rounding in the two norms. Regenerate any pre-release queues affected by the old scores before collecting reviews.
 - The workbench distinguishes detection scores just below a cutoff from scores exactly on it, including small nonzero values.
 - Project detection coordinates directly from their declared grid to source pixels. Exact one-pixel boxes and boxes at an integer area cutoff survive conversion. Stored proposals keep their original decisions.

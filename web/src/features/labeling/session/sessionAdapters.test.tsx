@@ -36,7 +36,11 @@ it("uses fresh save and reload adapters after permission or locale context chang
     result.current.edit(changed);
     expect(await result.current.flush()).toBe(true);
   });
-  expect(newSave).toHaveBeenCalledExactlyOnceWith(changed, null);
+  expect(newSave).toHaveBeenCalledExactlyOnceWith(
+    changed,
+    null,
+    expect.objectContaining({ retry: false }),
+  );
   expect(originalSave).not.toHaveBeenCalled();
   await act(async () => {
     expect(await result.current.reload()).toBe(true);

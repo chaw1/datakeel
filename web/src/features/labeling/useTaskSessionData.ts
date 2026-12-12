@@ -5,14 +5,16 @@ import { getTaskWorkbench } from "../../api/production";
 import { useI18n } from "../../i18n/useI18n";
 
 import { actionMessage, actionProblem } from "./actionErrors";
-import { actionDetails, mutateProduction } from "./actions";
+import { actionDetails } from "./actions";
 import { problemText } from "./attributeMessages";
 import { attributeProblems } from "./editors/attributes";
 import { defaultTemplate, initialAnnotation, startsFromScratch } from "./model";
 import { savedRevision } from "./savedRevision";
+import { replayParent, saveRevision } from "./session/saveRevision";
 import { useAnnotationSession } from "./session/useAnnotationSession";
 import { countProblem } from "./templateContent";
 
+import type { SaveRequest } from "./session/types";
 import type {
   AnnotationRecord,
   ProjectWorkbench,
@@ -78,14 +80,20 @@ export function useTaskSessionData({
     };
   }, [actor, refreshSnapshot, personal, template]);
   const save = useCallback(
-    async (annotation: AnnotationRecord, previousRevisionId: string | null) => {
+    async (
+      annotation: AnnotationRecord,
+      previousRevisionId: string | null,
+      request?: SaveRequest,
+    ) => {
       if (!canSync || isIdentityVerified?.() === false)
         throw new ApiError(503, t("wbOffline"));
-      const run = await mutateProduction("save_revision", {
-        task_id: task.task.id,
-        previous_revision_id: previousRevisionId,
+      const run = await saveRevision(
+        snapshotRef.current,
         annotation,
-      }).catch((reason: unknown) => {
+        previousRevisionId,
+        request,
+        t("wbChangedByOthers"),
+      ).catch((reason: unknown) => {
         const problem = actionProblem(reason);
         if (problem === "lease") {
           onLeaseLost?.();
@@ -98,17 +106,27 @@ export function useTaskSessionData({
       });
       const saved = savedRevision(snapshotRef.current, actionDetails(run));
       if (!saved) throw new Error(t("wbSaveError"));
-      reads.current++;
-      acceptSnapshot(saved.task);
+      if (request?.retry) {
+        // A replay can return an old receipt even after a different editor saved again.
+        const fresh = await refreshSnapshot();
+        if (
+          fresh.task.latest_revision_id !== saved.revision.id ||
+          replayParent(fresh, actor) !== previousRevisionId
+        )
+          throw new ApiError(409, t("wbChangedByOthers"));
+      } else {
+        reads.current++;
+        acceptSnapshot(saved.task);
+        void refreshSnapshot().catch(() => undefined);
+      }
       onChanged();
-      void refreshSnapshot().catch(() => undefined);
       return {
         annotation: saved.revision.annotation,
         revisionId: saved.revision.id,
       };
     },
     [
-      task.task.id,
+      actor,
       onChanged,
       t,
       canSync,
@@ -130,6 +148,7 @@ export function useTaskSessionData({
   );
   const session = useAnnotationSession({
     key: `${actor}:${project.project.id}:${task.task.id}`,
+    replayParent: replayParent(task, actor),
     initial: {
       annotation: initialAnnotation(
         task,

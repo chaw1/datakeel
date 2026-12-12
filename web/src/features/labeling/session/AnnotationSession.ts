@@ -2,6 +2,7 @@ import { ApiError } from "../../../api/client";
 
 import { readDraft, writeDraft } from "./draftStorage";
 import { AnnotationHistory, sameAnnotation } from "./history";
+import { initialSnapshot, message, retryable } from "./saveState";
 
 import type {
   AnnotationRecord,
@@ -12,24 +13,13 @@ import type {
 
 const SAVE_DELAY_MS = 500;
 
-function message(reason: unknown) {
-  return reason instanceof Error ? reason.message : String(reason);
-}
-
-function retryable(reason: unknown) {
-  return (
-    reason instanceof TypeError ||
-    (reason instanceof ApiError &&
-      [408, 429, 502, 503, 504].includes(reason.status))
-  );
-}
-
 /** Serialize revision writes while retaining edits made during a pending save. */
 export class AnnotationSession {
   private options: SessionOptions;
   private history: AnnotationHistory;
   private base: SavedAnnotation;
   private online: boolean;
+  private requestId?: string;
   private conflict = false;
   private resolving = false;
   private disposed = false;
@@ -45,16 +35,7 @@ export class AnnotationSession {
     this.base = structuredClone(options.initial);
     this.history = new AnnotationHistory(options.initial.annotation);
     this.online = navigator.onLine;
-    this.snapshot = {
-      annotation: this.history.current,
-      revisionId: this.base.revisionId,
-      status: "saved",
-      dirty: false,
-      canUndo: false,
-      canRedo: false,
-      error: "",
-      storageError: "",
-    };
+    this.snapshot = initialSnapshot(this.history.current, this.base.revisionId);
     this.restore();
   }
 
@@ -128,6 +109,7 @@ export class AnnotationSession {
       this.base = structuredClone(latest);
       this.history = new AnnotationHistory(latest.annotation);
       this.conflict = false;
+      this.requestId = undefined;
       this.persist();
       this.publish({ status: "saved", error: "" });
       return true;
@@ -148,6 +130,7 @@ export class AnnotationSession {
     try {
       this.base = structuredClone(await this.options.reload());
       this.conflict = false;
+      this.requestId = undefined;
       this.persist();
       this.publish({ status: this.status(), error: "" });
     } catch (reason) {
@@ -184,9 +167,10 @@ export class AnnotationSession {
 
   private restore() {
     try {
-      const draft = readDraft(this.options.key, this.base.annotation);
-      if (draft && !sameAnnotation(draft.annotation, draft.base.annotation)) {
-        this.conflict = draft.base.revisionId !== this.base.revisionId;
+      const draft = readDraft(this.options);
+      if (draft) {
+        this.conflict = draft.conflict;
+        this.requestId = draft.requestId;
         this.base = draft.base;
         this.history = new AnnotationHistory(draft.annotation);
         this.publish({ status: this.status() });
@@ -198,6 +182,7 @@ export class AnnotationSession {
 
   private changed() {
     this.generation += 1;
+    this.requestId = undefined;
     this.retryAttempt = 0;
     this.persist();
     this.publish({ status: this.status(), error: "" });
@@ -206,7 +191,13 @@ export class AnnotationSession {
 
   private persist() {
     try {
-      writeDraft(this.options.key, this.base, this.history.current, this.dirty);
+      writeDraft(
+        this.options.key,
+        this.base,
+        this.history.current,
+        this.requestId,
+        this.conflict,
+      );
       this.publish({ storageError: "" });
     } catch (reason) {
       this.publish({ storageError: message(reason) });
@@ -256,11 +247,16 @@ export class AnnotationSession {
     this.clearTimer();
     const submitted = structuredClone(this.history.current);
     const revisionId = this.base.revisionId;
+    const retry = !!this.requestId;
+    const id = (this.requestId ??= crypto.randomUUID());
+    this.persist();
     let retryDelay: number | null = null;
     this.publish({ status: "saving", error: "" });
     const operation = Promise.resolve()
-      .then(() => this.options.save(submitted, revisionId))
+      .then(() => this.options.save(submitted, revisionId, { id, retry }))
       .then((saved) => {
+        if (this.disposed) return false;
+        this.requestId = undefined;
         this.retryAttempt = 0;
         this.base = structuredClone(saved);
         if (sameAnnotation(submitted, this.history.current))
@@ -273,6 +269,7 @@ export class AnnotationSession {
         return true;
       })
       .catch((reason: unknown) => {
+        if (this.disposed) return false;
         this.conflict = reason instanceof ApiError && reason.status === 409;
         if (retryable(reason)) {
           retryDelay = Math.min(1000 * 2 ** this.retryAttempt, 5000);

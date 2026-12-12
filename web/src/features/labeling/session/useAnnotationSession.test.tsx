@@ -73,7 +73,11 @@ it("persists each edit immediately and debounces the latest revision within one 
   await act(async () => {
     await vi.advanceTimersByTimeAsync(1);
   });
-  expect(options.save).toHaveBeenCalledExactlyOnceWith(changed(2), null);
+  expect(options.save).toHaveBeenCalledExactlyOnceWith(
+    changed(2),
+    null,
+    expect.objectContaining({ retry: false }),
+  );
   expect(result.current.status).toBe("saved");
   expect(localStorage.getItem(draftKey(options.key))).toBeNull();
 });
@@ -100,7 +104,11 @@ it("recovers offline edits after remount and retries automatically when online",
     window.dispatchEvent(new Event("online"));
     await vi.advanceTimersByTimeAsync(0);
   });
-  expect(options.save).toHaveBeenCalledExactlyOnceWith(changed(7), null);
+  expect(options.save).toHaveBeenCalledExactlyOnceWith(
+    changed(7),
+    null,
+    expect.objectContaining({ retry: false }),
+  );
   expect(second.result.current.status).toBe("saved");
 });
 
@@ -119,7 +127,11 @@ it("serializes concurrent flushes and preserves edits made while a save is in fl
   expect(await firstFlush).toBe(true);
   expect(await secondFlush).toBe(true);
   expect(options.save).toHaveBeenCalledTimes(2);
-  expect(options.save).toHaveBeenLastCalledWith(changed(2), "revision-1");
+  expect(options.save).toHaveBeenLastCalledWith(
+    changed(2),
+    "revision-1",
+    expect.objectContaining({ retry: false }),
+  );
   expect(session.getSnapshot().annotation).toEqual(changed(2));
   expect(session.getSnapshot().dirty).toBe(false);
   await vi.advanceTimersByTimeAsync(1000);
@@ -145,7 +157,11 @@ it("blocks submit and navigation on 409 and overwrites only with an explicitly r
   expect(await session.flush()).toBe(false);
   expect(await session.overwrite()).toBe(true);
   expect(options.reload).toHaveBeenCalledTimes(1);
-  expect(options.save).toHaveBeenLastCalledWith(changed(2), "other-head");
+  expect(options.save).toHaveBeenLastCalledWith(
+    changed(2),
+    "other-head",
+    expect.objectContaining({ retry: false }),
+  );
   expect(session.getSnapshot().status).toBe("saved");
   session.dispose();
 });
