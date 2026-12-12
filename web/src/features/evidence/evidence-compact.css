@@ -507,3 +507,13 @@
   margin: 0;
   min-inline-size: 0;
 }
+.evidence-receipts summary {
+  padding: calc(var(--space) * 2);
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--pencil);
+}
+.evidence-pending-plan {
+  min-width: 0;
+  margin-block: calc(var(--space) * 2);
+}

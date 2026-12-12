@@ -46,6 +46,27 @@ async function setup(
     if (path === "/api/evidence/query")
       return Promise.resolve(Response.json(result));
     calls.push(path);
+    if (!options.prepare && path.endsWith("/quarantine_files/prepare")) {
+      prepared++;
+      return Promise.resolve(
+        Response.json({
+          ...actionPlan,
+          id: `auto-${String(prepared)}`,
+          reversible: true,
+          external: false,
+          action_type: "quarantine_files",
+        }),
+      );
+    }
+    if (path.startsWith("/api/actions/auto-") && path.endsWith("/execute"))
+      return Promise.resolve(
+        Response.json({
+          ...actionRun,
+          id: `receipt-${String(prepared)}`,
+          plan_id: `auto-${String(prepared)}`,
+        }),
+      );
+
     if (path.endsWith("/prepare")) {
       prepared++;
       if (prepared === 1)
@@ -183,3 +204,15 @@ it.each(["slice", "another plan"])(
     ]);
   },
 );
+
+it("shows the latest receipt and keeps older actions available on demand", async () => {
+  const { user } = await setup();
+  await user.click(button("Quarantine selection"));
+  expect(await screen.findByText("receipt-1")).toBeVisible();
+  await user.click(checkbox(second));
+  await user.click(button("Quarantine selection"));
+  expect(await screen.findByText("receipt-2")).toBeVisible();
+  expect(screen.getByText("receipt-1")).not.toBeVisible();
+  await user.click(screen.getByText("Earlier receipts (1)"));
+  expect(screen.getByText("receipt-1")).toBeVisible();
+});

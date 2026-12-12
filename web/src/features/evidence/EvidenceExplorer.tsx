@@ -161,6 +161,40 @@ export function EvidenceExplorer({
             {error}
           </p>
         )}
+        {review && (
+          <div className="evidence-pending-plan">
+            {review.state === "current" ? (
+              <p role="status">{t("evPendingDelete")}</p>
+            ) : (
+              review.state !== "resolved" && (
+                <p role="status">
+                  {t("evPreviousSelection")}{" "}
+                  <a
+                    href={`#/approvals?${new URLSearchParams({ plan: review.plan.id })}`}
+                  >
+                    {t("reviewSingleApproval")} · {review.plan.id.slice(0, 8)}
+                  </a>
+                </p>
+              )
+            )}
+            {review.state !== "link" && (
+              <fieldset disabled={review.state === "detached"}>
+                <PlanCard
+                  key={review.plan.id}
+                  plan={review.plan}
+                  onOpenReceipt={onOpenReceipt}
+                  onResolved={(outcome) => {
+                    resolved(review, outcome);
+                  }}
+                  onInvalidated={() => {
+                    if (selectionEpoch.current === review.epoch)
+                      clearSelection();
+                  }}
+                />
+              </fieldset>
+            )}
+          </div>
+        )}
         <EvidenceQueryState {...resource} onRetry={reload} />
         {result && (
           <>
@@ -215,41 +249,29 @@ export function EvidenceExplorer({
           </>
         )}
       </Surface>
-      {receipts.map((run) => (
-        <ActionReceipt key={run.id} run={run} onOpenReceipt={onOpenReceipt} />
-      ))}
-      {review && (
-        <div className="evidence-pending-plan">
-          {review.state === "current" ? (
-            <p role="status">{t("evPendingDelete")}</p>
-          ) : (
-            review.state !== "resolved" && (
-              <p role="status">
-                {t("evPreviousSelection")}{" "}
-                <a
-                  href={`#/approvals?${new URLSearchParams({ plan: review.plan.id })}`}
-                >
-                  {t("reviewSingleApproval")} · {review.plan.id.slice(0, 8)}
-                </a>
-              </p>
-            )
-          )}
-          {review.state !== "link" && (
-            <fieldset disabled={review.state === "detached"}>
-              <PlanCard
-                key={review.plan.id}
-                plan={review.plan}
-                onOpenReceipt={onOpenReceipt}
-                onResolved={(outcome) => {
-                  resolved(review, outcome);
-                }}
-                onInvalidated={() => {
-                  if (selectionEpoch.current === review.epoch) clearSelection();
-                }}
-              />
-            </fieldset>
-          )}
-        </div>
+      {receipts[0] && (
+        <ActionReceipt
+          key={receipts[0].id}
+          run={receipts[0]}
+          onOpenReceipt={onOpenReceipt}
+        />
+      )}
+      {receipts.length > 1 && (
+        <details
+          key={`history:${receipts[0].id}`}
+          className="evidence-receipts"
+        >
+          <summary>
+            {t("evEarlierReceipts", { count: receipts.length - 1 })}
+          </summary>
+          {receipts.slice(1).map((run) => (
+            <ActionReceipt
+              key={run.id}
+              run={run}
+              onOpenReceipt={onOpenReceipt}
+            />
+          ))}
+        </details>
       )}
       {detail && (
         <EvidenceDrawer

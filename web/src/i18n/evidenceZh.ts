@@ -122,6 +122,7 @@ export const evidenceZh: Record<keyof typeof evidenceEn, string> = {
   evSource: "来源",
   evState: "状态",
   evDirectDistance: "直接距离：{distance}",
+  evEarlierReceipts: "较早的回执（{count}）",
   evPreviousSelection: "此计划对应之前的选择，请在审批待办中单独核对。",
   evSelectionChanged: "选择已更改，之前的操作未执行。",
   evPendingDelete: "删除动作正在下方等待你审批。",

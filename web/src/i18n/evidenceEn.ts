@@ -129,6 +129,7 @@ export const evidenceEn = {
   evSource: "Source",
   evState: "State",
   evDirectDistance: "Direct distance: {distance}",
+  evEarlierReceipts: "Earlier receipts ({count})",
   evPreviousSelection:
     "This plan belongs to an earlier selection. Review it separately in Approvals.",
   evSelectionChanged: "The selection changed. The previous action did not run.",

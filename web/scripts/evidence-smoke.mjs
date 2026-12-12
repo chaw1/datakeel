@@ -449,7 +449,11 @@ export async function evidenceSmoke({ page, json, post, screenshot, checks }) {
     const run = await (await executed).json();
     assert.equal(run.status, "SUCCEEDED");
     actionRuns.push(run.id);
-    await page.getByRole("region", { name: "Receipt", exact: true }).waitFor();
+    const receipt = page
+      .getByRole("region", { name: "Receipt", exact: true })
+      .filter({ has: page.getByText(run.id, { exact: true }) });
+    await receipt.waitFor();
+    await receipt.getByText(run.action_type, { exact: true }).waitFor();
     assert.equal(
       await page
         .getByRole("button", { name: "Approve and delete files" })
