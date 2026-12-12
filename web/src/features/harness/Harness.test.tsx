@@ -92,3 +92,18 @@ it("keeps delegated calls with the accounting conversation and lets readers coll
   await user.click(toggle);
   expect(group.getByRole("heading", { name: "child-model" })).toBeVisible();
 });
+it("keeps long call histories compact until their group is opened", async () => {
+  const traces = Array.from({ length: 6 }, (_, i) => ({
+    ...trace,
+    id: String(i),
+    model: "model-" + String(i),
+  }));
+  render(<CallChain traces={traces} />);
+  const group = screen.getByRole("group", {
+    name: "Conversation conversation-1",
+  });
+  expect(group).not.toHaveAttribute("open");
+  await userEvent.click(screen.getByText("Conversation conversation-1"));
+  expect(group).toHaveAttribute("open");
+  expect(screen.getByText("model-5")).toBeVisible();
+});

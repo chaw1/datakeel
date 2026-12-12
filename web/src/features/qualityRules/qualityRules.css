@@ -18,8 +18,12 @@
   gap: 6px;
   font-size: var(--font-md);
 }
+.dq-filter label {
+  min-width: 0;
+  max-width: 100%;
+}
 .dq-filter input {
-  min-width: 300px;
+  min-width: min(300px, 100%);
 }
 .dq-rule-meta {
   display: block;
@@ -35,8 +39,8 @@
 }
 .dq-status {
   display: inline-block;
-  border: 1px solid var(--line);
-  border-radius: 4px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-xs);
   padding: 3px 7px;
   font-size: var(--font-sm);
   line-height: var(--line-table);
@@ -112,7 +116,7 @@
 }
 .dq-chart-axis {
   fill: var(--icon-fill);
-  stroke: var(--line);
+  stroke: var(--rule);
 }
 .dq-chart-line,
 .dq-chart-threshold {
@@ -192,7 +196,7 @@
 }
 .dq-issue-list li {
   padding: 16px 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
 }
 .dq-issue-list li > div:first-child {
   display: flex;
@@ -203,7 +207,7 @@
 .dq-table-rules {
   padding: 20px;
   margin: 20px 0;
-  border: 1px solid var(--line);
+  border: 1px solid var(--rule);
 }
 .dq-table-rules ul {
   display: grid;
@@ -221,6 +225,10 @@
 @media (max-width: 700px) {
   .dq-form-grid {
     grid-template-columns: 1fr;
+  }
+  .dq-filter label {
+    min-width: 0;
+    max-width: 100%;
   }
   .dq-filter input {
     min-width: 0;

@@ -6,7 +6,7 @@
   background: var(--paper);
   color: var(--muted);
   padding: calc(var(--space) * 4);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   margin-top: calc(var(--space) * 3);
 }
 
@@ -60,7 +60,7 @@ button.brand {
 .plan-card {
   border: 1px solid var(--rule);
   background: var(--sheet);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   padding: calc(var(--space) * 6);
 }
 .plan-heading,
@@ -132,7 +132,7 @@ button.brand {
 .action-receipt {
   background: var(--paper);
   border: 1px solid var(--rule);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   padding: calc(var(--space) * 5);
   margin: calc(var(--space) * 4.5) 0;
 }

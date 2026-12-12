@@ -78,15 +78,16 @@ export function StandardsBrowser({
             ))}
           </Select>
         </label>
+        <Button
+          variant={creating ? "secondary" : "primary"}
+          aria-expanded={creating}
+          onClick={() => {
+            setCreating(!creating);
+          }}
+        >
+          {t(collection === "fields" ? "stdCreateField" : "stdCreateCodeList")}
+        </Button>
       </div>
-      <Button
-        variant="ghost"
-        onClick={() => {
-          setCreating(!creating);
-        }}
-      >
-        {t(collection === "fields" ? "stdCreateField" : "stdCreateCodeList")}
-      </Button>
       {creating &&
         (collection === "fields" ? (
           <StandardEditor
@@ -130,6 +131,7 @@ export function StandardsBrowser({
             {items.map((item) => (
               <li key={item.code}>
                 <button
+                  aria-pressed={selected === item.code}
                   className={selected === item.code ? "selected" : ""}
                   onClick={() => {
                     setSelected(item.code);

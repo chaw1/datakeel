@@ -1,11 +1,11 @@
 .catalog-page {
   display: grid;
-  gap: calc(var(--space) * 6);
+  gap: var(--section-gap);
 }
 .catalog-browser {
   display: grid;
   grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
-  gap: calc(var(--space) * 5.5);
+  gap: var(--section-gap);
   align-items: start;
 }
 .catalog-list,
@@ -34,7 +34,7 @@
 }
 .catalog-object-list button {
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: transparent;
   padding: calc(var(--space) * 2.5);
   width: 100%;
@@ -68,7 +68,7 @@
   width: 100%;
   min-width: 0;
   border: 1px solid var(--rule);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--sheet);
   color: var(--ink);
   padding: calc(var(--space) * 2.25) calc(var(--space) * 2.5);
@@ -143,7 +143,7 @@
 .catalog-impact {
   background: var(--paper);
   padding: calc(var(--space) * 4.5);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   display: grid;
   gap: calc(var(--space) * 2);
 }
@@ -191,7 +191,7 @@
   margin: 0;
   padding: calc(var(--space) * 3.5);
   border: 1px solid var(--rule);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   display: grid;
   gap: calc(var(--space) * 3.5);
 }
@@ -211,7 +211,7 @@
   color: var(--ok);
   padding: calc(var(--space) * 2.5);
   background: var(--ok-wash);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 .metric-history-version {
   display: grid;

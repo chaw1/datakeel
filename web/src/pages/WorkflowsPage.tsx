@@ -98,6 +98,7 @@ export function WorkflowsPage({
                 <WorkflowForm
                   key={definition.value.id}
                   definition={definition.value}
+                  readTools={readTools}
                   datasets={datasets}
                   datasetId={params.get("dataset") ?? ""}
                   busy={session.busy}

@@ -141,3 +141,18 @@ it("keeps issues of retired rules visible and prepares their permitted closure",
     )?.[1]?.body,
   ).toContain('"status":"resolved"');
 });
+
+it("distinguishes a filtered list from missing rules and restores the selection options", async () => {
+  mockQualityRulesApi();
+  const user = userEvent.setup();
+  render(<QualityRulesPage />);
+  const rule = await screen.findByRole("button", { name: dqRule.name });
+  expect(rule).toBeVisible();
+  await user.type(screen.getByRole("searchbox"), "zzz-no-match");
+  expect(screen.getByText("No rules match these filters.")).toBeVisible();
+  expect(
+    screen.queryByText(/Select a rule to inspect/),
+  ).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Clear filter" }));
+  expect(screen.getByRole("button", { name: dqRule.name })).toBeVisible();
+});

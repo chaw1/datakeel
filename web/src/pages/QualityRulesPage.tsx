@@ -57,7 +57,7 @@ export function QualityRulesPage({ params }: { params?: URLSearchParams }) {
     ]
       .join(" ")
       .toLocaleLowerCase()
-      .includes(search.toLocaleLowerCase()),
+      .includes(search.trim().toLocaleLowerCase()),
   );
   const selected = resource.value?.find((view) => view.rule.id === selectedId);
   function refresh() {
@@ -125,7 +125,29 @@ export function QualityRulesPage({ params }: { params?: URLSearchParams }) {
         )}
       </div>
       <ResourceState {...resource} onRetry={resource.reload} />
-      {resource.value && (
+      {resource.value && !resource.error && !views.length && !editor && (
+        <EmptyState
+          card
+          icon="rules"
+          title={t(
+            search.trim() || filters.source_id || filters.table
+              ? "studioNoRules"
+              : "dqEmpty",
+          )}
+          action={
+            search && (
+              <Button
+                onClick={() => {
+                  setSearch("");
+                }}
+              >
+                {t("clearFilter")}
+              </Button>
+            )
+          }
+        />
+      )}
+      {resource.value && !resource.error && views.length > 0 && (
         <RuleList
           views={views}
           selectedId={selectedId}
@@ -214,17 +236,21 @@ export function QualityRulesPage({ params }: { params?: URLSearchParams }) {
       )}
       {!selected && !editor && (
         <>
-          <EmptyState title={t("dqChoose")} />
-          <Surface as="section" className="dq-details">
-            <ResourceState
-              loading={issues.loading && !issues.value}
-              error={issues.error}
-              onRetry={issues.reload}
-            />
-            {issues.value && (
-              <RuleIssues issues={issues.value} onPrepared={prepared} />
-            )}
-          </Surface>
+          {views.length > 0 && !resource.error && (
+            <p className="muted dq-hint">{t("dqChoose")}</p>
+          )}
+          {(issues.error || issues.loading || !!issues.value?.length) && (
+            <Surface as="section" className="dq-details">
+              <ResourceState
+                loading={issues.loading && !issues.value}
+                error={issues.error}
+                onRetry={issues.reload}
+              />
+              {!!issues.value?.length && (
+                <RuleIssues issues={issues.value} onPrepared={prepared} />
+              )}
+            </Surface>
+          )}
         </>
       )}
     </>

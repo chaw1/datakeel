@@ -185,7 +185,9 @@ export function DataAssetsPage({
                 ))}
               </Select>
             </label>
-            <Button type="submit">{t("assetSearchSubmit")}</Button>
+            <Button type="submit" variant="primary" icon="search">
+              {t("assetSearchSubmit")}
+            </Button>
             <label className="asset-manage">
               <input
                 type="checkbox"

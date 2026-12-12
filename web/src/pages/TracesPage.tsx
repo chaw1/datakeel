@@ -47,9 +47,30 @@ export function TracesPage({
         })}
         subtitle={t("traceDescription")}
         actions={
-          <Button icon="refresh" onClick={refresh}>
-            {t("refresh")}
-          </Button>
+          <>
+            {(
+              [
+                ["model-calls", "studioCalls"],
+                ["cost-summary", "studioCosts"],
+                ["execution", "studioTools"],
+              ] as const
+            ).map(([id, label]) => (
+              <Button
+                key={id}
+                variant="ghost"
+                onClick={() => {
+                  const section = document.getElementById(id);
+                  section?.focus({ preventScroll: true });
+                  section?.scrollIntoView({ block: "start" });
+                }}
+              >
+                {t(label)}
+              </Button>
+            ))}
+            <Button icon="refresh" onClick={refresh}>
+              {t("refresh")}
+            </Button>
+          </>
         }
       />
       <div className="harness-scope">
@@ -87,14 +108,28 @@ export function TracesPage({
       </div>
       <ResourceState {...traces} onRetry={traces.reload} />
       {traces.value && <CallStatistics traces={traces.value} />}
-      <TraceTreeView key={revision} conversationId={conversationId} />
-      <GovernanceLabPanel />
-      <OpsOverview
-        key={`ops:${String(revision)}`}
-        conversationId={conversationId}
-      />
-      <EvalHistoryPanel key={`eval:${String(revision)}`} />
-      <Surface as="section" className="cost-summary">
+      <section
+        id="model-calls"
+        tabIndex={-1}
+        className="harness-models"
+        aria-label={t("modelCalls")}
+      >
+        <div className="section-heading trace-heading">
+          <h2>
+            {t("modelCalls")}
+            {traces.value && (
+              <span className="count-pill">{traces.value.length}</span>
+            )}
+          </h2>
+        </div>
+        {traces.value && <CallChain traces={traces.value} />}
+      </section>
+      <Surface
+        as="section"
+        id="cost-summary"
+        tabIndex={-1}
+        className="cost-summary"
+      >
         <div className="card-heading">
           <div>
             <h2>{t("costSummary")}</h2>
@@ -120,17 +155,18 @@ export function TracesPage({
           <CostTable costs={costs.value} onConversation={onConversation} />
         )}
       </Surface>
-      <section className="harness-models" aria-label={t("modelCalls")}>
-        <div className="section-heading trace-heading">
-          <h2>
-            {t("modelCalls")}
-            {traces.value && (
-              <span className="count-pill">{traces.value.length}</span>
-            )}
-          </h2>
-        </div>
-        {traces.value && <CallChain traces={traces.value} />}
-      </section>
+      <div id="execution" tabIndex={-1}>
+        <TraceTreeView key={revision} conversationId={conversationId} />
+        <details className="workspace-tools">
+          <summary>{t("studioGovernance")}</summary>
+          <GovernanceLabPanel />
+          <OpsOverview
+            key={`ops:${String(revision)}`}
+            conversationId={conversationId}
+          />
+          <EvalHistoryPanel key={`eval:${String(revision)}`} />
+        </details>
+      </div>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 .data-assets-page {
   display: grid;
-  gap: 20px;
+  gap: var(--section-gap);
 }
 .asset-market-filters,
 .asset-controls,
@@ -13,7 +13,7 @@
 }
 .asset-market-filters {
   align-items: end;
-  padding: 20px;
+  padding: calc(var(--space) * 3);
 }
 .asset-market-filters label,
 .asset-form label,
@@ -29,16 +29,16 @@
 .asset-form textarea,
 .asset-controls input {
   width: 100%;
-  min-height: 36px;
-  padding: 8px 10px;
+  min-height: var(--control-md);
+  padding: calc(var(--space) * 1.25) calc(var(--space) * 2);
   border: 1px solid var(--rule);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--ink);
   background: var(--sheet);
   font: inherit;
 }
 .asset-search {
-  flex: 1 1 260px;
+  flex: 1 1 180px;
 }
 .asset-market-filters .asset-manage {
   display: flex;
@@ -57,7 +57,7 @@
 }
 .asset-market-card,
 .asset-detail {
-  padding: 24px;
+  padding: var(--section-gap);
 }
 .asset-market-card:hover {
   border-color: var(--pencil);
@@ -79,9 +79,9 @@
   gap: 8px;
 }
 .asset-section {
-  padding: 24px;
+  padding: var(--section-gap);
   border: 1px solid var(--rule);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--sheet);
 }
 .asset-form {

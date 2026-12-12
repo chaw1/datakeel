@@ -36,7 +36,7 @@
   width: 100%;
   min-width: 0;
   border: 1px solid var(--rule);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--sheet);
   color: var(--ink);
   font: inherit;
@@ -50,7 +50,8 @@
   line-height: var(--line-body);
 }
 .custom-code-input {
-  min-height: 280px;
+  min-height: 220px;
+  tab-size: 4;
   resize: vertical;
 }
 .custom-source {

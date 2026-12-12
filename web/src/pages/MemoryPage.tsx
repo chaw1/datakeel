@@ -75,7 +75,10 @@ export function MemoryPage({ datasets }: { datasets: Dataset[] }) {
           )}
         </section>
       </div>
-      <RetentionInspector />
+      <details className="workspace-tools">
+        <summary>{t("studioRetention")}</summary>
+        <RetentionInspector />
+      </details>
     </>
   );
 }

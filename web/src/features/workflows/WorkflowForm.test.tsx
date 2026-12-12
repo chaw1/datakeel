@@ -25,6 +25,9 @@ it("uses schema defaults and prefilled dataset without automatically starting", 
   expect(
     screen.getByRole("spinbutton", { name: /Maximum quality score/ }),
   ).toHaveValue(60);
+  await userEvent.click(screen.getByText("Steps and approval gates · 3"));
+  expect(screen.getByText("Approve and delete files")).toBeVisible();
+  expect(screen.getByText("Approval gate")).toBeVisible();
   expect(start).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole("button", { name: "Run workflow" }));
   expect(start).toHaveBeenCalledWith({

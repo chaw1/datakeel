@@ -5,11 +5,12 @@
   min-width: 0;
 }
 .standards-section {
-  padding: calc(var(--space) * 5);
+  padding: var(--section-gap);
 }
 .standards-toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(150px, 220px);
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 220px) auto;
+  align-items: end;
   gap: calc(var(--space) * 4);
 }
 .standards-toolbar label {
@@ -26,7 +27,7 @@
 .standards-candidates > li {
   padding: calc(var(--space) * 4);
   border: 1px solid var(--rule);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 .standards-candidate {
   border-top: 1px solid var(--rule);

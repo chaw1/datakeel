@@ -6,25 +6,33 @@ import { useI18n } from "../../i18n/useI18n";
 import { useCompositionGuard } from "../../lib/useCompositionGuard";
 
 import { formInputs, inputDefaults } from "./form";
-import { inputLabel, workflowDescription, workflowName } from "./labels";
+import {
+  stepLabel,
+  inputLabel,
+  workflowDescription,
+  workflowName,
+} from "./labels";
+import { isReadStep } from "./presentation";
 
 import type { Dataset } from "../../api/types";
 import type { WorkflowDefinition, WorkflowStart } from "../../api/workflows";
 
 export function WorkflowForm({
   definition,
+  readTools = new Set<string>(),
   datasets,
   datasetId,
   busy,
   onStart,
 }: {
   definition: WorkflowDefinition;
+  readTools?: ReadonlySet<string>;
   datasets: Dataset[];
   datasetId: string;
   busy: boolean;
   onStart: (inputs: WorkflowStart["inputs"]) => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const composing = useCompositionGuard();
   const [values, setValues] = useState(() =>
     inputDefaults(definition, datasetId),
@@ -60,6 +68,25 @@ export function WorkflowForm({
           </Badge>
         )}
       </div>
+      <details className="workflow-preview">
+        <summary>
+          {t("studioPreview", { count: definition.steps.length })}
+        </summary>
+        <ul>
+          {definition.steps.map((step) => (
+            <li key={step.id}>
+              <span>{step.title?.[locale] ?? step.id}</span>
+              <Badge tone={step.type === "approval" ? "warn" : "neutral"}>
+                {step.type === "approval"
+                  ? t("wfPolishGate")
+                  : isReadStep(step, readTools)
+                    ? t("wfPolishReadStep")
+                    : stepLabel(step.type, t)}
+              </Badge>
+            </li>
+          ))}
+        </ul>
+      </details>
       <h3>{t("workflowInputs")}</h3>
       <form
         className="workflow-form"

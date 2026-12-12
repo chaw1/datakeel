@@ -52,6 +52,8 @@ export function CatalogBrowser({
       ) : (
         <EmptyState
           card
+          icon={source ? "grid" : "catalog"}
+          description={t(source ? "studioTableHint" : "studioSourceHint")}
           title={t(source ? "catChooseTable" : "catChooseSource")}
         />
       )}

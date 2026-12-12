@@ -24,7 +24,7 @@
   resize: vertical;
   width: 100%;
   border: 1px solid var(--rule);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--sheet);
   color: var(--ink);
   font: inherit;
@@ -130,7 +130,7 @@
   background: var(--pencil-wash);
   padding: calc(var(--space) * 4);
   margin: calc(var(--space) * 3) 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 .agent-memory ul {
   padding-left: calc(var(--space) * 5);

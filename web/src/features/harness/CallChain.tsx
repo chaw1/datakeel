@@ -25,12 +25,12 @@ export function CallChain({ traces }: { traces: ModelCallTrace[] }) {
   }
   return (
     <div className="harness-chains">
-      {Array.from(conversations, ([owner, calls]) => (
+      {Array.from(conversations, ([owner, calls], index) => (
         <details
           key={owner}
           className="harness-chain"
           aria-label={t("conversationLabel", { id: owner })}
-          open
+          open={traces.length <= 4 || (index === 0 && calls.length <= 4)}
         >
           <summary>
             <Icon name="chevron" size={16} />

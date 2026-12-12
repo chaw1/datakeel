@@ -196,13 +196,17 @@
 }
 .harness-chains {
   display: grid;
-  gap: calc(var(--space) * 4);
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(var(--space) * 2);
 }
 .harness-chain {
   min-width: 0;
   background: var(--sheet);
   border: var(--border-hairline);
   border-radius: var(--radius-sm);
+}
+.harness-chain > summary > span:first-of-type {
+  overflow-wrap: anywhere;
 }
 .harness-chain > summary {
   display: flex;

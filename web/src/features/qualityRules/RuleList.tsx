@@ -1,4 +1,4 @@
-import { Button, EmptyState, Surface } from "../../components/ui";
+import { Button, Surface } from "../../components/ui";
 import { useI18n } from "../../i18n/useI18n";
 
 import { resultStatuses, ruleKinds, ruleTarget } from "./ruleLabels";
@@ -64,7 +64,6 @@ export function RuleList({
           ))}
         </tbody>
       </table>
-      {!views.length && <EmptyState title={t("dqEmpty")} />}
     </Surface>
   );
 }
