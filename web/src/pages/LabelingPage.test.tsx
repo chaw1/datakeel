@@ -5,6 +5,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import * as production from "../api/production";
@@ -124,4 +125,40 @@ it("opens the one-sentence entry with the project the page shows", async () => {
   expect(query.get("project")).toBe(labelingProject.project.id);
   expect(query.get("dataset")).toBe(labelingProject.project.dataset_id);
   expect(query.get("version")).toBe(labelingProject.project.version_id);
+});
+
+it("offers a copyable example when empty and refreshes to the new project", async () => {
+  const user = userEvent.setup();
+  vi.mocked(production.getWorkbench).mockResolvedValueOnce({
+    ...labelingIndex,
+    projects: [],
+  });
+  render(<LabelingPage params={new URLSearchParams()} />);
+  await user.click(await screen.findByRole("button", { name: "Copy command" }));
+  expect(await navigator.clipboard.readText()).toBe("datakeel production demo");
+  expect(screen.getByRole("status")).toHaveTextContent("Command copied");
+  await user.click(screen.getByRole("button", { name: "Refresh projects" }));
+  expect(await screen.findByRole("heading", { name: "My data" })).toBeVisible();
+});
+
+it("prefers an in-progress personal task to a pending task in the current view", async () => {
+  vi.mocked(production.getProjectWorkbench).mockResolvedValue({
+    ...labelingProject,
+    tasks: labelingProject.tasks.map((task, i) =>
+      i ? { ...task, state: "in_progress" as const } : task,
+    ),
+  });
+  vi.mocked(production.getTaskWorkbench).mockRejectedValue(
+    new Error("Test task unavailable"),
+  );
+  render(<LabelingPage params={new URLSearchParams()} />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Continue annotating" }),
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Test task unavailable",
+  );
+  expect(vi.mocked(production.getTaskWorkbench).mock.calls.at(-1)?.[0]).toBe(
+    "task-2",
+  );
 });

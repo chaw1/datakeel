@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
 
 import { getTaskWorkbench } from "../../api/production";
 import { labelingProject, labelingTask } from "../../test/labelingFixtures";
@@ -49,4 +49,42 @@ it("names a task without a recorded path by its file name", () => {
   const heading = header({ name: "shelf.png", path: "" });
   expect(heading.textContent).toBe("shelf.png");
   expect(heading.getAttribute("title")).toBe("shelf.png");
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+it("keeps the canvas active until a narrow-screen user opens details and gives focus back on Escape", () => {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  header({ name: "shelf.png", path: "" });
+  const toggle = screen.getByRole("button", { name: "Show details" });
+  const editor = document.querySelector(".wb-editor");
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(editor).not.toHaveAttribute("inert");
+  fireEvent.click(toggle);
+  expect(editor).toHaveAttribute("inert");
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  fireEvent.keyDown(toggle, { key: "Escape" });
+  expect(toggle).toHaveFocus();
+  expect(editor).not.toHaveAttribute("inert");
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+});
+
+it("opens task-specific shortcuts outside the submit handler and restores focus", () => {
+  header({ name: "shelf.png", path: "" });
+  const help = screen.getByRole("button", { name: "Keyboard shortcuts" });
+  help.focus();
+  fireEvent.click(help);
+  const dialog = screen.getByRole("dialog", { name: "Keyboard shortcuts" });
+  expect(dialog).toHaveTextContent("B adds a box");
+  expect(dialog).not.toHaveTextContent("Time segments");
+  expect(fireEvent.keyDown(dialog, { key: "Enter", ctrlKey: true })).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  expect(help).toHaveFocus();
+  expect(screen.queryByRole("dialog")).toBeNull();
 });

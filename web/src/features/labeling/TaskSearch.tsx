@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { Input } from "../../components/ui";
+import { Button, Input } from "../../components/ui";
 import { useI18n } from "../../i18n/useI18n";
 
 const DEBOUNCE_MS = 300;
@@ -29,17 +29,31 @@ export function TaskSearch({
     };
   }, [text, value]);
   return (
-    <label className="wb-task-search">
-      {t("wbSearchTasks")}
-      <Input
-        type="search"
-        value={text}
-        maxLength={200}
-        placeholder={t("wbSearchPlaceholder")}
-        onChange={(event) => {
-          setText(event.target.value);
-        }}
-      />
-    </label>
+    <div className="wb-task-search">
+      <label>
+        <span className="sr-only">{t("wbSearchTasks")}</span>
+        <Input
+          type="search"
+          value={text}
+          maxLength={200}
+          placeholder={t("wbSearchPlaceholder")}
+          onChange={(event) => {
+            setText(event.target.value);
+          }}
+        />
+      </label>
+      {text && (
+        <Button
+          aria-label={t("wbResetFilter")}
+          title={t("wbResetFilter")}
+          variant="ghost"
+          icon="close"
+          onClick={() => {
+            setText("");
+            onSearch("");
+          }}
+        />
+      )}
+    </div>
   );
 }

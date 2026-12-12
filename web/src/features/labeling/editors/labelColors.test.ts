@@ -41,3 +41,17 @@ it("measures WCAG contrast", () => {
   expect(contrast("#000", "#fff")).toBe(21);
   expect(contrast("#777777", "#777777")).toBe(1);
 });
+
+it("backs a middle-tone chip without changing the annotation colour", () => {
+  const dark = { ...tokens, ink: "#ece8df", background: "#201f1d" };
+  const style = labelStyle(
+    [{ ...labels[0], id: "grey", name: "Grey", attributes: {}, color: "#777" }],
+    "grey",
+    dark,
+  );
+  expect(style.stroke).toBe("#777777");
+  expect(style.chip).toBe(dark.background);
+  expect(
+    contrast(style.text, style.chip ?? style.stroke),
+  ).toBeGreaterThanOrEqual(4.5);
+});

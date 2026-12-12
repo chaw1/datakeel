@@ -1,6 +1,7 @@
+import { Button } from "../../../components/ui";
 import { useI18n } from "../../../i18n/useI18n";
 
-/** Zoom and pan controls floating over the canvas corner so they take no layout height. */
+/** Short visual labels keep the zoom controls reachable beside or below the image. */
 export function CanvasControls({
   pan,
   status,
@@ -21,28 +22,39 @@ export function CanvasControls({
       role="group"
       aria-label={t("wbEditorView")}
     >
-      <button
-        type="button"
+      <Button
+        aria-label={t("wbEditorZoomIn")}
+        title={t("wbEditorZoomIn")}
         onClick={() => {
           onZoom(1.25);
         }}
       >
-        {t("wbEditorZoomIn")}
-      </button>
-      <button
-        type="button"
+        {t("wbZoomInShort")}
+      </Button>
+      <Button
+        aria-label={t("wbEditorZoomOut")}
+        title={t("wbEditorZoomOut")}
         onClick={() => {
           onZoom(0.8);
         }}
       >
-        {t("wbEditorZoomOut")}
-      </button>
-      <button type="button" onClick={onFit}>
-        {t("wbEditorFit")}
-      </button>
-      <button type="button" aria-pressed={pan} onClick={onPan}>
-        {t("wbEditorPan")}
-      </button>
+        {t("wbZoomOutShort")}
+      </Button>
+      <Button
+        aria-label={t("wbEditorFit")}
+        title={t("wbEditorFit")}
+        onClick={onFit}
+      >
+        {t("wbFitShort")}
+      </Button>
+      <Button
+        aria-label={t("wbEditorPan")}
+        title={t("wbEditorPan")}
+        aria-pressed={pan}
+        onClick={onPan}
+      >
+        {t("wbPanShort")}
+      </Button>
       <output>{status}</output>
     </div>
   );

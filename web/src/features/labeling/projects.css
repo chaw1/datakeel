@@ -1,0 +1,330 @@
+.wb-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(var(--space) * 4);
+  position: relative;
+  min-width: 0;
+}
+.wb-start .wb-guide-card {
+  display: grid;
+  justify-items: start;
+  gap: calc(var(--space) * 4);
+  padding: calc(var(--space) * 6);
+  max-width: 760px;
+  overflow-wrap: anywhere;
+}
+.wb-demo-command {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(var(--space) * 3);
+  justify-content: space-between;
+  width: 100%;
+  padding: calc(var(--space) * 2) calc(var(--space) * 3);
+  background: var(--paper);
+  border: var(--border-hairline);
+  border-radius: var(--radius-sm);
+}
+.wb-demo-command code {
+  user-select: all;
+}
+.wb-guide-card details {
+  width: 100%;
+  border-top: var(--border-hairline);
+  padding-top: calc(var(--space) * 3);
+}
+.wb-guide-card details p {
+  margin-top: calc(var(--space) * 2);
+}
+.wb-page summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.wb-busy {
+  position: absolute;
+  inset: auto 0 0 auto;
+  margin: 0;
+  padding: var(--space) calc(var(--space) * 2);
+  background: var(--sheet);
+  border: var(--border-hairline);
+  z-index: 2;
+}
+.wb-project-controls,
+.wb-role-nav,
+.wb-list-heading,
+.wb-pagination {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space) * 3);
+  flex-wrap: wrap;
+}
+.wb-project-controls {
+  padding: calc(var(--space) * 3) calc(var(--space) * 4);
+  gap: calc(var(--space) * 2) calc(var(--space) * 3);
+  background: var(--sheet);
+  border: var(--border-hairline);
+  border-radius: var(--radius-md);
+}
+.wb-project-controls label {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space) * 1.5);
+  font-size: var(--font-sm);
+  color: var(--muted);
+  min-width: 0;
+}
+.wb-project-controls > label select {
+  min-width: 0;
+  max-width: 156px;
+}
+.wb-actor {
+  font-size: var(--font-xs);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.wb-template label,
+.wb-review-controls label {
+  display: grid;
+  gap: var(--space);
+}
+.wb-progress {
+  display: grid;
+  gap: var(--space);
+  min-width: 120px;
+  flex: 1 1 140px;
+  font-size: var(--font-xs);
+  color: var(--muted);
+}
+.wb-progress progress {
+  width: 100%;
+  height: calc(var(--space) * 1.5);
+  accent-color: var(--pencil);
+}
+.wb-role-nav {
+  gap: var(--space);
+}
+.wb-role-nav button[aria-current="page"] {
+  background: var(--pencil-wash);
+  color: var(--pencil);
+}
+.wb-page .wb-project-toggle {
+  display: none;
+}
+.wb-page[data-focus="true"] .wb-project-controls {
+  padding: var(--space) calc(var(--space) * 2);
+  gap: calc(var(--space) * 2);
+}
+.wb-page[data-focus="true"] .wb-actor {
+  display: none;
+}
+.wb-page[data-focus="true"] .wb-project-controls .ui-button {
+  padding-inline: calc(var(--space) * 2);
+}
+.wb-task-queue,
+.wb-project-settings {
+  min-width: 0;
+  background: var(--sheet);
+  border: var(--border-hairline);
+  border-radius: var(--radius-md);
+}
+.wb-list-heading {
+  padding: calc(var(--space) * 4);
+}
+.wb-list-heading h2 {
+  margin-right: auto;
+}
+.wb-task-queue .table-wrap {
+  overflow-x: auto;
+}
+.wb-task-queue .empty-state {
+  padding: calc(var(--space) * 8) calc(var(--space) * 4);
+  text-align: center;
+}
+.wb-task-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space);
+  min-width: 0;
+}
+.wb-task-search label {
+  min-width: 0;
+  flex: 1;
+}
+.wb-task-search input {
+  min-width: 0;
+  width: min(248px, 100%);
+}
+.wb-task-search input::-webkit-search-cancel-button {
+  appearance: none;
+}
+.wb-task-table {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+}
+.wb-task-table :is(th, td) {
+  padding: calc(var(--space) * 2) calc(var(--space) * 4);
+  border-block: var(--border-hairline);
+  text-align: start;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.wb-task-table th {
+  background: var(--paper);
+  font-size: var(--font-xs);
+  color: var(--muted);
+}
+.wb-task-table th:first-child {
+  width: 36%;
+}
+.wb-task-table :is(th, td):nth-child(n + 3) {
+  text-align: end;
+}
+.wb-task-table tbody tr:is(:hover, :focus-within) {
+  background: var(--surface-hover);
+}
+.wb-task-table button.text-button {
+  text-align: start;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  min-height: var(--control-md);
+}
+.wb-pagination {
+  justify-content: end;
+  gap: calc(var(--space) * 2);
+  padding: calc(var(--space) * 3) calc(var(--space) * 4);
+}
+.wb-project-settings {
+  padding: calc(var(--space) * 3) calc(var(--space) * 4);
+}
+.wb-project-settings > section {
+  margin-block: calc(var(--space) * 3);
+}
+.wb-project-settings .wb-template-versions {
+  padding: calc(var(--space) * 3);
+  background: var(--paper);
+}
+.wb-project-settings .wb-template-versions h2 {
+  font-size: var(--font-md);
+}
+.wb-project-settings .wb-finalization {
+  padding: calc(var(--space) * 4);
+}
+.wb-page :is(fieldset, select, input, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+.wb-page :is(.wb-cockpit, .wb-project-settings) {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1199px) {
+  .wb-page[data-focus="true"] .wb-project-toggle {
+    display: flex;
+    justify-content: start;
+    gap: calc(var(--space) * 2);
+    width: 100%;
+    min-width: 0;
+  }
+  .wb-project-toggle > span:not(.sr-only, .wb-mini-progress) {
+    text-overflow: ellipsis;
+    overflow: hidden;
+    min-width: 0;
+  }
+  .wb-mini-progress {
+    margin-inline-start: auto;
+    color: var(--pencil);
+  }
+  .wb-page[data-focus="true"] .wb-project-controls[data-expanded="false"] {
+    display: none;
+  }
+  .wb-page[data-focus="true"] .wb-project-controls {
+    max-height: 30vh;
+    overflow: auto;
+  }
+}
+@media (max-width: 700px) {
+  .wb-cockpit,
+  .wb-skeleton-edge {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wb-list-heading,
+  .wb-project-controls {
+    padding: calc(var(--space) * 3);
+    gap: calc(var(--space) * 2);
+  }
+  .wb-list-heading .wb-task-search {
+    order: 1;
+    width: 100%;
+  }
+  .wb-page .wb-pagination {
+    justify-content: center;
+    padding-inline: var(--space);
+    font-size: var(--font-xs);
+  }
+  .wb-task-table {
+    min-width: 542px;
+  }
+  .wb-task-table :is(th, td) {
+    padding-inline: calc(var(--space) * 2);
+  }
+  .wb-task-table th:first-child {
+    width: 29%;
+  }
+}
+.wb-project-controls > .ui-button:last-child {
+  padding-inline: calc(var(--space) * 2);
+}
+@media (max-width: 1500px) {
+  .wb-project-controls > .ui-button:last-child > span {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .wb-task-search input[type="search"] {
+    width: 100%;
+  }
+  .wb-project-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wb-project-controls > label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space);
+    font-size: var(--font-xs);
+  }
+  .wb-page .wb-project-controls > label select {
+    max-width: 100%;
+  }
+  .wb-project-controls .wb-progress {
+    grid-column: 1;
+  }
+  .wb-project-controls .wb-role-nav {
+    grid-column: 1;
+  }
+  .wb-project-controls .wb-role-nav:has(> button:nth-child(2)) {
+    grid-column: 1/-1;
+  }
+  .wb-project-controls > .ui-button:last-child {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
+  .wb-project-controls > .ui-button:last-child > span {
+    display: inline;
+  }
+  .wb-project-controls > .wb-actor {
+    grid-column: 2;
+    grid-row: 3;
+    justify-self: end;
+  }
+  .wb-project-controls > a.ui-button {
+    grid-column: 1/-1;
+    justify-self: start;
+  }
+  .wb-project-controls:has(.wb-role-nav > button:nth-child(2)) > .wb-actor {
+    grid-row: auto;
+    grid-column: 1/-1;
+  }
+}

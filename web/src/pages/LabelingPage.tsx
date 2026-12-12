@@ -1,21 +1,27 @@
 import { useRef, useState } from "react";
 
-import { Button, EmptyState } from "../components/ui";
+import { Button } from "../components/ui";
 import { mutateProduction, actionDetails } from "../features/labeling/actions";
 import { FinalizationPanel } from "../features/labeling/FinalizationPanel";
 import { allowed } from "../features/labeling/model";
 import { ModuleBar } from "../features/labeling/ModuleBar";
+import { NoLabelingProjects } from "../features/labeling/NoLabelingProjects";
 import { ProjectCockpit } from "../features/labeling/ProjectCockpit";
 import { TaskList } from "../features/labeling/TaskList";
 import { TaskSearch } from "../features/labeling/TaskSearch";
 import { TaskSession } from "../features/labeling/TaskSession";
 import { TemplateEditor } from "../features/labeling/TemplateEditor";
-import { TemplateVersions } from "../features/labeling/TemplateVersions";
+import {
+  TemplateVersions,
+  templateVersions,
+} from "../features/labeling/TemplateVersions";
 import { useLabelingWorkspace } from "../features/labeling/useLabelingWorkspace";
 import { useViewportFill } from "../features/labeling/useViewportFill";
 import { useI18n } from "../i18n/useI18n";
 
 import "../features/labeling/workbench.css";
+import "../features/labeling/projects.css";
+import "../features/labeling/session.css";
 
 export function LabelingPage({ params }: { params: URLSearchParams }) {
   const { t } = useI18n();
@@ -61,6 +67,16 @@ export function LabelingPage({ params }: { params: URLSearchParams }) {
   const approved =
     project?.progress.counts.find((item) => item.state === "approved")?.count ??
     0;
+  const nextTask =
+    personal && can("production:annotate")
+      ? (project.tasks.find((item) => item.state === "in_progress") ??
+        project.tasks.find((item) => item.state === "pending"))
+      : undefined;
+  const ready =
+    !!project &&
+    project.progress.total > 0 &&
+    approved === project.progress.total &&
+    !project.project.finalized_version_id;
   return (
     <div
       ref={page}
@@ -74,12 +90,18 @@ export function LabelingPage({ params }: { params: URLSearchParams }) {
         </p>
       )}
       {!index ? (
-        <p role="status">{t("wbLoading")}</p>
+        error ? (
+          <Button onClick={workspace.refreshIndex}>
+            {t("wbReloadProjects")}
+          </Button>
+        ) : (
+          <p role="status">{t("wbLoading")}</p>
+        )
       ) : !index.projects.length ? (
-        <EmptyState title={t("wbNoProjects")} />
+        <NoLabelingProjects onRefresh={workspace.refreshIndex} />
       ) : (
         <>
-          <ModuleBar workspace={workspace} />
+          <ModuleBar key={task?.task.id} workspace={workspace} />
           {project && (
             <>
               {busy && (
@@ -120,7 +142,7 @@ export function LabelingPage({ params }: { params: URLSearchParams }) {
                   onChanged={workspace.changed}
                 />
               ) : (
-                <>
+                <section className="wb-task-queue">
                   <div className="wb-list-heading">
                     <h2>
                       {t(
@@ -131,6 +153,26 @@ export function LabelingPage({ params }: { params: URLSearchParams }) {
                             : "wbMyTasks",
                       )}
                     </h2>
+                    <TaskSearch
+                      value={workspace.search}
+                      onSearch={workspace.searchTasks}
+                    />
+                    {nextTask && (
+                      <Button
+                        variant="primary"
+                        disabled={busy}
+                        icon="arrow"
+                        onClick={() => {
+                          void workspace.open(nextTask.id);
+                        }}
+                      >
+                        {t(
+                          nextTask.state === "in_progress"
+                            ? "wbResumeTask"
+                            : "wbStartTask",
+                        )}
+                      </Button>
+                    )}
                     {!personal &&
                       can("production:claim") &&
                       can(
@@ -149,11 +191,8 @@ export function LabelingPage({ params }: { params: URLSearchParams }) {
                         </Button>
                       )}
                   </div>
-                  <TaskSearch
-                    value={workspace.search}
-                    onSearch={workspace.searchTasks}
-                  />
                   <TaskList
+                    filtered={!!workspace.search}
                     tasks={project.tasks}
                     samples={project.task_samples}
                     risks={project.task_risks}
@@ -182,41 +221,48 @@ export function LabelingPage({ params }: { params: URLSearchParams }) {
                       {t("wbLoadMore")}
                     </Button>
                   </div>
-                </>
+                </section>
               )}
-              {!task && can("production:finalize") && (
-                <FinalizationPanel
-                  key={`${index.actor}:${projectId}`}
-                  projectId={projectId}
-                  ready={
-                    project.progress.total > 0 &&
-                    approved === project.progress.total &&
-                    !project.project.finalized_version_id
-                  }
-                  summary={{
-                    tasks: approved,
-                    blocked: project.progress.total - approved,
-                    datasetId: project.project.dataset_id,
-                    versionId: project.project.version_id,
-                  }}
-                  onChanged={workspace.changed}
-                />
-              )}
-              {!task && personal && (
-                // Personal projects have no cockpit; the template lock lives next to the editor.
-                <TemplateVersions
-                  data={project}
-                  canUpgrade={can("production:manage")}
-                  onChanged={workspace.changed}
-                />
-              )}
-              {!task && can("production:manage") && (
-                <TemplateEditor
-                  key={`${projectId}:${String((project.latest_template ?? project.template)?.revision)}`}
-                  project={project}
-                  onChanged={workspace.changed}
-                />
-              )}
+              {!task &&
+                (personal ||
+                  can("production:finalize") ||
+                  can("production:manage")) && (
+                  <details
+                    key={projectId}
+                    className="wb-project-settings"
+                    open={ready || templateVersions(project).newer}
+                  >
+                    <summary>{t("wbProjectTools")}</summary>
+                    {can("production:finalize") && (
+                      <FinalizationPanel
+                        key={`${index.actor}:${projectId}`}
+                        projectId={projectId}
+                        ready={ready}
+                        summary={{
+                          tasks: approved,
+                          blocked: project.progress.total - approved,
+                          datasetId: project.project.dataset_id,
+                          versionId: project.project.version_id,
+                        }}
+                        onChanged={workspace.changed}
+                      />
+                    )}
+                    {personal && (
+                      <TemplateVersions
+                        data={project}
+                        canUpgrade={can("production:manage")}
+                        onChanged={workspace.changed}
+                      />
+                    )}
+                    {can("production:manage") && (
+                      <TemplateEditor
+                        key={`${projectId}:${String((project.latest_template ?? project.template)?.revision)}`}
+                        project={project}
+                        onChanged={workspace.changed}
+                      />
+                    )}
+                  </details>
+                )}
             </>
           )}
         </>

@@ -58,9 +58,15 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 it("lets the person leave a reclaimed task with an unsaved draft and refreshes the list", async () => {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
   const guards: ((() => Promise<boolean>) | null)[] = [];
   const navigate = vi.fn();
   const changed = vi.fn();
@@ -86,12 +92,20 @@ it("lets the person leave a reclaimed task with an unsaved draft and refreshes t
   await advance(10);
   fireEvent.click(screen.getByTestId("edit"));
   expect(guards.at(-1)).toBeTypeOf("function");
+  const toggle = screen.getByRole("button", { name: "Show details" });
+  fireEvent.click(toggle);
+  screen.getByRole("button", { name: "Revision history" }).focus();
+  const bar = document.querySelector(".wb-operation-bar");
+  expect(bar).toHaveAttribute("inert");
   vi.mocked(production.getTaskStatus).mockResolvedValue(
     status({ leases: [], releases: [revoked] }),
   );
   await advance(WATCH_INTERVAL_MS);
   expect(screen.getByText("This task was taken back")).toBeVisible();
   expect(guards.at(-1)).toBeNull();
+  expect(bar).not.toHaveAttribute("inert");
+  expect(toggle).toHaveFocus();
+  expect(screen.getByRole("button", { name: "Export draft" })).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Back to list" }));
   expect(changed).toHaveBeenCalledOnce();
   expect(navigate).toHaveBeenCalledWith(0);

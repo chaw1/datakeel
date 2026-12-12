@@ -118,6 +118,7 @@ export function useLabelingWorkspace(params: URLSearchParams) {
           verificationRetries.current = 0;
           setVerified(true);
           setIndex(data);
+          if (!data.projects.length) setError("");
           setProjectId((id) => id || data.projects[0]?.id || "");
         }
       })
@@ -356,6 +357,9 @@ export function useLabelingWorkspace(params: URLSearchParams) {
   }, [index, project, task]);
   return {
     index,
+    refreshIndex: () => {
+      setIdentityRefresh((n) => n + 1);
+    },
     verified,
     isIdentityVerified,
     projectId,

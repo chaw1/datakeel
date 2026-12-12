@@ -10,6 +10,7 @@ export interface LabelStyle {
   stroke: string;
   fill: string;
   text: string;
+  chip?: string;
 }
 
 function expand(hex: string) {
@@ -67,11 +68,16 @@ export function labelStyle(
         candidates[0] ?? tokens.background,
       )
     : tokens.background;
+  // A middle-tone label can fail with both theme inks. Keep its shape colour
+  // and use a paper backing for the text only.
+  const needsBacking =
+    HEX.test(stroke) && HEX.test(text) && contrast(text, stroke) < 4.5;
   return {
     name: label?.name ?? category,
+    chip: needsBacking ? tokens.background : stroke,
     stroke,
     // Hex with an alpha suffix keeps the fill translucent without a literal color.
     fill: HEX.test(stroke) ? `${stroke}2e` : "",
-    text,
+    text: needsBacking ? tokens.ink : text,
   };
 }

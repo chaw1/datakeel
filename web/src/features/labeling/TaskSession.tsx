@@ -19,7 +19,9 @@ import { TaskDrawer } from "./TaskDrawer";
 import { TaskReview } from "./TaskReview";
 import { TaskToolbar } from "./TaskToolbar";
 import { exportDraft, TaskWatchNotice } from "./TaskWatchNotice";
+import { templateComponents } from "./templateContent";
 import { useTaskActions } from "./useTaskActions";
+import { useTaskDrawer } from "./useTaskDrawer";
 import { useTaskKeyboard } from "./useTaskKeyboard";
 import { useTaskSessionData } from "./useTaskSessionData";
 import { useTaskWatch } from "./useTaskWatch";
@@ -54,10 +56,17 @@ export function TaskSession({
 }) {
   const { t } = useI18n();
   const [help, setHelp] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(true);
+  const root = useRef<HTMLDivElement>(null);
+  const { drawerOpen, toggleDrawer, overlay, dismissOverlay } =
+    useTaskDrawer(root);
   const [detailsSlot, setDetailsSlot] = useState<HTMLDivElement | null>(null);
   const [locked, setLocked] = useState(false);
   const [locate, setLocate] = useState<LocateRequest | null>(null);
+  function lockTask() {
+    // Reveal the export action on a take-back without closing history on later polls.
+    if (!locked) dismissOverlay();
+    setLocked(true);
+  }
   const data = useTaskSessionData({
     task,
     project,
@@ -67,9 +76,7 @@ export function TaskSession({
     onChanged,
     onSnapshot,
     registerGuard,
-    onLeaseLost: () => {
-      setLocked(true);
-    },
+    onLeaseLost: lockTask,
     leaveFreely: locked,
   });
   const { snapshot, session } = data;
@@ -82,6 +89,7 @@ export function TaskSession({
     taskEditable(snapshot, actor, personal) &&
     !locked;
   const reviewable =
+    !locked &&
     !personal &&
     allowed(project.effective_scopes, "production:review") &&
     ["submitted", "in_review"].includes(snapshot.task.state) &&
@@ -116,14 +124,11 @@ export function TaskSession({
     quiet: busy || ["saving", "pending"].includes(session.status),
     locked,
     leaseMinutes: project.project.lease_minutes,
-    onLost: () => {
-      setLocked(true);
-    },
+    onLost: lockTask,
   });
   useLayoutEffect(() => {
     returned.current = watch.notifyReturned;
   });
-  const root = useRef<HTMLDivElement>(null);
   useTaskKeyboard(root, {
     editable: editable && !busy,
     // Once the task is taken back, Ctrl+S and Ctrl+Enter have nothing left to send.
@@ -155,13 +160,14 @@ export function TaskSession({
       aria-label={t("wbNav")}
       data-task-id={task.task.id}
     >
-      <div className="wb-operation-bar">
+      <div className="wb-operation-bar" inert={overlay}>
         {/* Long paths are cut short by CSS; the title keeps the whole path on hover. */}
         <h2 className="wb-task-name" title={samplePath}>
           {samplePath}
         </h2>
         {!locked && (
           <TaskToolbar
+            components={templateComponents(template)}
             editable={editable}
             busy={busy}
             personal={personal}
@@ -216,7 +222,7 @@ export function TaskSession({
         className="wb-work-area"
         data-drawer={drawerOpen ? "open" : "closed"}
       >
-        <div className="wb-editor">
+        <div className="wb-editor" inert={overlay}>
           <DetailsSlotContext value={detailsSlot}>
             <AnnotationEditor
               value={session.annotation}
@@ -246,9 +252,7 @@ export function TaskSession({
           task={snapshot}
           project={project}
           open={drawerOpen}
-          onToggle={() => {
-            setDrawerOpen(!drawerOpen);
-          }}
+          onToggle={toggleDrawer}
           detailsRef={setDetailsSlot}
         >
           {!editable && <p className="muted">{t("wbReadOnly")}</p>}

@@ -162,7 +162,7 @@ export function ImageCanvas({
   });
   return (
     <div className="wb-image-editor">
-      <div className="wb-tool-rail">
+      <div className="wb-tool-rail" role="group" aria-label={t("wbImageTools")}>
         <div className="wb-editor-toolbar">{toolbar}</div>
         <CanvasControls
           pan={pan}

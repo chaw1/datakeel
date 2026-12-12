@@ -60,7 +60,12 @@ export function ShapeLabel({
       listening={false}
       name={CHIP_NAME}
     >
-      <Tag fill={style.stroke} cornerRadius={2} />
+      <Tag
+        fill={style.chip ?? style.stroke}
+        stroke={style.text}
+        strokeWidth={1}
+        cornerRadius={3}
+      />
       <Text
         ref={text}
         text={style.name}

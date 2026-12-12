@@ -25,10 +25,10 @@
 }
 .wb-image-editor {
   display: grid;
-  grid-template-columns: 172px minmax(0, 1fr);
+  grid-template-columns: 156px minmax(0, 1fr);
   gap: calc(var(--space) * 2);
   min-height: 0;
-  height: 100%;
+  min-width: 0;
 }
 .wb-tool-rail {
   display: flex;
@@ -50,6 +50,7 @@
 .wb-tool-rail select {
   width: 100%;
 }
+.wb-key-mode,
 .wb-rail-hint {
   font-size: var(--font-xs);
   margin: 0;
@@ -74,23 +75,38 @@
   flex: 1;
 }
 .wb-page[data-focus="true"] .wb-annotation-editor {
-  min-height: 0;
   display: flex;
   flex-direction: column;
-  flex: 1;
+}
+.wb-page[data-focus="true"] section.wb-annotation-editor {
+  flex: none;
+}
+.wb-page[data-focus="true"]
+  section.wb-annotation-editor:has(> .wb-image-editor) {
+  flex: 1 0 280px;
 }
 .wb-canvas-stage {
   position: absolute;
   inset: 0;
 }
 .wb-canvas-controls {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: var(--space);
   padding-top: calc(var(--space) * 2);
   border-top: 1px solid var(--rule);
   font-size: var(--font-xs);
+}
+.wb-page .wb-canvas-controls .ui-button {
+  padding-inline: var(--space);
+  font-size: var(--font-xs);
+}
+.wb-canvas-controls output {
+  grid-column: 1/-1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  padding-top: var(--space);
 }
 .wb-canvas-notes {
   position: absolute;
@@ -180,9 +196,32 @@
   outline: 2px solid var(--pencil);
 }
 .wb-segment-player {
+  container-type: inline-size;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: calc(var(--space) * 2);
   min-width: 0;
+}
+.wb-segment-player :is(audio, video) {
+  width: 100%;
+  min-width: 0;
+}
+.wb-segment-player > label {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: calc(var(--space) * 2);
+  font-size: var(--font-sm);
+}
+.wb-segment-player input[type="range"] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--pencil);
+}
+@container (max-width: 560px) {
+  .wb-segment-ruler span:not(:first-child, :last-child) {
+    display: none;
+  }
 }
 .wb-segment-video {
   width: 100%;
@@ -251,12 +290,50 @@
   z-index: 3;
 }
 @media (max-width: 700px) {
+  .wb-page[data-focus="true"]
+    section.wb-annotation-editor:has(> .wb-image-editor) {
+    flex-basis: 440px;
+  }
   .wb-image-editor {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(240px, 1fr) auto;
+  }
+  .wb-image-editor .wb-canvas {
+    grid-row: 1;
+  }
+  .wb-tool-rail {
+    gap: var(--space);
+    overflow: visible;
   }
   .wb-tool-rail .wb-editor-toolbar {
-    flex-direction: row;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--space);
+  }
+  .wb-tool-rail .wb-editor-toolbar > .wb-editor-toolbar {
+    display: contents;
+  }
+  .wb-tool-rail .wb-editor-toolbar label {
+    font-size: var(--font-xs);
+    grid-row: 1;
+    grid-column: span 3;
+    color: var(--muted);
+    min-width: 0;
+    gap: 0;
+  }
+  .wb-page .wb-tool-rail .wb-editor-toolbar button {
+    grid-column: span 2;
+    padding-inline: var(--space);
+    font-size: var(--font-xs);
+    min-width: 0;
+  }
+  .wb-canvas-controls {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-top: var(--space);
+  }
+  .wb-tool-rail .wb-rail-hint,
+  .wb-tool-rail .wb-key-mode {
+    display: none;
   }
 }
 .wb-attributes {
@@ -282,4 +359,13 @@
 }
 .wb-attribute-fields [aria-invalid="true"] {
   outline: 2px solid var(--red);
+}
+@media (min-width: 701px) and (max-width: 1199px) {
+  .wb-image-editor {
+    grid-template-columns: 136px minmax(0, 1fr);
+  }
+  .wb-page .wb-tool-rail .wb-editor-toolbar button {
+    padding-inline: var(--space);
+    font-size: var(--font-xs);
+  }
 }
