@@ -22,6 +22,8 @@ export function SessionStatus({
     error: "wbSaveError",
     incomplete: "wbIncomplete",
   } as const;
+  const conflict = session.status === "conflict";
+  const issue = error || (conflict ? "" : session.error);
   if (locked)
     return (
       <>
@@ -37,15 +39,18 @@ export function SessionStatus({
     );
   return (
     <>
-      <p
-        role="status"
-        className={`wb-save-state wb-save-${session.status}`}
-        data-save-state={session.status}
-      >
-        {t(statusKeys[session.status])}
-      </p>
-      {session.status === "conflict" && (
-        <div className="wb-conflict" role="alert">
+      {!conflict && (
+        <p
+          role="status"
+          className={`wb-save-state wb-save-${session.status}`}
+          data-save-state={session.status}
+        >
+          {t(statusKeys[session.status])}
+        </p>
+      )}
+      {conflict && (
+        <div className="wb-conflict" role="alert" data-save-state="conflict">
+          <span>{t("wbConflict")}</span>
           <button
             type="button"
             onClick={() => {
@@ -75,9 +80,9 @@ export function SessionStatus({
         </button>
       )}
       {session.storageError && <p role="alert">{t("wbStorageError")}</p>}
-      {(error || session.error) && (
+      {issue && (
         <p role="alert" className="error-text">
-          {error || session.error}
+          {issue}
         </p>
       )}
     </>

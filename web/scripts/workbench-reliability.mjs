@@ -34,6 +34,22 @@ async function conflict(h, taskId, marker) {
   await h.page.locator('[data-save-state="conflict"]').waitFor();
   assert.equal(await h.button("Reload server revision").isVisible(), true);
   assert.equal(await h.button("Overwrite with my edits").isVisible(), true);
+  const notice = h.page.locator(".wb-conflict");
+  assert.ok(
+    (await notice.innerText()).includes("Your local edits are retained"),
+  );
+  assert.ok(
+    !(await h.page.locator(".wb-operation-bar").innerText()).includes(
+      "latest_revision=",
+    ),
+  );
+  assert.equal(
+    await h.page.locator("html").evaluate((root) => root.scrollWidth),
+    h.page.viewportSize().width,
+  );
+  assert.ok(
+    (await notice.boundingBox()).height < h.page.viewportSize().height / 3,
+  );
   const local = await h.draft(taskId);
   assert.ok(local?.annotation.boxes.length > remote.annotation.boxes.length);
   await h.page.waitForTimeout(1100);

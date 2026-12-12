@@ -185,6 +185,11 @@ export function TaskSession({
         <SessionStatus session={session} error={error} locked={locked} />
         <TaskWatchNotice
           {...watch}
+          change={
+            session.status === "conflict" && watch.change?.kind === "edited"
+              ? null
+              : watch.change
+          }
           onRenew={() => {
             void watch.renew();
           }}

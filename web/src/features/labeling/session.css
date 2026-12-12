@@ -38,15 +38,20 @@
   font-size: var(--font-sm);
   color: var(--muted);
 }
-.wb-save-conflict,
 .wb-save-error {
   color: var(--red);
 }
 .wb-conflict {
   display: flex;
+  align-items: center;
+  border-inline-start: 3px solid var(--warn);
+  font-size: var(--font-sm);
   gap: calc(var(--space) * 2);
   padding: calc(var(--space) * 3);
   background: var(--warn-wash);
+}
+.wb-conflict > span {
+  flex: 1 1 320px;
 }
 .wb-review-controls {
   display: flex;
@@ -149,6 +154,12 @@ main:has(> .wb-page[data-focus="true"]) {
   overflow-wrap: anywhere;
   justify-self: start;
   max-width: 100%;
+  min-width: 0;
+}
+.wb-operation-bar .error-text {
+  white-space: pre-wrap;
+  max-height: 18vh;
+  overflow: auto;
 }
 .wb-operation-bar .wb-task-name {
   grid-row: 1;
@@ -159,7 +170,7 @@ main:has(> .wb-page[data-focus="true"]) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.wb-operation-bar .wb-save-state {
+.wb-operation-bar .wb-save-state:is(.wb-save-saved, .wb-save-saving) {
   grid-column: 2;
   grid-row: 1;
   font-size: var(--font-xs);
@@ -345,7 +356,7 @@ main:has(> .wb-page[data-focus="true"]) {
     min-height: var(--control-md);
     align-content: center;
   }
-  .wb-operation-bar .wb-save-state {
+  .wb-operation-bar .wb-save-state:is(.wb-save-saved, .wb-save-saving) {
     justify-self: stretch;
     padding-right: calc(var(--space) * 29);
   }
