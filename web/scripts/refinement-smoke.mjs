@@ -138,7 +138,7 @@ export async function refinementSmoke({ page, json, screenshot, checks }) {
   );
 
   await page.goto(`${origin}/#/workbench`);
-  await page.locator(".workbench-section").first().waitFor();
+  await page.locator(".workbench-landing").first().waitFor();
   const approvals = await json("/api/approvals?status=pending");
   const tasks = await json("/api/tasks");
   const attention =
@@ -153,8 +153,11 @@ export async function refinementSmoke({ page, json, screenshot, checks }) {
     await appearance(page, locale, "light");
     await page
       .getByRole("heading", {
-        name:
-          locale === "zh"
+        name: !attention
+          ? locale === "zh"
+            ? "工作台"
+            : "Workbench"
+          : locale === "zh"
             ? `工作台 · ${attention} 项待处理`
             : `Workbench · ${attention} need attention`,
         exact: true,

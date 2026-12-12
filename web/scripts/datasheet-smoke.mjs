@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 
-import { mobileWidth, typographySample } from "./polish-smoke.mjs";
+import {
+  mobileWidth,
+  setSmokeViewport,
+  typographySample,
+} from "./polish-smoke.mjs";
 
 const chapters = {
   en: [
@@ -40,8 +44,8 @@ async function generate(page, json, datasetId, executeLabel) {
       response.request().method() === "POST",
   );
   await page
-    .locator(".datasheets .datasheet-controls button.primary")
-    .first()
+    .locator(".datasheets .datasheet-controls")
+    .getByRole("button", { name: /^(Generate draft|生成草稿)$/ })
     .click();
   const plan = await (await prepared).json();
   assert.equal(plan.action_type, "generate_datasheet");
@@ -212,8 +216,11 @@ async function modelDraft(page, json, datasetId) {
       response.request().method() === "POST",
   );
   await page
-    .locator(".datasheets .datasheet-controls button.primary")
-    .first()
+    .locator(".datasheets .datasheet-controls")
+    .getByRole("button", {
+      name: "Regenerate for selected version",
+      exact: true,
+    })
     .click();
   const plan = await (await prepared).json();
   assert.equal(plan.canonical_params.mode, "model");
@@ -291,9 +298,9 @@ export async function datasheetSmoke({ page, json, screenshot, checks }) {
   );
   await zhArticle.scrollIntoViewIfNeeded();
   await screenshot("datasheet-image-graph-zh", false);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await setSmokeViewport(page, { width: 390, height: 844 });
   const mobile = await mobileWidth(page, "datasheet-zh-mobile");
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await setSmokeViewport(page, { width: 1440, height: 1000 });
   await language(page, "en");
   checks.push(
     "Datasheet: seven chapters with missing-fact disclosure, hover and click evidence, empty rejection ledger, Markdown/HTML downloads, approval-gated publication, out-of-date regeneration for the latest version, fact comparison, offline fake model task, Chinese image-graph draft, typography and mobile width",

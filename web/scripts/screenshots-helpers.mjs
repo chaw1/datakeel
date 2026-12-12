@@ -11,7 +11,7 @@ export const variants = [
   { locale: "en", theme: "dark" },
 ];
 export const pages = [
-  { name: "workbench", hash: "#/workbench", ready: ".workbench-section" },
+  { name: "workbench", hash: "#/workbench", ready: ".workbench-landing" },
   { name: "evidence", hash: "#/evidence", ready: ".evidence-sample-row" },
   { name: "knowledge-graph", hash: "#/kg", ready: ".kg-relations tbody tr" },
   { name: "ask", hash: "#/ask", ready: ".ask-composer" },
@@ -32,7 +32,7 @@ export const pages = [
     ready: ".object-body .graph-node",
   },
   { name: "approval", hash: "#/approvals", ready: ".approval-sheet" },
-  { name: "command-palette", hash: "#/workbench", ready: ".workbench-section" },
+  { name: "command-palette", hash: "#/workbench", ready: ".workbench-landing" },
   { name: "runs", hash: "#/runs", ready: "main table tbody tr" },
   { name: "workflows", hash: "#/workflows", ready: ".workflow-form" },
   { name: "memory", hash: "#/memory", ready: ".memory-card" },
@@ -221,7 +221,7 @@ async function palette(page) {
 export async function verifyThemes(page, base) {
   const results = [];
   await page.goto(`${base.origin}/#/workbench`);
-  await page.locator(".workbench-section").first().waitFor();
+  await page.locator(".workbench-landing").first().waitFor();
   for (const theme of ["light", "dark"]) {
     await appearance(page, "en", theme);
     await page.emulateMedia({

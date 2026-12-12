@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 
-import { mobileWidth, typographySample } from "./polish-smoke.mjs";
+import {
+  mobileWidth,
+  setSmokeViewport,
+  typographySample,
+} from "./polish-smoke.mjs";
 import { appearance, settle } from "./screenshots-helpers.mjs";
 
 export function llmDataFixture() {
@@ -140,10 +144,10 @@ export async function llmDataJourney({ page, base, json, create, capture }) {
       if (capture) await capture(`llm-data-${locale}-${theme}`, panel);
     }
   }
-  await page.setViewportSize({ width: 390, height: 844 });
+  await setSmokeViewport(page, { width: 390, height: 844 });
   await settle(page);
   const mobile = await mobileWidth(page, "llm-data-governance");
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await setSmokeViewport(page, { width: 1440, height: 900 });
   await appearance(page, "en", "light");
   const preparing = page.waitForResponse(
     (response) =>

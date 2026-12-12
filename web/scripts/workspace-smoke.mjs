@@ -362,7 +362,7 @@ export async function workspaceSmoke({ page, json, post, screenshot, checks }) {
   await openObject("dataset", paired.id);
   await followFact("objFileCount", { tab: "files" }, ".object-body table");
   assert.equal(
-    await archive.locator(".table-toolbar > span").textContent(),
+    await archive.locator(".table-toolbar").getByRole("status").textContent(),
     `${files.length} files`,
   );
   assert.ok(
@@ -600,7 +600,10 @@ async function workbenchChecks({ page, json, open, screenshot, checks }) {
   await open("#/workbench");
   await page
     .getByRole("heading", {
-      name: `Workbench · ${approvals.length + running.length + alerts.length} need attention`,
+      name:
+        approvals.length || running.length || alerts.length
+          ? `Workbench · ${approvals.length + running.length + alerts.length} need attention`
+          : "Workbench",
       exact: true,
     })
     .waitFor();
@@ -609,14 +612,36 @@ async function workbenchChecks({ page, json, open, screenshot, checks }) {
     exact: true,
   });
   const groups = [
-    ["workbench", ["workbench", "labeling"]],
-    ["dataGroup", ["datasets", "catalog", "data-assets", "standards", "ask"]],
-    ["evidenceGroup", ["evidence", "kg", "quality", "quality-rules"]],
-    ["operationsGroup", ["custom-operators", "workflows", "approvals", "runs"]],
-    ["agentsGroup", ["agent", "memory", "traces"]],
-    ["modelsGroup", ["ontology"]],
+    [
+      "dataGroup",
+      [
+        "workbench",
+        "datasets",
+        "evidence",
+        "quality",
+        "labeling",
+        "quality-rules",
+        "catalog",
+        "data-assets",
+        "standards",
+        "custom-operators",
+      ],
+    ],
+    ["knowledgeGroup", ["ask", "kg", "ontology"]],
+    [
+      "agentsGroup",
+      ["agent", "approvals", "workflows", "traces", "runs", "memory"],
+    ],
   ];
-  assert.equal(await navigation.locator("[data-nav-group]").count(), 6);
+  assert.equal(
+    await navigation.locator("[data-nav-group]").count(),
+    groups.length,
+  );
+  const view = page.locator(".nav-view-toggle");
+  if ((await view.getAttribute("aria-expanded")) === "false") {
+    assert.equal(await navigation.locator("a").count(), 11);
+    await view.click();
+  }
   for (const [name, routes] of groups) {
     const group = navigation.locator(`[data-nav-group="${name}"]`);
     assert.ok((await group.locator(".nav-label").textContent()).trim());
@@ -655,12 +680,24 @@ async function workbenchChecks({ page, json, open, screenshot, checks }) {
     ],
   ]) {
     const section = page.locator(`[data-workbench="${name}"]`);
+    const count = { approvals, runs: running, quality: alerts }[name].length;
+    if (!count) {
+      assert.equal(await section.count(), 0);
+      assert.equal(
+        await page.locator(`.workbench-kpis a[href="${href}"]`).count(),
+        1,
+      );
+      continue;
+    }
     await section.getByRole("heading", { name: title, exact: true }).waitFor();
-    assert.equal(await section.locator("header a").getAttribute("href"), href);
+    assert.equal(
+      await section.locator(".workbench-queue-link").getAttribute("href"),
+      href,
+    );
   }
   assert.equal(
     await page.locator('[data-workbench="approvals"] li').count(),
-    Math.min(5, approvals.length),
+    Math.min(4, approvals.length),
   );
   assert.equal(
     await page
@@ -668,12 +705,11 @@ async function workbenchChecks({ page, json, open, screenshot, checks }) {
       .first()
       .locator("li")
       .count(),
-    Math.min(5, running.length),
+    Math.min(4, running.length),
   );
   assert.deepEqual(
     await page
-      .locator('[data-workbench="runs"] > ul')
-      .last()
+      .locator(".workbench-activity:first-child > ul")
       .locator("a")
       .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href"))),
     recent.map((run) => objectHash("action_run", run.id)),
@@ -685,12 +721,14 @@ async function workbenchChecks({ page, json, open, screenshot, checks }) {
         .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href")))
     ).sort(),
     alerts
+      .sort((a, b) => a.quality_score - b.quality_score)
+      .slice(0, 4)
       .map((dataset) => objectHash("dataset", dataset.id, { tab: "quality" }))
       .sort(),
   );
   await screenshot("workspace-workbench-counts");
   checks.push(
-    "six sidebar groups expose no standalone lineage/report/task/action-run pages; workbench totals, approval badge, running pipelines, recent five actions and low-quality dataset alerts match API records and filtered destinations",
+    "three sidebar groups expose no standalone lineage/report/task/action-run pages; workbench totals, approval badge, running pipelines, recent five actions and low-quality dataset alerts match API records and filtered destinations",
   );
   return {
     approvals: approvals.length,

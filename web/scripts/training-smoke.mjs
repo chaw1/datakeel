@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-import { mobileWidth, typographySample } from "./polish-smoke.mjs";
+import {
+  mobileWidth,
+  setSmokeViewport,
+  typographySample,
+} from "./polish-smoke.mjs";
 
 export async function trainingSmoke({ page, json, screenshot, checks }) {
   const origin = new URL(page.url()).origin;
@@ -177,9 +181,9 @@ export async function trainingSmoke({ page, json, screenshot, checks }) {
     .getByRole("combobox", { name: "Language", exact: true })
     .selectOption("zh");
   await page.getByRole("heading", { name: "训练集", exact: true }).waitFor();
-  await page.setViewportSize({ width: 390, height: 844 });
+  await setSmokeViewport(page, { width: 390, height: 844 });
   const mobile = await mobileWidth(page, "training-zh-mobile");
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await setSmokeViewport(page, { width: 1440, height: 1000 });
   await page
     .getByRole("combobox", { name: "主题", exact: true })
     .selectOption("light");

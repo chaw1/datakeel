@@ -130,8 +130,8 @@ try {
   const favicon = await context.request.get(new URL("/favicon.svg", base).href);
   assert.equal(favicon.status(), 200);
   const icon = await favicon.text();
-  assert.match(icon, /fill="#F7F5EE"/);
-  assert.match(icon, /fill="#2459A8"/);
+  assert.match(icon, /fill="#F7F7F4"/);
+  assert.match(icon, /fill="#204FA3"/);
   assert.match(icon, /rotate\(-13 13 14\.5\)/);
   assert.doesNotMatch(icon, /#35795d|#edf4ef/i);
   await page
@@ -165,28 +165,17 @@ try {
       .evaluate(
         (element) => globalThis.getComputedStyle(element).backgroundColor,
       ),
-    "rgb(36, 89, 168)",
+    "rgb(32, 79, 163)",
   );
   const logoGeometry = await page.evaluate((svg) => {
     const mark = globalThis.document.querySelector(".brand-mark");
-    const style = globalThis.getComputedStyle(mark);
-    const spans = Array.from(mark.children).map((element, index) => {
-      const bar = globalThis.getComputedStyle(element);
-      const width = parseFloat(bar.width);
-      const height = parseFloat(bar.height);
-      const available = parseFloat(style.height) - height;
-      return [
-        index * (width + parseFloat(style.gap)),
-        bar.alignSelf === "flex-end"
-          ? available
-          : bar.alignSelf === "flex-start"
-            ? 0
-            : available / 2,
-        width,
-        height,
-        parseFloat(bar.borderRadius),
-      ];
-    });
+    const spans = Array.from(mark.children).map((element) => [
+      element.offsetLeft,
+      element.offsetTop,
+      element.offsetWidth,
+      element.offsetHeight,
+      parseFloat(globalThis.getComputedStyle(element).borderRadius),
+    ]);
     const document = new globalThis.DOMParser().parseFromString(
       svg,
       "image/svg+xml",
@@ -205,8 +194,22 @@ try {
   checks.push(
     "explicit and system themes switch; explicit choice survives reload",
   );
-  assert.equal(await page.locator("[data-nav-group]").count(), 6);
-  await page.getByRole("link", { name: "Data library", exact: true }).click();
+  const sidebar = page.locator(".sidebar");
+  const navigationMode = sidebar.locator(".nav-view-toggle");
+  assert.deepEqual(
+    await sidebar
+      .locator("[data-nav-group]")
+      .evaluateAll((groups) => groups.map((group) => group.dataset.navGroup)),
+    ["dataGroup", "knowledgeGroup", "agentsGroup"],
+  );
+  assert.equal(await navigationMode.getAttribute("aria-expanded"), "false");
+  assert.equal(await sidebar.locator(".nav-item").count(), 11);
+  await navigationMode.click();
+  assert.equal(await navigationMode.getAttribute("aria-expanded"), "true");
+  assert.equal(await sidebar.locator(".nav-item").count(), 19);
+  await sidebar
+    .getByRole("link", { name: "Data library", exact: true })
+    .click();
   const datasets = await json("/api/datasets");
   const legacy = datasets.find(
     (dataset) =>
@@ -214,10 +217,8 @@ try {
   );
   assert.ok(legacy, "Keep the P1/P2 regression on its original fixture");
   await page
-    .locator(".dataset-card")
-    .filter({
-      has: page.getByRole("heading", { name: legacy.name, exact: true }),
-    })
+    .locator(".library-results")
+    .getByRole("button", { name: legacy.name, exact: true })
     .click();
   await page.getByRole("heading", { name: legacy.name, exact: true }).waitFor();
   const versions = await json(`/api/datasets/${legacy.id}/versions`);
@@ -241,7 +242,9 @@ try {
     .getByRole("link", { name: "Quality", exact: true })
     .click();
   await page.waitForURL(/tab=quality/);
-  await page.locator(".dimension-list .dimension").first().waitFor();
+  const dimensions = page.locator(".quality-dimensions .quality-dimension");
+  await dimensions.first().waitFor();
+  assert.equal(await dimensions.count(), 5);
   await screenshot("legacy-quality");
   await page
     .locator(".object-tabs")
@@ -373,7 +376,13 @@ try {
     .getByRole("button", { name: "View trace & costs", exact: true })
     .click();
   await page.getByRole("heading", { name: /^Trace & costs ·/ }).waitFor();
-  await page
+  const chain = page.getByRole("group", {
+    name: `Conversation ${conversation.id}`,
+    exact: true,
+  });
+  if ((await chain.getAttribute("open")) === null)
+    await chain.locator(":scope > summary").click();
+  await chain
     .getByRole("region", { name: "Input token segments" })
     .first()
     .waitFor();
@@ -381,6 +390,7 @@ try {
     `/api/harness/traces?conversation_id=${conversation.id}`,
   );
   assert.ok(traces.length > 0);
+  assert.equal(await chain.locator(":scope > ol > li").count(), traces.length);
   for (const group of ["conversation", "day", "model"]) {
     await page
       .getByRole("combobox", { name: "Group costs by" })
@@ -401,6 +411,10 @@ try {
   await screenshot("approvals-zh");
   await page.getByRole("link", { name: "本体浏览", exact: true }).click();
   await page.getByRole("heading", { name: /^本体浏览 ·/ }).waitFor();
+  await page
+    .locator(".registry-scroll")
+    .getByRole("button", { name: "dataset", exact: true })
+    .click();
   await page.getByRole("heading", { name: "dataset", exact: true }).waitFor();
   await screenshot("ontology-zh");
   checks.push("approval queue and ontology render with Chinese labels");

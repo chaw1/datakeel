@@ -33,6 +33,16 @@ export async function typographySample(page, name) {
   return { name, samples };
 }
 
+export async function setSmokeViewport(page, viewport) {
+  await page.setViewportSize(viewport);
+  // Measure the final layout after the sidebar margin changes at a breakpoint.
+  await page.locator(".main-shell").evaluate(async (element) => {
+    await Promise.allSettled(
+      element.getAnimations().map((animation) => animation.finished),
+    );
+  });
+}
+
 export async function mobileWidth(page, name) {
   const measure = await page.evaluate(() => ({
     viewport: globalThis.window.innerWidth,
@@ -60,7 +70,7 @@ export async function polishSmoke({ page, json, screenshot, checks }) {
   await page.waitForFunction(
     () => globalThis.document.documentElement.lang === "zh",
   );
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await setSmokeViewport(page, { width: 1440, height: 900 });
   const objects = await json("/api/search?limit=100");
   const kinds = [
     "dataset",
@@ -82,7 +92,7 @@ export async function polishSmoke({ page, json, screenshot, checks }) {
   };
   page.on("request", observe);
   const input = page.getByRole("combobox", {
-    name: /^(Object name or ID|对象名称或 ID)$/,
+    name: /^(Object name, module or ID|对象名称、模块或 ID)$/,
   });
   for (const kind of kinds) {
     const object = objects.find((item) => item.kind === kind);
@@ -154,7 +164,7 @@ export async function polishSmoke({ page, json, screenshot, checks }) {
 
   const table = objects.find((item) => item.kind === "table");
   const routes = [
-    ["workbench", "#/workbench", ".workbench-section"],
+    ["workbench", "#/workbench", ".workbench-landing"],
     ["evidence", "#/evidence", ".evidence-sample-row"],
     ["ask", "#/ask", ".ask-composer"],
     ["catalog", "#/catalog", ".catalog-browser"],
@@ -174,7 +184,11 @@ export async function polishSmoke({ page, json, screenshot, checks }) {
     await page.goto(`${origin}/${hash}`);
     await page.locator(ready).first().waitFor();
     if (name === "ask") {
-      await page
+      await page.locator(".ask-composer textarea:enabled").waitFor();
+      const suggestions = page.locator(".ask-suggestions");
+      if ((await suggestions.getAttribute("open")) === null)
+        await suggestions.locator("summary").click();
+      await suggestions
         .getByRole("button", {
           name: "East China retail revenue · last quarter",
           exact: true,
@@ -187,7 +201,7 @@ export async function polishSmoke({ page, json, screenshot, checks }) {
       await page.locator(".answer-number").waitFor();
     }
     typography.push(await typographySample(page, name));
-    await page.setViewportSize({ width: 390, height: 844 });
+    await setSmokeViewport(page, { width: 390, height: 844 });
     await page.evaluate(async () => {
       globalThis.scrollTo(0, 0);
       await new Promise((resolve) => globalThis.requestAnimationFrame(resolve));
@@ -195,7 +209,7 @@ export async function polishSmoke({ page, json, screenshot, checks }) {
     });
     mobile.push(await mobileWidth(page, name));
     await screenshot(`mobile-${name}`, false);
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await setSmokeViewport(page, { width: 1440, height: 900 });
   }
   checks.push(
     "computed fonts obey the 18px serif boundary across all major pages; all ten layouts fit 390px without horizontal page scrolling",

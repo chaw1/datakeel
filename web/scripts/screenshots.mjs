@@ -23,6 +23,8 @@ import {
   viewport,
 } from "./screenshots-helpers.mjs";
 
+import { workspaceStates } from "./workspace-states.mjs";
+
 const base = localBase(process.argv[2] ?? "http://127.0.0.1:8773");
 const { version } = JSON.parse(
   await readFile(new URL("../package.json", import.meta.url), "utf8"),
@@ -36,7 +38,7 @@ const expectedFiles = pages
     variants.map(({ locale, theme }) => `${name}-${locale}-${theme}.png`),
   )
   .sort();
-assert.equal(expectedFiles.length, 52);
+assert.equal(expectedFiles.length, 56);
 await mkdir(output, { recursive: true });
 const existing = (await readdir(output)).filter((name) =>
   name.endsWith(".png"),
@@ -231,6 +233,8 @@ try {
     }
     if (entry.name === "command-palette") await page.keyboard.press("Escape");
   }
+  currentName = "workspace-states";
+  report.interactions = await workspaceStates(page, base, report.fixture);
   const plan = await api.json(`/api/actions/plans/${report.fixture.planId}`);
   assert.equal(
     plan.status,
@@ -250,7 +254,7 @@ try {
     [],
     "Every captured page must have zero console errors",
   );
-  assert.equal(report.pages.length, 52);
+  assert.equal(report.pages.length, expectedFiles.length);
   assert.deepEqual(
     (await readdir(output)).filter((name) => name.endsWith(".png")).sort(),
     expectedFiles,

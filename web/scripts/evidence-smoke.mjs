@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { URLSearchParams } from "node:url";
 
+import { setSmokeViewport } from "./polish-smoke.mjs";
+
 // Every mutation runs through the same UI and Action endpoints as the product.
 export async function evidenceSmoke({ page, json, post, screenshot, checks }) {
   const originalViewport = page.viewportSize();
   let lastQuery;
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await setSmokeViewport(page, { width: 1440, height: 900 });
   async function queryAfter(change) {
     const pending = page.waitForResponse(
       (response) =>
@@ -37,23 +39,25 @@ export async function evidenceSmoke({ page, json, post, screenshot, checks }) {
   assert.equal(initial.total, 1000);
   assert.equal(lastQuery.sort, "review");
   await page.evaluate(() => globalThis.document.fonts.ready);
+  async function measureSamples() {
+    await page.evaluate(() => globalThis.scrollTo(0, 0));
+    return page.locator(".evidence-sample-row").evaluateAll((rows) => ({
+      firstRowTop: rows[0].getBoundingClientRect().top,
+      heights: rows.map((row) => row.getBoundingClientRect().height),
+      fullyVisible: rows.filter((row) => {
+        const bounds = row.getBoundingClientRect();
+        return bounds.top >= 0 && bounds.bottom <= globalThis.innerHeight;
+      }).length,
+    }));
+  }
   const density = {};
   for (const locale of ["en", "zh"]) {
     await page
       .getByRole("combobox", { name: /^(Language|语言)$/ })
       .selectOption(locale);
-    await page.evaluate(() => globalThis.scrollTo(0, 0));
-    density[locale] = await page
-      .locator(".evidence-sample-row")
-      .evaluateAll((rows) => ({
-        heights: rows.map((row) => row.getBoundingClientRect().height),
-        fullyVisible: rows.filter((row) => {
-          const bounds = row.getBoundingClientRect();
-          return bounds.top >= 0 && bounds.bottom <= globalThis.innerHeight;
-        }).length,
-      }));
+    density[locale] = await measureSamples();
     assert.ok(
-      density[locale].fullyVisible >= 6,
+      density[locale].firstRowTop <= 320 && density[locale].fullyVisible >= 6,
       `${locale}: six complete samples fit at 1440 × 900`,
     );
     assert.ok(density[locale].heights.every((height) => height <= 120));
@@ -62,7 +66,36 @@ export async function evidenceSmoke({ page, json, post, screenshot, checks }) {
   await page
     .getByRole("combobox", { name: /^(Language|语言)$/ })
     .selectOption("en");
-  await page.setViewportSize(originalViewport);
+  await setSmokeViewport(page, { width: 1366, height: 768 });
+  density.laptop = await measureSamples();
+  assert.ok(
+    density.laptop.fullyVisible >= 4,
+    "Four complete English samples fit at 1366 × 768",
+  );
+  await setSmokeViewport(page, { width: 390, height: 844 });
+  density.phone = await measureSamples();
+  assert.ok(
+    density.phone.fullyVisible >= 1,
+    "One complete sample fits at 390 × 844",
+  );
+  const tools = page.getByRole("button", {
+    name: "Filters and sorting",
+    exact: true,
+  });
+  await tools.click();
+  const sort = page.getByRole("combobox", {
+    name: "Sort samples",
+    exact: true,
+  });
+  await sort.focus();
+  await page.keyboard.press("Escape");
+  assert.equal(await tools.getAttribute("aria-expanded"), "false");
+  assert.ok(
+    await tools.evaluate(
+      (element) => element === globalThis.document.activeElement,
+    ),
+  );
+  await setSmokeViewport(page, originalViewport);
   const secondReviewPage = await queryAfter(() =>
     page.getByRole("button", { name: "Next page", exact: true }).click(),
   );
@@ -233,8 +266,8 @@ export async function evidenceSmoke({ page, json, post, screenshot, checks }) {
     "Delete selection",
   ])
     assert.equal(
-      await page.getByRole("button", { name, exact: true }).isDisabled(),
-      true,
+      await page.getByRole("button", { name, exact: true }).count(),
+      0,
     );
   await screenshot("evidence-filtered");
   await screenshot("evidence-page-viewport", false);
@@ -254,8 +287,8 @@ export async function evidenceSmoke({ page, json, post, screenshot, checks }) {
   assert.equal(
     await page
       .getByRole("button", { name: "Create version", exact: true })
-      .isDisabled(),
-    true,
+      .count(),
+    0,
   );
   await queryAfter(() =>
     page.getByRole("button", { name: back, exact: true }).click(),
@@ -580,10 +613,11 @@ export async function evidenceSmoke({ page, json, post, screenshot, checks }) {
       .fill("0"),
   );
   assert.equal(filteredEmpty.total, 0);
-  await page.locator('.evidence-empty[data-empty-kind="filtered"]').waitFor();
+  const filtered = page.locator('.evidence-empty[data-empty-kind="filtered"]');
+  await filtered.waitFor();
   await screenshot("evidence-empty-filtered");
   const recovered = await queryAfter(() =>
-    page
+    filtered
       .getByRole("button", { name: "Remove Maximum quality", exact: true })
       .click(),
   );

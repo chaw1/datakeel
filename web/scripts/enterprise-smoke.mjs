@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { URLSearchParams } from "node:url";
 
 import { grantProtectedDemoMetrics } from "./asset-grant-smoke.mjs";
+import { setSmokeViewport } from "./polish-smoke.mjs";
 
 // Use only the generated local demo. Restore metric changes through its inverse action.
 export async function enterpriseSmoke({
@@ -332,7 +333,17 @@ export async function enterpriseSmoke({
       await screenshot(`ask-clarified-${rejected.length}`);
     } else {
       await page.getByText("Recorded reason", { exact: true }).click();
-      await page.getByText(answer.message, { exact: true }).waitFor();
+      const recorded = page.locator(".ask-candidates .ask-detail[open] p");
+      const reason =
+        "No registered metric answers this question. These are the closest metrics.";
+      assert.equal(answer.reason.code, "no_metric");
+      assert.equal(await recorded.innerText(), reason);
+      const language = page.getByRole("combobox", {
+        name: /^(Language|语言)$/,
+      });
+      await language.selectOption("zh");
+      assert.equal(await recorded.innerText(), answer.message);
+      await language.selectOption("en");
       const writes = [];
       const watchWrite = (request) => {
         if (request.method() === "POST") writes.push(request.url());
@@ -347,7 +358,7 @@ export async function enterpriseSmoke({
       const draft = await page
         .getByRole("textbox", { name: "Metric request draft", exact: true })
         .inputValue();
-      assert.ok(draft.includes(question) && draft.includes(answer.message));
+      assert.ok(draft.includes(question) && draft.includes(reason));
       page.off("request", watchWrite);
       assert.equal(writes.length, 0);
     }
@@ -435,10 +446,11 @@ export async function enterpriseSmoke({
     .getByRole("link", { name: "数据目录", exact: true })
     .click();
   await screenshot("catalog-zh");
-  await page.setViewportSize({ width: 390, height: 844 });
+  await setSmokeViewport(page, { width: 390, height: 844 });
   await page.reload();
+  await page.locator(".nav-open").click();
   await page
-    .locator(".sidebar")
+    .locator(".nav-drawer[open]")
     .getByRole("link", { name: "数据目录", exact: true })
     .click();
   await page
@@ -446,7 +458,7 @@ export async function enterpriseSmoke({
     .getByText("ecommerce", { exact: true })
     .waitFor();
   await screenshot("catalog-mobile", false);
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await setSmokeViewport(page, { width: 1440, height: 1000 });
   checks.push(
     "catalog and ask translate to Chinese; catalog renders at mobile width",
   );

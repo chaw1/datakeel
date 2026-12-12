@@ -53,7 +53,17 @@ export async function workflowJourney({
     `${base.origin}/#/workflows?${new URLSearchParams({ workflow: "low-quality-cleanup", dataset: dataset.id })}`,
   );
   await page.locator(".workflow-card").first().waitFor();
-  assert.equal(await page.locator(".workflow-card").count(), 3);
+  const workflows = [
+    "dataset-health",
+    "low-quality-cleanup",
+    "metric-change",
+    "release-readiness",
+  ];
+  assert.equal(await page.locator(".workflow-card").count(), workflows.length);
+  assert.deepEqual(
+    (await page.locator(".workflow-card code").allTextContents()).sort(),
+    workflows,
+  );
   assert.equal(
     await page.locator("#workflow-input-dataset_id").inputValue(),
     dataset.id,

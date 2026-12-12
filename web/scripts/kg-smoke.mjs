@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 
+import { setSmokeViewport } from "./polish-smoke.mjs";
+
 // Review only the isolated replay demo. The external plan stays unexecuted.
 export async function kgSmoke({ page, json, screenshot, checks }) {
   const originalViewport = page.viewportSize();
@@ -169,7 +171,7 @@ export async function kgSmoke({ page, json, screenshot, checks }) {
   checks.push(
     "KG entities expose all source occurrences, report exposes the deliberate length failure and schema proposals, bilingual filters render, and cloud prepare shows frozen estimates with zero execution",
   );
-  await page.setViewportSize({ width: 390, height: 844 });
+  await setSmokeViewport(page, { width: 390, height: 844 });
   assert.ok(
     await page
       .locator("main")
@@ -186,7 +188,7 @@ export async function kgSmoke({ page, json, screenshot, checks }) {
     "The mobile page must not overflow horizontally",
   );
   await screenshot("knowledge-graph-mobile", false);
-  await page.setViewportSize(originalViewport);
+  await setSmokeViewport(page, originalViewport);
   return {
     datasetId,
     versionId,
