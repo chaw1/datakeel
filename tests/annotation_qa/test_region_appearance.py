@@ -207,3 +207,41 @@ def test_unsigned_grayscale_scales_instead_of_saturating() -> None:
             assert rgb.getpixel((1, 0)) == (255, 255, 255)
     with Image.new("F", (1, 1)) as floats, pytest.raises(ValidationError, match="pixel_range"):
         region_appearance.visible_rgb(floats)
+
+
+def test_edge_alignment_cancels_small_translations_without_context_leakage() -> None:
+    """Two off-centre copies agree in aligned mode even when their surroundings differ."""
+    box = (16.0, 16.0, 144.0, 144.0)
+
+    def code(dx: int, dy: int, background: str, *, align: bool) -> tuple[float, ...]:
+        with Image.new("RGB", (160, 160), background) as source:
+            source.paste((250, 250, 250), (16, 16, 144, 144))
+            source.paste((0, 0, 128), (48 + dx, 44 + dy, 112 + dx, 116 + dy))
+            source.paste((250, 250, 250), (60 + dx, 56 + dy, 100 + dx, 104 + dy))
+            return encode_appearance(source, box, align_edges=align)
+
+    baseline = code(0, 0, "red", align=False)
+    assert baseline != code(8, -9, "red", align=False)
+    assert code(8, -9, "red", align=True) == code(-4, 7, "green", align=True)
+    assert code(8, -9, "red", align=True) == code(8, -9, "yellow", align=True)
+    assert code(8, -9, "red", align=True) == baseline
+    assert code(18, 0, "red", align=True) != baseline
+    assert appearance_digest() != appearance_digest(align_edges=True)
+
+
+def test_alignment_is_stable_on_uniform_or_single_axis_images() -> None:
+    """A constant axis has no estimated shift and a blank region is still encodable."""
+    with Image.new("RGB", (128, 128), "white") as original:
+        box = (0.0, 0.0, 128.0, 128.0)
+        assert encode_appearance(original, box) == encode_appearance(
+            original, box, align_edges=True
+        )
+        original.paste((0, 0, 0), (32, 0, 64, 128))
+        first = encode_appearance(original, box, align_edges=True)
+        unaligned = encode_appearance(original, box)
+        original.paste((255, 255, 255), (0, 0, 128, 128))
+        original.paste((0, 0, 0), (64, 0, 96, 128))
+        assert unaligned != encode_appearance(original, box)
+        assert first == encode_appearance(original, box, align_edges=True)
+        with original.transpose(Image.Transpose.ROTATE_90) as horizontal:
+            assert first != encode_appearance(horizontal, box, align_edges=True)

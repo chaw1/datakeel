@@ -145,6 +145,15 @@ can match without sharing semantic meaning. Each `origin` records upright geomet
 also carry the revision, candidate ID and pool digest. The encoder fingerprint includes preprocessing,
 Pillow and NumPy versions. Repeat selection after changes.
 
+For centered objects with some margin, try top-level `"align_edges": true` in `plan.json`
+to reduce sensitivity to small crop offsets. This is off by default. On a 128 × 128 patch,
+sum adjacent RGB differences along each axis. Center the interval containing the middle
+96% of the edge weight. Each axis shifts by at most 16 pixels, replicating the crop border
+as needed. Only the descriptor changes. The original coordinates and review JPEGs stay
+fixed. The new fingerprint requires a fresh selection. Keep the default when position
+itself signals an error, the object is cut off or there is nearby clutter. Validate both
+modes on separate examples.
+
 `review-pack` reproduces the selection from the plan before writing a standalone bilingual form.
 Only the union of selected regions is included, once per region in blind order. JPEGs are limited
 to 768 pixels on the long edge and 32 MiB in total. Existing output files are never replaced.

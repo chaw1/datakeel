@@ -92,9 +92,11 @@ def _rows(
     source: RegionSource,
     file: FileView,
     saved: RevisionCandidates | None,
-    encoder: str,
+    *,
+    align_edges: bool,
     consume: ImageConsumer | None,
 ) -> tuple[HardExampleRow, ...]:
+    encoder = appearance_digest(align_edges=align_edges)
     origins = _origins(source, saved)
     with _original(file) as image:
         if saved is not None:
@@ -112,7 +114,7 @@ def _rows(
                 split=source.split,
                 encoder_digest=encoder,
                 origin=origin,
-                vector=encode_appearance(image, origin.box),
+                vector=encode_appearance(image, origin.box, align_edges=align_edges),
                 risk_score=region.risk_score,
             )
             for region, origin in zip(source.regions, origins, strict=True)
@@ -127,7 +129,7 @@ def prepare_regions(
 ) -> HardExampleRequest:
     """Pin the project and version across all reads and retain no original pixels in the file."""
     plan = RegionPlan.model_validate(plan)
-    encoder = appearance_digest()
+    encoder = appearance_digest(align_edges=plan.align_edges)
     rows: list[HardExampleRow] = []
     pinned: Project | None = None
     for source in plan.sources:
@@ -147,7 +149,7 @@ def prepare_regions(
         ):
             message = "region_project_version_mismatch"
             raise ValidationError(message)
-        rows.extend(_rows(source, file, saved, encoder, consume))
+        rows.extend(_rows(source, file, saved, align_edges=plan.align_edges, consume=consume))
     if pinned is None:
         message = "empty_region_plan"
         raise ValidationError(message)

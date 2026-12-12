@@ -28,13 +28,26 @@ _GRID = 4
 _CELL = _SIDE // _GRID
 _BINS = 8
 _XYXY = 4
+_ALIGN_SIDE = 128
+_MAX_SHIFT = _ALIGN_SIDE // 8
+_TAIL_PERCENT = 2
 
 
-def appearance_digest() -> str:
+def appearance_digest(*, align_edges: bool = False) -> str:
     """Identify this handcrafted descriptor and its pixel and numeric conventions."""
     return vector_hash(
         {
             "encoder": "region-rgb-hog-v2",
+            **(
+                {
+                    "alignment": "rgb-l1-projection-replicate-v1",
+                    "alignment_side": _ALIGN_SIDE,
+                    "max_shift": _MAX_SHIFT,
+                    "tail_percent": _TAIL_PERCENT,
+                }
+                if align_edges
+                else {}
+            ),
             "pixels": "upright-white-u16-full-range-rgb-xyxy-outward-bilinear",
             "features": "cell-rgb-unit-bias-luma-unsigned-linear-bins-branch-l2-f32",
             "resize": _SIDE,
@@ -110,7 +123,40 @@ def _edge_histograms(gray: NDArray[np.float64]) -> NDArray[np.float64]:
     return _unit(left + right)
 
 
-def encode_appearance(image: Image.Image, box: Box) -> tuple[float, ...]:
+def _shift(weights: NDArray[np.int64]) -> int:
+    """Center the middle 96% of edge mass and limit translation to 1/8 of a side."""
+    cumulative = np.cumsum(weights)
+    total = int(cumulative[-1])
+    if total == 0:
+        return 0
+    tail = (total * _TAIL_PERCENT + 99) // 100
+    left = int(np.searchsorted(cumulative, tail))
+    right = int(np.searchsorted(cumulative, total - tail + 1))
+    # A difference at index i lies on the boundary between pixels i and i+1.
+    shift = round((_ALIGN_SIDE - 2 - left - right) / 2)
+    return max(-_MAX_SHIFT, min(_MAX_SHIFT, shift))
+
+
+def _patch(region: Image.Image, *, align_edges: bool) -> Image.Image:
+    if align_edges:
+        with region.resize((_ALIGN_SIDE, _ALIGN_SIDE), Image.Resampling.BILINEAR) as scaled:
+            values = np.asarray(scaled, dtype=np.int16)
+        dx = _shift(np.abs(np.diff(values, axis=1)).sum(axis=(0, 2), dtype=np.int64))
+        dy = _shift(np.abs(np.diff(values, axis=0)).sum(axis=(1, 2), dtype=np.int64))
+        if dx or dy:
+            # Use only pixels in the authorized box. Replicate the border instead of wrapping.
+            axis = np.arange(_ALIGN_SIDE)
+            x = np.clip(axis - dx, 0, _ALIGN_SIDE - 1)
+            y = np.clip(axis - dy, 0, _ALIGN_SIDE - 1)
+            translated = values[y[:, None], x].astype(np.uint8)
+            with Image.fromarray(translated) as aligned:
+                return aligned.resize((_SIDE, _SIDE), Image.Resampling.BILINEAR)
+    return region.resize((_SIDE, _SIDE), Image.Resampling.BILINEAR)
+
+
+def encode_appearance(
+    image: Image.Image, box: Box, *, align_edges: bool = False
+) -> tuple[float, ...]:
     """Encode a raw display-frame crop into 177 coordinates for cosine ranking.
 
     The caller supplies the original RGB pixels after EXIF correction. Reject out-of-bounds
@@ -119,7 +165,7 @@ def encode_appearance(image: Image.Image, box: Box) -> tuple[float, ...]:
     """
     with (
         image.crop(_bounds(image, box)) as region,
-        region.resize((_SIDE, _SIDE), Image.Resampling.BILINEAR) as patch,
+        _patch(region, align_edges=align_edges) as patch,
     ):
         rgb = np.asarray(patch, dtype=np.float64) / 255.0
         gray = np.asarray(patch.convert("L"), dtype=np.float64)

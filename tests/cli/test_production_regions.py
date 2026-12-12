@@ -383,3 +383,39 @@ def test_pack_refuses_drift_revocation_or_excess_data_without_writing(
     asset = publish(db, AssetRef(asset_id=project.dataset_id, version=project.version_id))
     grant(db, asset, "valid", "query", subject="local")
     refused("AuthorizationError")
+
+
+def test_opt_in_alignment_pins_experiment_and_preserves_original_review_pixels(
+    db: Database, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The ranking may move. Unchanged reviewers still receive the exact unshifted crop."""
+    project, tasks = seed_cloud_project(db, tmp_path / "images", count=2, orientation=6)
+    base = _plan(project, tasks)
+    aligned = base.model_copy(update={"align_edges": True})
+    with pytest.raises(ModelError):
+        RegionPlan.model_validate({**base.model_dump(), "align_edges": "yes"})
+    capture = Mock(wraps=production_review.render_review)
+    monkeypatch.setattr(production_review, "render_review", capture)
+    for name, plan in (("off", base), ("on", aligned)):
+        req = production_regions.prepare_regions(db, plan, _ACCESS)
+        assert req.encoder_digest == appearance_digest(align_edges=plan.align_edges)
+        path = tmp_path / f"{name}.json"
+        path.write_text(plan.model_dump_json())
+        frozen = tmp_path / f"{name}-selection.json"
+        frozen.write_text(select_hard_examples(req).model_dump_json())
+        production_review.write_review_pack(db, path, frozen, tmp_path / f"{name}.html", "local")
+    assert capture.call_args_list[0].args[1] == capture.call_args_list[1].args[1]
+    assert (
+        capture.call_args_list[0].args[0].selection_digest
+        != capture.call_args_list[1].args[0].selection_digest
+    )
+    with pytest.raises(SystemExit) as exc:
+        production_review.write_review_pack(
+            db,
+            tmp_path / "on.json",
+            tmp_path / "off-selection.json",
+            tmp_path / "mismatch.html",
+            "local",
+        )
+    assert exc.value.code == 2
+    assert not (tmp_path / "mismatch.html").exists()

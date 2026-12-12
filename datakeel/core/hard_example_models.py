@@ -132,6 +132,7 @@ class RegionPlan(_Input):
     budget: _Budget
     random_seed: _Seed = 0
     diversity_weight: _Unit = 0.4
+    align_edges: bool = Field(default=False, strict=True)
     sources: tuple[RegionSource, ...] = Field(min_length=1, max_length=128)
 
     @model_validator(mode="after")
