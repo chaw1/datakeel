@@ -33,9 +33,18 @@ export type IconName =
   | "trace"
   | "ontology"
   | "palette"
+  | "contrast"
+  | "menu"
   | "sidebar"
   | "user";
 const paths: Record<IconName, React.ReactNode> = {
+  contrast: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 3.5a8.5 8.5 0 0 0 0 17Z" fill="var(--icon-stroke)" />
+    </>
+  ),
+  menu: <path d="M3 5h18M3 12h18M3 19h18" />,
   message: (
     <path d="M20 15a3 3 0 0 1-3 3H8l-5 4V6a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3v9ZM7 8h9M7 12h6" />
   ),

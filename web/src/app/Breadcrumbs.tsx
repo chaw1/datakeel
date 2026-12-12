@@ -50,30 +50,10 @@ export function Breadcrumbs({
         </>
       );
     }
-    if (page === "labeling") {
-      return (
-        <>
-          <Icon name="chevron" size={12} />
-          <button
-            type="button"
-            className="breadcrumb-link"
-            onClick={() => {
-              navigate("workbench");
-            }}
-          >
-            {t("workbench")}
-          </button>
-          <Icon name="chevron" size={12} />
-          <span className="breadcrumb-current" aria-current="page">
-            {t("wbNav")}
-          </span>
-        </>
-      );
-    }
     if (page === "object") {
       const parent = objectKind ? parentRouteForObject(objectKind) : undefined;
       const objectLabel =
-        locale === "en" && objectName && objectKind
+        objectName && objectKind
           ? localizedObjectName(objectKind, objectName, locale)
           : t("pageObject");
       return (
@@ -97,7 +77,11 @@ export function Breadcrumbs({
             </>
           )}
           <Icon name="chevron" size={12} />
-          <span className="breadcrumb-current" aria-current="page">
+          <span
+            className="breadcrumb-current"
+            aria-current="page"
+            title={objectLabel}
+          >
             {objectLabel}
           </span>
           {showObjectTab && (

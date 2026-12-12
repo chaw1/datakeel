@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 
@@ -6,6 +6,7 @@ import { version } from "../../package.json";
 import { I18nContext, translator } from "../i18n/context";
 
 import { Sidebar } from "./Sidebar";
+import { Topbar } from "./Topbar";
 
 import type { Page } from "./navigation";
 
@@ -169,4 +170,91 @@ it("keeps the view toggle usable in the icon rail and without local storage", as
   expect(screen.getByRole("link", { name: "Memory" })).toBeVisible();
   getItem.mockRestore();
   setItem.mockRestore();
+});
+
+it("exposes every focused destination on the automatic rail without losing group preferences", () => {
+  const listeners = new Set<() => void>();
+  let rail = false;
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: rail && query.includes("880px"),
+    addEventListener: (_: string, listener: () => void) =>
+      listeners.add(listener),
+    removeEventListener: (_: string, listener: () => void) =>
+      listeners.delete(listener),
+  }));
+  const { container } = render(
+    <Sidebar
+      page="workbench"
+      datasets={[]}
+      error=""
+      collapsedGroups={["knowledgeGroup"]}
+    />,
+  );
+  const visibleLinks = () =>
+    within(screen.getByRole("navigation")).getAllByRole("link");
+  expect(visibleLinks()).toHaveLength(8);
+  act(() => {
+    rail = true;
+    listeners.forEach((listener) => {
+      listener();
+    });
+  });
+  expect(container.querySelector(".sidebar")).toHaveAttribute(
+    "data-collapsed",
+    "true",
+  );
+  expect(visibleLinks()).toHaveLength(11);
+  act(() => {
+    rail = false;
+    listeners.forEach((listener) => {
+      listener();
+    });
+  });
+  expect(visibleLinks()).toHaveLength(8);
+});
+
+it("moves the signed-in identity into the navigation dialog on small screens", () => {
+  const listeners = new Set<() => void>();
+  let phone = false;
+  vi.stubGlobal("matchMedia", () => ({
+    matches: phone,
+    addEventListener: (_: string, listener: () => void) =>
+      listeners.add(listener),
+    removeEventListener: (_: string, listener: () => void) =>
+      listeners.delete(listener),
+  }));
+  const identity = {
+    actor: "reviewer",
+    zeroUsers: false,
+    scopes: ["production:review"],
+  };
+  const { container } = render(
+    <>
+      <Sidebar identity={identity} page="approvals" datasets={[]} error="" />
+      <Topbar identity={identity} page="approvals" navigate={vi.fn()} />
+    </>,
+  );
+  expect(container.querySelector(".topbar .actor-id")).toHaveTextContent(
+    "reviewer",
+  );
+  act(() => {
+    phone = true;
+    listeners.forEach((listener) => {
+      listener();
+    });
+  });
+  expect(container.querySelector(".topbar .actor-id")).toBeNull();
+  expect(container.querySelector(".nav-drawer .actor-id")).toHaveTextContent(
+    "reviewer",
+  );
+  act(() => {
+    phone = false;
+    listeners.forEach((listener) => {
+      listener();
+    });
+  });
+  expect(container.querySelector(".topbar .actor-id")).toHaveTextContent(
+    "reviewer",
+  );
+  expect(container.querySelectorAll(".actor-badge")).toHaveLength(1);
 });

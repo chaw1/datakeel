@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { useSidebarState } from "./useSidebarState";
 
@@ -101,4 +101,47 @@ it("reveals an advanced parent lane on browser history navigation", () => {
     window.dispatchEvent(new PopStateEvent("popstate"));
   });
   expect(result.current.collapsedGroups).toEqual([]);
+});
+
+it.each(["600px", "880px"])(
+  "preserves desktop preference when pressing Ctrl+B below %s",
+  (width) => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes(width),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    const { result } = renderHook(() => useSidebarState());
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "b", ctrlKey: true }),
+      );
+    });
+    expect(result.current.collapsed).toBe(false);
+    expect(localStorage.getItem("datakeel.sidebar.collapsed")).toBeNull();
+  },
+);
+
+it("ignores sidebar shortcuts owned by a dialog or a focused control", () => {
+  const { result } = renderHook(() => useSidebarState());
+  const dialog = document.createElement("dialog");
+  dialog.open = true;
+  document.body.appendChild(dialog);
+  act(() => {
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "b", ctrlKey: true }),
+    );
+  });
+  dialog.remove();
+  expect(result.current.collapsed).toBe(false);
+  const handled = new KeyboardEvent("keydown", {
+    key: "b",
+    metaKey: true,
+    cancelable: true,
+  });
+  handled.preventDefault();
+  act(() => {
+    window.dispatchEvent(handled);
+  });
+  expect(result.current.collapsed).toBe(false);
 });

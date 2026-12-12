@@ -30,6 +30,25 @@ export function SegmentedTabs<T extends string>({
           type="button"
           aria-current={activeId === item.id ? "page" : undefined}
           className={activeId === item.id ? "active" : ""}
+          onKeyDown={(event) => {
+            if (event.altKey || event.metaKey || event.ctrlKey) return;
+            const index = items.indexOf(item);
+            const next =
+              event.key === "ArrowLeft"
+                ? (index + items.length - 1) % items.length
+                : event.key === "ArrowRight"
+                  ? (index + 1) % items.length
+                  : event.key === "Home"
+                    ? 0
+                    : event.key === "End"
+                      ? items.length - 1
+                      : -1;
+            if (next < 0) return;
+            event.preventDefault();
+            const buttons =
+              event.currentTarget.parentElement?.querySelectorAll("button");
+            buttons?.[next].focus();
+          }}
           onClick={() => {
             onSelect(item.id);
           }}

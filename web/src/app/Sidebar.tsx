@@ -1,18 +1,22 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { version } from "../../package.json";
 import { Icon } from "../components/Icon";
 import { useI18n } from "../i18n/useI18n";
 
+import { ActorBadge } from "./ActorBadge";
 import { findNavLocation, navGroups } from "./navigation";
 import { useNavigationFocus } from "./useNavigationFocus";
+import { useNavigationLayout } from "./useNavigationLayout";
 import "./navigation.css";
 
 import type { NavGroupId, NavItem, Page } from "./navigation";
+import type { ActorIdentity } from "./useActorIdentity";
 import type { Dataset } from "../api/types";
 import type { ObjectKind } from "../features/object/navigation";
 
 export function Sidebar({
+  identity,
   page,
   datasets,
   error,
@@ -23,6 +27,7 @@ export function Sidebar({
   onToggleCollapsed,
   onToggleGroup,
 }: {
+  identity?: ActorIdentity;
   page: Page;
   datasets: Dataset[];
   error: string;
@@ -37,12 +42,30 @@ export function Sidebar({
   const { allModules, toggleModules } = useNavigationFocus();
   const [internalCollapsed, setInternalCollapsed] = useState(false);
   const [internalGroups, setInternalGroups] = useState<NavGroupId[]>([]);
-  const isCollapsed = collapsed ?? internalCollapsed;
+  const drawer = useRef<HTMLDialogElement>(null);
+  const layout = useNavigationLayout();
+  const isDrawer = layout === "drawer";
+  const isCollapsed =
+    layout === "rail" ||
+    (layout === "desktop" && (collapsed ?? internalCollapsed));
+  const closeDrawer = () => {
+    drawer.current?.close();
+  };
   const activeCollapsedGroups = collapsedGroups ?? internalGroups;
-  const toggleLabel = t(isCollapsed ? "expandSidebar" : "collapseSidebar");
+  const toggleLabel = t(
+    isDrawer
+      ? "closeNavigation"
+      : isCollapsed
+        ? "expandSidebar"
+        : "collapseSidebar",
+  );
   const activeItemId = findNavLocation(page, objectKind)?.itemId ?? page;
 
   function handleToggleCollapsed() {
+    if (isDrawer) {
+      closeDrawer();
+      return;
+    }
     if (onToggleCollapsed) onToggleCollapsed();
     else setInternalCollapsed((previous) => !previous);
   }
@@ -58,13 +81,18 @@ export function Sidebar({
     }
   }
 
-  return (
+  const menu = (
     <aside
       className="sidebar"
       data-collapsed={isCollapsed ? "true" : undefined}
     >
       <div className="sidebar-header">
-        <a className="brand" href="#/workbench" aria-label={t("datakeelHome")}>
+        <a
+          className="brand"
+          href="#/workbench"
+          onClick={closeDrawer}
+          aria-label={t("datakeelHome")}
+        >
           <span className="brand-mark">
             <span />
             <span />
@@ -83,7 +111,7 @@ export function Sidebar({
             handleToggleCollapsed();
           }}
         >
-          <Icon name="sidebar" size={15} />
+          <Icon name={isDrawer ? "close" : "sidebar"} size={16} />
         </button>
       </div>
       <button
@@ -97,6 +125,16 @@ export function Sidebar({
       >
         <Icon name={allModules ? "grid" : "layers"} size={15} />
         <span>{t(allModules ? "allModules" : "focusedView")}</span>
+        {!allModules && (
+          <span className="nav-more" aria-hidden="true">
+            {t("navMore", {
+              count: navGroups
+                .flatMap((group): readonly NavItem[] => group.items)
+                .filter((item) => item.advanced && item.id !== activeItemId)
+                .length,
+            })}
+          </span>
+        )}
         <Icon name="chevron" size={12} />
       </button>
       <nav
@@ -147,6 +185,7 @@ export function Sidebar({
                     return (
                       <a
                         key={item.id}
+                        onClick={closeDrawer}
                         href={`#/${item.id}`}
                         className={`nav-item ${isActive || activeItemId === item.id ? "active" : ""}`}
                         aria-current={
@@ -177,6 +216,7 @@ export function Sidebar({
           );
         })}
       </nav>
+      {isDrawer && <ActorBadge identity={identity} />}
       <div className="sidebar-bottom">
         <div
           className="local-note"
@@ -191,5 +231,30 @@ export function Sidebar({
         </div>
       </div>
     </aside>
+  );
+  if (!isDrawer) return menu;
+  return (
+    <>
+      <button
+        className="nav-open"
+        type="button"
+        aria-label={t("mainNavigation")}
+        aria-haspopup="dialog"
+        onClick={(event) => {
+          event.currentTarget.focus();
+          drawer.current?.showModal();
+        }}
+      >
+        <Icon name="menu" size={19} />
+      </button>
+      <dialog
+        className="nav-drawer"
+        ref={drawer}
+        aria-label={t("mainNavigation")}
+        closedby="any"
+      >
+        {menu}
+      </dialog>
+    </>
   );
 }

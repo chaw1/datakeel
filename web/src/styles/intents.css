@@ -33,7 +33,7 @@
   margin-top: calc(var(--space) * 3);
   padding: calc(var(--space) * 4) calc(var(--space) * 4.5);
   border: 1px solid var(--rule);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--sheet);
 }
 .chain-card > header {

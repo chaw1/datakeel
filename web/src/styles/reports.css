@@ -148,7 +148,7 @@
   background: var(--warn-wash);
   color: var(--warn);
   padding: calc(var(--space) * 4);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 .dataset-selector {
   display: flex;
@@ -167,7 +167,7 @@
   padding: calc(var(--space) * 3.25) calc(var(--space) * 4);
   font-size: var(--font-xs);
   font-family: var(--font-body);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   margin-bottom: calc(var(--space) * 5.5);
 }
 .error-banner {
@@ -179,7 +179,7 @@
 .error-banner button {
   background: var(--red-wash);
   border: 1px solid var(--rule);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   padding: calc(var(--space) * 1.25) calc(var(--space) * 3.25);
   font-size: var(--font-xs);
   font-family: var(--font-body);

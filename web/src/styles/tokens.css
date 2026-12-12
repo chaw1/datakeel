@@ -25,10 +25,23 @@
   --line-solid: 1;
   --line-loose: 2;
   --space: 4px;
-  --radius-xs: 3px;
-  --radius-sm: 5px;
-  --radius-md: 7px;
-  --radius-lg: 9px;
+  --sidebar-width: 216px;
+  --topbar-height: 52px;
+  --page-inset: calc(var(--space) * 6);
+  --control-ink-share: 42%;
+  --control-border: color-mix(
+    in srgb,
+    var(--ink) var(--control-ink-share),
+    var(--rule)
+  );
+  --section-gap: calc(var(--space) * 4);
+  --field-focus: 0 0 0 3px var(--pencil-wash);
+  --font-title: 28px;
+  --radius-mark: 2px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
   --control-sm: 28px;
   --control-md: 32px;
   --control-lg: 38px;
@@ -56,11 +69,13 @@
 }
 
 :root[data-theme="dark"] {
+  --control-ink-share: 30%;
   color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    --control-ink-share: 30%;
     color-scheme: dark;
   }
 }

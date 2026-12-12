@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { get } from "../api/client";
 import { moduleCommands } from "../app/navigationCommands";
@@ -36,6 +36,7 @@ export function CommandPalette({
   const [chosen, setChosen] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const modal = useRef<HTMLDialogElement>(null);
+  const backdropPress = useRef(false);
   const pasteRevision = useRef(0);
   const isComposing = useCompositionGuard();
   const resource = useResource<SearchResult[]>(
@@ -92,8 +93,10 @@ export function CommandPalette({
   }
   useEffect(() => {
     const key = (event: globalThis.KeyboardEvent) => {
-      if (isComposing(event)) return;
+      if (event.defaultPrevented || isComposing(event)) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        if (document.querySelector("dialog[open]:not(.command-overlay)"))
+          return;
         event.preventDefault();
         setOpen((current) => !current);
       }
@@ -103,15 +106,19 @@ export function CommandPalette({
       window.removeEventListener("keydown", key);
     };
   }, [isComposing]);
-  useEffect(() => {
-    if (!open) return;
+  useLayoutEffect(() => {
+    const dialog = modal.current;
+    if (!open || !dialog) return;
     const previous = document.activeElement;
     const pendingPaste = pasteRevision;
+    if (typeof dialog.showModal === "function") dialog.showModal();
+    else dialog.setAttribute("open", "");
     input.current?.focus();
     return () => {
       pendingPaste.current++;
+      if (typeof dialog.close === "function") dialog.close();
       if (previous instanceof HTMLElement && previous.isConnected)
-        previous.focus();
+        previous.focus({ preventScroll: true });
     };
   }, [open]);
   function listKey(event: KeyboardEvent<HTMLInputElement>) {
@@ -133,12 +140,11 @@ export function CommandPalette({
     }
   }
   function dialogKey(event: KeyboardEvent<HTMLElement>) {
-    if (isComposing(event.nativeEvent)) return;
     if (event.key === "Escape") {
       event.preventDefault();
-      setOpen(false);
+      if (!isComposing(event.nativeEvent)) setOpen(false);
     }
-    if (event.key === "Tab") {
+    if (event.key === "Tab" && !isComposing(event.nativeEvent)) {
       const nodes = Array.from(
         modal.current?.querySelectorAll<HTMLElement>(
           'input,button:not([tabindex="-1"]),a[href],summary',
@@ -184,9 +190,12 @@ export function CommandPalette({
     <>
       <button
         className="command-trigger"
+        aria-haspopup="dialog"
         aria-label={t("cmdOpen")}
-        onClick={() => {
-          if (!isComposing()) setOpen(true);
+        onClick={(event) => {
+          if (isComposing()) return;
+          event.currentTarget.focus();
+          setOpen(true);
         }}
       >
         <Icon name="search" size={15} />
@@ -194,24 +203,30 @@ export function CommandPalette({
         <kbd>{t("cmdShortcut")}</kbd>
       </button>
       {open && (
-        <div className="command-overlay">
-          <button
-            className="command-backdrop"
-            tabIndex={-1}
-            aria-label={t("cmdClose")}
-            onClick={() => {
-              if (!isComposing()) setOpen(false);
-            }}
-          />
-          <dialog
-            open
-            tabIndex={-1}
-            className="command-dialog"
-            aria-modal="true"
-            aria-labelledby="command-title"
-            ref={modal}
-            onKeyDown={dialogKey}
-          >
+        <dialog
+          className="command-overlay"
+          aria-modal="true"
+          aria-labelledby="command-title"
+          ref={modal}
+          onKeyDown={dialogKey}
+          onPointerDown={(e) => {
+            backdropPress.current =
+              e.button === 0 && e.target === e.currentTarget;
+          }}
+          onPointerUp={(event) => {
+            if (
+              backdropPress.current &&
+              event.target === event.currentTarget &&
+              !isComposing()
+            )
+              setOpen(false);
+          }}
+          onCancel={(event) => {
+            event.preventDefault();
+            if (!isComposing()) setOpen(false);
+          }}
+        >
+          <div className="command-dialog">
             <header>
               <h2 id="command-title">{t("cmdTitle")}</h2>
               <button
@@ -277,8 +292,8 @@ export function CommandPalette({
               onStartConversation={startConversation}
               onOpenCopilot={onOpenCopilot ? askInCopilot : undefined}
             />
-          </dialog>
-        </div>
+          </div>
+        </dialog>
       )}
     </>
   );

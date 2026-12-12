@@ -190,6 +190,18 @@ export function inspectTokenSource(source, filename) {
       ),
     );
   }
+  const radius = /\bborder-(?:[\w-]+-)?radius\s*:\s*([^;}]+)/gi;
+  for (const match of clean.matchAll(radius)) {
+    if (!/\d(?:px|rem|em)\b/i.test(match[1])) continue;
+    problems.push(
+      diagnostic(
+        source,
+        filename,
+        match.index,
+        "Use a radius token for fixed corner sizes.",
+      ),
+    );
+  }
   const typography = /\b(font-size|line-height)\s*:\s*([^;}]+)/gi;
   for (const match of clean.matchAll(typography)) {
     const value = match[2].trim().replace(/\s*!important$/, "");
@@ -246,6 +258,20 @@ function selfTest() {
     0,
   );
   const filename = "features/evidence/fixture.css";
+  assert.equal(
+    inspectTokenSource(
+      ".row { border-radius: var(--radius-sm) 8px; border-top-left-radius: .5rem; }",
+      filename,
+    ).length,
+    2,
+  );
+  assert.deepEqual(
+    inspectTokenSource(
+      ".row { border-radius: var(--radius-sm) 0; } .dot { border-radius: 50%; }",
+      filename,
+    ),
+    [],
+  );
   const negative = inspectTokenSource(
     ".row {\n  color: #123456;\n}\n",
     filename,
@@ -344,7 +370,7 @@ function selfTest() {
     [],
   );
   process.stdout.write(
-    `Token gate self-test passed: injected #123456 rejected at ${filename}:2; JSX quotes/expressions/templates, named/hex/RGB/HSL inline colors, comment/text exclusions, typography, and file-size cases passed.\n`,
+    `Token gate self-test passed: injected #123456 rejected at ${filename}:2; JSX quotes/expressions/templates, named/hex/RGB/HSL inline colors, comment/text exclusions, typography, corner sizes, and file-size cases passed.\n`,
   );
 }
 
@@ -358,7 +384,7 @@ if (
     process.stdout.write(
       problems.length
         ? `${problems.join("\n")}\n`
-        : "Style token gate passed (colors, typography, and CSS file sizes).\n",
+        : "Style token gate passed (colors, typography, corner sizes, and CSS file sizes).\n",
     );
     process.exitCode = problems.length ? 1 : 0;
   }

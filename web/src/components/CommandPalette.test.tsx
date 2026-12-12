@@ -252,3 +252,42 @@ it("hands off the selected object prompt to the Copilot drawer when configured",
   );
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
+
+it("leaves other dialogs and already handled keyboard shortcuts alone", () => {
+  render(<CommandPalette />);
+  const drawer = document.createElement("dialog");
+  drawer.open = true;
+  document.body.appendChild(drawer);
+  fireEvent.keyDown(drawer, { key: "k", ctrlKey: true });
+  drawer.remove();
+  expect(screen.queryByRole("combobox")).toBeNull();
+  const used = new KeyboardEvent("keydown", {
+    key: "k",
+    metaKey: true,
+    cancelable: true,
+  });
+  used.preventDefault();
+  fireEvent(window, used);
+  expect(screen.queryByRole("combobox")).toBeNull();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it("returns search focus after toggling with a shortcut or dismissing the backdrop", async () => {
+  const user = userEvent.setup();
+  render(<CommandPalette />);
+  const trigger = screen.getByRole("button", { name: "Search objects" });
+  await user.click(trigger);
+  await screen.findAllByRole("option");
+  expect(screen.getByRole("combobox")).toHaveFocus();
+  fireEvent.keyDown(screen.getByRole("combobox"), { key: "k", ctrlKey: true });
+  expect(trigger).toHaveFocus();
+  await user.click(trigger);
+  await screen.findAllByRole("option");
+  const dialog = screen.getByRole("dialog");
+  expect(screen.getByRole("button", { name: "Close search" })).toBeVisible();
+  await user.click(screen.getByRole("combobox"));
+  expect(dialog).toBeVisible();
+  await user.click(dialog);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(trigger).toHaveFocus();
+});

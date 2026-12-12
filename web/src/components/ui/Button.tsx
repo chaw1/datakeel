@@ -4,7 +4,7 @@ import type { IconName } from "../Icon";
 import type { ButtonHTMLAttributes } from "react";
 
 export type ButtonVariant =
-  "secondary" | "primary" | "danger" | "ghost" | "link";
+  "secondary" | "primary" | "destructive" | "danger" | "ghost" | "link";
 
 export type ButtonSize = "sm" | "md" | "lg";
 

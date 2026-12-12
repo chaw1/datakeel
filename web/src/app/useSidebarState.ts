@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { findNavLocation, navGroups } from "./navigation";
 import { readRoute } from "./routing";
+import { useNavigationLayout } from "./useNavigationLayout";
 
 import type { NavGroupId } from "./navigation";
 
@@ -71,6 +72,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 }
 
 export function useSidebarState() {
+  const layout = useNavigationLayout();
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [collapsedGroups, setCollapsedGroups] =
     useState<NavGroupId[]>(readGroups);
@@ -92,13 +94,19 @@ export function useSidebarState() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (
+        layout === "desktop" &&
+        !event.defaultPrevented &&
         (event.metaKey || event.ctrlKey) &&
         !event.altKey &&
         !event.shiftKey &&
         !event.isComposing &&
         event.key.toLowerCase() === "b"
       ) {
-        if (isEditableTarget(event.target)) return;
+        if (
+          isEditableTarget(event.target) ||
+          document.querySelector("dialog[open]")
+        )
+          return;
         event.preventDefault();
         setCollapsed((previous) => writeCollapsed(!previous));
       }
@@ -121,7 +129,7 @@ export function useSidebarState() {
       window.removeEventListener("hashchange", onRouteChange);
       window.removeEventListener("popstate", onRouteChange);
     };
-  }, []);
+  }, [layout]);
 
   return { collapsed, collapsedGroups, toggleCollapsed, toggleGroup };
 }

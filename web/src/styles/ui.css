@@ -6,12 +6,12 @@
     ):not([type="hidden"]),
   textarea
 ) {
-  border: var(--border-hairline);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   background: var(--sheet);
   color: var(--ink);
-  padding: calc(var(--space) * 1.5) calc(var(--space) * 2.5);
-  font-size: var(--font-xs);
+  padding: calc(var(--space) * 1.25) calc(var(--space) * 2.5);
+  font-size: var(--font-sm);
   font-family: var(--font-body);
   line-height: var(--line-table);
   min-height: var(--control-md);
@@ -40,12 +40,12 @@
 
 :where(select) {
   min-height: var(--control-md);
-  border: var(--border-hairline);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   background: var(--sheet);
   color: var(--ink);
   padding: calc(var(--space) * 1.25) calc(var(--space) * 2.5);
-  font-size: var(--font-xs);
+  font-size: var(--font-sm);
   font-family: var(--font-body);
   line-height: var(--line-table);
   cursor: pointer;
@@ -70,16 +70,16 @@
   justify-content: center;
   gap: calc(var(--space) * 1.75);
   min-height: var(--control-md);
-  padding: calc(var(--space) * 1.5) calc(var(--space) * 3.25);
-  border: var(--border-hairline);
+  padding: calc(var(--space) * 1.25) calc(var(--space) * 3);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   background: var(--sheet);
   color: var(--ink);
-  font-size: var(--font-xs);
+  font-size: var(--font-sm);
   font-family: var(--font-body);
   line-height: var(--line-table);
   font-weight: 500;
-  white-space: nowrap;
+  text-align: center;
   box-shadow: var(--shadow-xs);
   transition:
     background-color var(--duration-fast) var(--ease-standard),
@@ -109,17 +109,31 @@
   font-size: var(--font-sm);
 }
 
-.ui-button-primary {
+.ui-button-primary,
+.button.primary {
   background: var(--pencil);
   border-color: var(--pencil);
   color: var(--sheet);
 }
 
-.ui-button-primary:not(:disabled):hover {
+.ui-button-primary:not(:disabled):hover,
+.button.primary:not(:disabled):hover {
   background: color-mix(in srgb, var(--pencil) 88%, var(--ink));
   border-color: color-mix(in srgb, var(--pencil) 88%, var(--ink));
 }
 
+.ui-button-destructive {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--sheet);
+}
+.ui-button-destructive:not(:disabled):hover {
+  background: color-mix(in srgb, var(--red) 86%, var(--ink));
+  border-color: var(--red);
+}
+.ui-button-destructive:focus-visible {
+  outline-color: var(--red);
+}
 .ui-button-danger {
   background: var(--sheet);
   border: 1.5px solid var(--red);
@@ -172,7 +186,7 @@
   gap: calc(var(--space) * 2);
   min-height: var(--control-md);
   background: var(--sheet);
-  border: var(--border-hairline);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   padding: 0 calc(var(--space) * 2.75);
   color: var(--muted);
@@ -181,7 +195,8 @@
 
 .ui-input-field:focus-within {
   border-color: var(--pencil);
-  outline: 2px solid var(--pencil-wash);
+  outline: 2px solid var(--pencil);
+  outline-offset: 1px;
 }
 
 .ui-input-field > input {
@@ -191,21 +206,21 @@
   padding: calc(var(--space) * 1.5) 0;
   background: transparent;
   color: var(--ink);
-  font-size: var(--font-xs);
+  font-size: var(--font-sm);
   font-family: var(--font-body);
   line-height: var(--line-table);
   width: 100%;
-  min-width: 140px;
+  min-width: min(140px, 100%);
 }
 
 .ui-input {
   min-height: var(--control-md);
-  border: var(--border-hairline);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
-  padding: calc(var(--space) * 1.5) calc(var(--space) * 2.5);
+  padding: calc(var(--space) * 1.25) calc(var(--space) * 2.5);
   background: var(--sheet);
   color: var(--ink);
-  font-size: var(--font-xs);
+  font-size: var(--font-sm);
   font-family: var(--font-body);
   line-height: var(--line-table);
 }
@@ -220,12 +235,12 @@
 
 .ui-select {
   min-height: var(--control-md);
-  border: var(--border-hairline);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   padding: calc(var(--space) * 1.25) calc(var(--space) * 2.5);
   background: var(--sheet);
   color: var(--ink);
-  font-size: var(--font-xs);
+  font-size: var(--font-sm);
   font-family: var(--font-body);
   line-height: var(--line-table);
 }
@@ -235,6 +250,32 @@
   padding: calc(var(--space) * 0.75) calc(var(--space) * 2);
 }
 
+.ui-button-sm,
+.ui-select-sm {
+  font-size: var(--font-xs);
+}
+:where(input, select, textarea, .ui-input-field) {
+  min-width: 0;
+  max-width: 100%;
+}
+:where(input, select, textarea):not(
+    [type="checkbox"],
+    [type="radio"]
+  ):focus-visible {
+  border-color: var(--pencil);
+  box-shadow: var(--field-focus);
+}
+:where(input, select, textarea)[aria-invalid="true"] {
+  border-color: var(--red);
+}
+:where(input, select, textarea):disabled {
+  cursor: not-allowed;
+  color: var(--muted);
+  background-color: var(--paper);
+}
+.ui-badge .status-dot {
+  background: currentColor;
+}
 .ui-badge {
   display: inline-flex;
   align-items: center;
@@ -277,7 +318,7 @@
   border: 1.5px solid var(--red);
   background: transparent;
   color: var(--red);
-  border-radius: 2px;
+  border-radius: var(--radius-mark);
 }
 
 .ui-surface {
@@ -300,8 +341,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: calc(var(--space) * 5);
-  margin-bottom: calc(var(--space) * 6);
+  gap: var(--section-gap);
+  margin-bottom: var(--section-gap);
 }
 
 .ui-page-header-actions {
@@ -320,13 +361,14 @@
 .ui-tabs {
   display: flex;
   border-bottom: var(--border-hairline);
-  gap: calc(var(--space) * 6.75);
-  margin-bottom: calc(var(--space) * 6.5);
+  gap: calc(var(--space) * 5);
+  margin-bottom: var(--section-gap);
   overflow-x: auto;
 }
 
-.ui-empty {
-  padding: calc(var(--space) * 14) calc(var(--space) * 6);
+.ui-empty,
+:where(.empty-state:not(.ui-empty)) {
+  padding: calc(var(--space) * 8) var(--section-gap);
   display: flex;
   flex-direction: column;
   align-items: center;

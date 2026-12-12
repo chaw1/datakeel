@@ -1,17 +1,29 @@
 .nav-view-toggle {
   display: flex;
   align-items: center;
-  gap: calc(var(--space) * 2);
   width: 100%;
-  min-height: var(--control-sm);
-  margin-bottom: calc(var(--space) * 4);
-  padding: calc(var(--space) * 2);
-  border: 1px solid var(--rule);
+  gap: calc(var(--space) * 2);
+  min-height: var(--control-lg);
+  padding: 0 calc(var(--space) * 2.5);
+  margin: var(--space) 0 calc(var(--space) * 4);
+  border: var(--border-hairline);
   border-radius: var(--radius-sm);
-  background: var(--paper);
+  background: var(--sheet);
   color: var(--ink);
+  font-size: var(--font-sm);
+  font-weight: 500;
+}
+.nav-view-toggle:hover {
+  border-color: var(--control-border);
+  background: var(--surface-hover);
+}
+.nav-view-toggle > svg:first-child {
+  color: var(--pencil);
+}
+.nav-more {
   font-size: var(--font-xs);
-  text-align: left;
+  color: var(--muted);
+  font-family: var(--font-mono);
 }
 .nav-view-toggle > :last-child {
   margin-left: auto;
@@ -20,23 +32,59 @@
 .nav-view-toggle[aria-expanded="true"] > :last-child {
   transform: rotate(-90deg);
 }
-.sidebar .nav-group-toggle .nav-label {
-  letter-spacing: 0;
-  text-align: left;
+.nav-open {
+  position: fixed;
+  left: calc(var(--space) * 2);
+  top: calc((var(--topbar-height) - var(--control-lg)) / 2);
+  z-index: calc(var(--z-sticky) + 1);
+  width: var(--control-lg);
+  height: var(--control-lg);
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
 }
-.sidebar[data-collapsed="true"] .nav-view-toggle {
-  justify-content: center;
+.nav-drawer {
+  padding: 0;
+  border: none;
+  margin: 0;
+  width: min(84vw, 320px);
+  height: 100dvh;
+  max-height: none;
+  background: var(--sheet);
+  color: var(--ink);
 }
-.sidebar[data-collapsed="true"] .nav-view-toggle span,
-.sidebar[data-collapsed="true"] .nav-view-toggle > :last-child {
-  display: none;
+.nav-drawer::backdrop {
+  background: var(--scrim);
 }
-@media (max-width: 880px) {
-  .nav-view-toggle {
-    justify-content: center;
-  }
-  .nav-view-toggle span,
-  .nav-view-toggle > :last-child {
-    display: none;
-  }
+body:has(.nav-drawer[open]) {
+  overflow: hidden;
+}
+.nav-drawer .sidebar {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.nav-drawer .actor-badge {
+  display: flex;
+  gap: var(--space);
+  margin-top: auto;
+  padding: calc(var(--space) * 3) calc(var(--space) * 2);
+  border: none;
+  border-top: var(--border-hairline);
+  flex-wrap: wrap;
+}
+.nav-drawer .actor-id {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.nav-drawer :is(.actor-sep, .actor-role) {
+  display: inline;
+}
+.nav-drawer .sidebar-bottom {
+  margin-top: 0;
 }

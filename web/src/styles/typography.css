@@ -1,6 +1,7 @@
 body {
   text-autospace: normal;
   font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
 }
 code,
 pre,
@@ -18,14 +19,13 @@ table td {
   font-family: var(--font-serif);
   font-weight: 600;
 }
-:lang(zh) * {
-  letter-spacing: 0 !important;
-  font-weight: 400 !important;
+:lang(zh):is(h1, h2, h3, h4, .eyebrow, .nav-label, .page-title) {
+  letter-spacing: 0;
 }
-:lang(zh) :is(h1, h2, h3, h4, strong, b, button, th, summary, .nav-label) {
-  font-weight: 500 !important;
+:lang(zh):is(strong, b, th, summary) {
+  font-weight: 600;
 }
-:lang(en) :is(.eyebrow, .nav-label) {
-  letter-spacing: 0.08em;
+:lang(en):is(.eyebrow, .nav-label) {
+  letter-spacing: 0.055em;
   text-transform: uppercase;
 }

@@ -165,3 +165,32 @@ it("renders Surface, PageHeader, SegmentedTabs, and EmptyState", async () => {
     "empty-state",
   );
 });
+it("follows arrow and boundary keys without navigating until confirmation", async () => {
+  const user = userEvent.setup(),
+    onSelect = vi.fn();
+  render(
+    <SegmentedTabs
+      label="Views"
+      activeId="one"
+      items={[
+        { id: "one", label: "First" },
+        { id: "two", label: "Second" },
+      ]}
+      onSelect={onSelect}
+    />,
+  );
+  const first = screen.getByRole("button", { name: "First" }),
+    second = screen.getByRole("button", { name: "Second" });
+  first.focus();
+  await user.keyboard("{ArrowLeft}");
+  expect(second).toHaveFocus();
+  await user.keyboard("{ArrowRight}");
+  expect(first).toHaveFocus();
+  await user.keyboard("{End}");
+  expect(second).toHaveFocus();
+  await user.keyboard("{Home}");
+  expect(first).toHaveFocus();
+  expect(onSelect).not.toHaveBeenCalled();
+  await user.keyboard("{ArrowRight}{Enter}");
+  expect(onSelect).toHaveBeenCalledWith("two");
+});

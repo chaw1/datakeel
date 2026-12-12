@@ -88,6 +88,6 @@ it("renders multi-level group and ancestor trails and invokes navigate on clicks
     </I18nContext.Provider>,
   );
   expect(document.querySelector(".breadcrumb-current")).toHaveTextContent(
-    "对象",
+    "零售额",
   );
 });
