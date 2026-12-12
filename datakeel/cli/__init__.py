@@ -21,6 +21,7 @@ from datakeel.cli import (
     database,
     delivery,
     evaluation,
+    hard_examples,
     intent_evaluation,
     intents,
     kg_evaluation,
@@ -82,6 +83,7 @@ _PARSER_MODULES = (
     llm_data,
     subdocument_audit,
     corpus_shift,
+    hard_examples,
     custom_operators,
     delivery,
     data_assets,
@@ -192,6 +194,7 @@ def main() -> None:
     offline = {
         "audit": audit.dispatch,
         "corpus-shift": corpus_shift.dispatch,
+        "hard-examples": hard_examples.dispatch,
         "reconcile": delivery.offline_command,
         "eval-intents": intent_evaluation.dispatch,
         "training-subdocument-audit": subdocument_audit.dispatch,
