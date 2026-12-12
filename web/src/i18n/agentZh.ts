@@ -24,6 +24,8 @@ export const agentZh: Record<keyof typeof agentEn, string> = {
   unknownCost: "已计入的估计成本（美元）",
   unknownUsage: "未知",
   copilotLabelSet: "标签集",
+  copilotDraftRestored: "草稿已恢复，请核对当前视图后再发送。",
+  copilotSwapDraft: "切换草稿（另有 {count} 条）",
   copilotSelectionPending:
     "当前选择尚不可用。请核对数据集与版本，或暂停附带上下文。",
   agentNav: "智能体对话",

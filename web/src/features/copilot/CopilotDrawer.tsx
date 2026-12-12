@@ -13,6 +13,7 @@ import { RejectedPlanBar } from "../agent/RejectedPlanBar";
 import { CopilotContextBar } from "./CopilotContextBar";
 import { CopilotFrame } from "./CopilotFrame";
 import { CopilotQuickPrompts } from "./CopilotQuickPrompts";
+import { useCopilotDraft } from "./useCopilotDraft";
 import { useCopilotSession } from "./useCopilotSession";
 
 import type { CopilotContextSummary } from "./pageContext";
@@ -46,6 +47,7 @@ export function CopilotDrawer({
 }) {
   const { t } = useI18n();
   const [mode, setMode] = useState<ExecutionMode>("auto");
+  const draft = useCopilotDraft(draftPrompt);
   const session = useCopilotSession({
     open,
     datasetId: summary.datasetId,
@@ -94,10 +96,12 @@ export function CopilotDrawer({
       )
     : agentHref(activeContext ?? {}, draftPrompt || undefined);
 
-  function handleSend(text: string, executionMode = mode) {
+  function handleSend(text: string, executionMode = mode, original = text) {
     if (blocked) return;
     onClearDraft();
-    void session.sendMessage(text, summary.context, executionMode);
+    void session.sendMessage(text, summary.context, executionMode, () => {
+      draft.recover(original);
+    });
   }
 
   return (
@@ -164,7 +168,7 @@ export function CopilotDrawer({
       <div className="copilot-body">
         {session.conversation && (
           <AgentCallTree
-            key={session.conversation.id}
+            key={`tree:${session.conversation.id}`}
             conversationId={session.conversation.id}
             revision={session.conversation.events.length}
             budget={session.conversation.config.budget}
@@ -209,7 +213,7 @@ export function CopilotDrawer({
         )}
         {session.conversation && (
           <RejectedPlanBar
-            key={session.conversation.id}
+            key={`replan:${session.conversation.id}`}
             conversation={session.conversation}
             busy={session.busy}
             onReplan={async (planId, guidance) => {
@@ -220,13 +224,29 @@ export function CopilotDrawer({
         )}
       </div>
       <footer className="copilot-footer">
+        {draft.restored && (
+          <p className="small" role="status">
+            {t("copilotDraftRestored")}
+          </p>
+        )}
+        {draft.savedCount > 0 && (
+          <button
+            type="button"
+            className="text-button"
+            disabled={session.busy}
+            onClick={draft.swap}
+          >
+            {t("copilotSwapDraft", { count: draft.savedCount })}
+          </button>
+        )}
         <MessageComposer
-          key={draftPrompt}
+          draft={draft}
           inputId="copilot-message"
           disabled={blocked}
           busy={session.busy}
-          initialContent={draftPrompt}
-          onSend={handleSend}
+          onSend={(text) => {
+            handleSend(text, mode, draft.value);
+          }}
           mode={mode}
           onModeChange={setMode}
           onStop={() => {

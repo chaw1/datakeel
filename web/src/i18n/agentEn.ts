@@ -23,6 +23,9 @@ export const agentEn = {
   unknownCost: "Estimated cost included (USD)",
   unknownUsage: "Unknown",
   copilotLabelSet: "Label set",
+  copilotDraftRestored:
+    "Draft restored. Check the current view before sending.",
+  copilotSwapDraft: "Switch drafts ({count} saved)",
   copilotSelectionPending:
     "The current selection is unavailable. Check the dataset and version, or pause context.",
   agentNav: "Agent",

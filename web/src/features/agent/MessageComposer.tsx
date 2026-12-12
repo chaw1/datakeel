@@ -12,6 +12,7 @@ export function MessageComposer({
   busy,
   onSend,
   initialContent = "",
+  draft,
   inputId = "agent-message",
   mode = "auto",
   onModeChange,
@@ -21,13 +22,16 @@ export function MessageComposer({
   busy: boolean;
   onSend: (content: string) => void;
   initialContent?: string;
+  draft?: { value: string; onChange: (text: string) => void };
   inputId?: string;
   mode?: ExecutionMode;
   onModeChange?: (mode: ExecutionMode) => void;
   onStop?: () => void;
 }) {
   const { t } = useI18n();
-  const [content, setContent] = useState(initialContent);
+  const [local, setLocal] = useState(initialContent);
+  const content = draft?.value ?? local;
+  const setContent = draft?.onChange ?? setLocal;
   const isComposing = useCompositionGuard();
   return (
     <form

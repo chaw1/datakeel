@@ -1,4 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { createConversation } from "../../api/agent";
 import { useConversation } from "../agent/useConversation";
@@ -11,6 +17,7 @@ type PendingSend = {
   content: string;
   context?: PageContext;
   mode: ExecutionMode;
+  onUnsent?: () => void;
 };
 
 const defaultBudget = {
@@ -42,13 +49,18 @@ export function useCopilotSession({
   const [contextEnabled, setContextEnabled] = useState(true);
   const pendingRef = useRef<PendingSend | null>(null);
 
-  const generation = useRef(0);
+  // A first message belongs to the exact view in which it was submitted.
+  // Invalidate it immediately so a late response cannot clear a newer send.
+  const cancelPending = useCallback(() => {
+    const pending = pendingRef.current;
+    if (!pending) return;
+    pendingRef.current = null;
+    setCreating(false);
+    pending.onUnsent?.();
+  }, []);
   useLayoutEffect(
-    () => () => {
-      generation.current++;
-      pendingRef.current = null;
-    },
-    [open, scope, contextEnabled],
+    () => cancelPending,
+    [open, scope, datasetId, contextEnabled, cancelPending],
   );
 
   const session = useConversation(open ? conversationId : "");
@@ -60,7 +72,7 @@ export function useCopilotSession({
 
   useEffect(() => {
     const pending = pendingRef.current;
-    if (!open || !pending || conversationId !== pending.id) return;
+    if (!open || !pending?.id || conversationId !== pending.id) return;
     pendingRef.current = null;
     void sendRef.current(pending.content, pending.context, pending.mode);
   }, [open, conversationId]);
@@ -69,9 +81,10 @@ export function useCopilotSession({
     content: string,
     activeContext?: PageContext,
     mode: ExecutionMode = "auto",
+    onUnsent?: () => void,
   ) {
     const trimmed = content.trim();
-    if (!open || !trimmed || creating || session.live.running) return;
+    if (!open || !trimmed || pendingRef.current || session.live.running) return;
     const attached = contextEnabled ? activeContext : undefined;
     if (attached?.dataset_id && attached.dataset_id !== datasetId) return;
     setCreateError("");
@@ -79,32 +92,33 @@ export function useCopilotSession({
       await session.send(trimmed, attached, mode);
       return;
     }
-    const request = generation.current;
+    const pending: PendingSend = {
+      id: "",
+      content: trimmed,
+      context: attached,
+      mode,
+      onUnsent,
+    };
+    pendingRef.current = pending;
     setCreating(true);
     try {
       const target = contextEnabled ? (attached?.dataset_id ?? datasetId) : "";
       const created = await createConversation(target, false, defaultBudget);
-      if (generation.current !== request) return;
-      pendingRef.current = {
-        id: created.conversation.id,
-        content: trimmed,
-        context: attached,
-        mode,
-      };
+      if (pendingRef.current !== pending) return;
+      pending.id = created.conversation.id;
+      setCreating(false);
       setSeedConversation(created.conversation);
       setBinding({ id: created.conversation.id, datasetId });
       onConversation?.(created.conversation.id);
     } catch (reason) {
-      if (generation.current !== request) return;
-      pendingRef.current = null;
+      if (pendingRef.current !== pending) return;
+      cancelPending();
       setCreateError(reason instanceof Error ? reason.message : String(reason));
-    } finally {
-      setCreating(false);
     }
   }
 
   function resetSession() {
-    pendingRef.current = null;
+    cancelPending();
     setBinding({ id: "", datasetId: "" });
     setSeedConversation(null);
     setCreateError("");
@@ -129,6 +143,9 @@ export function useCopilotSession({
     reload: session.reload,
     resume: session.resume,
     rejectAndReplan: session.rejectAndReplan,
-    stop: session.stop,
+    stop: async () => {
+      if (pendingRef.current) cancelPending();
+      else await session.stop();
+    },
   };
 }
