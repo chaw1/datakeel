@@ -16,12 +16,14 @@ const tone = {
 
 export function TaskList({
   filtered = false,
+  disabled = false,
   tasks,
   samples = [],
   risks,
   onOpen,
 }: {
   filtered?: boolean;
+  disabled?: boolean;
   tasks: ProductionTask[];
   samples?: readonly WorkbenchSampleName[];
   risks: {
@@ -64,6 +66,7 @@ export function TaskList({
                 <td>
                   <button
                     type="button"
+                    disabled={disabled}
                     className="text-button"
                     title={sample?.path ?? name}
                     data-task-id={task.id}

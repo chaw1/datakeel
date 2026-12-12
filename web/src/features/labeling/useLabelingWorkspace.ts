@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ApiError } from "../../api/client";
 import {
@@ -18,11 +18,7 @@ import {
 import { useNavigationQueue } from "./useNavigationQueue";
 
 import type { WorkbenchView } from "./model";
-import type {
-  ProjectWorkbench,
-  TaskWorkbench,
-  WorkbenchIndex,
-} from "../../api/production";
+import type { ProjectWorkbench, TaskWorkbench } from "../../api/production";
 
 export function useLabelingWorkspace(params: URLSearchParams) {
   const requestedProject = params.get("project") ?? "";
@@ -42,9 +38,7 @@ export function useLabelingWorkspace(params: URLSearchParams) {
   const verificationRetries = useRef(0);
   const verifiedActor = useRef(boot?.index.actor ?? null);
   const [identityRefresh, setIdentityRefresh] = useState(0);
-  const [index, setIndex] = useState<WorkbenchIndex | null>(
-    boot?.index ?? null,
-  );
+  const [index, setIndex] = useState(boot?.index ?? null);
   const [projectId, setProjectId] = useState(
     params.get("project") ?? boot?.project?.project.id ?? "",
   );
@@ -157,13 +151,19 @@ export function useLabelingWorkspace(params: URLSearchParams) {
       clearTimeout(retry);
     };
   }, [boot, identityRefresh, cache]);
-  useEffect(() => {
-    if (!projectId) return;
-    let live = true;
-    void getProjectWorkbench(
+  const listRequest = useMemo(
+    () => ({
       projectId,
-      pageQuery(view, packageId, cursors[page] ?? "", search),
-    )
+      query: pageQuery(view, packageId, cursors[page] ?? "", search),
+      refresh,
+    }),
+    [projectId, view, packageId, cursors, page, search, refresh],
+  );
+  const [loadedList, setLoadedList] = useState<typeof listRequest | null>(null);
+  useEffect(() => {
+    if (!listRequest.projectId) return;
+    let live = true;
+    void getProjectWorkbench(listRequest.projectId, listRequest.query)
       .then((data) => {
         if (
           live &&
@@ -171,6 +171,7 @@ export function useLabelingWorkspace(params: URLSearchParams) {
             data.effective_scopes.actor === verifiedActor.current)
         ) {
           setProject(data);
+          setLoadedList(listRequest);
           setError("");
           const usable = correctedView(
             view,
@@ -197,7 +198,7 @@ export function useLabelingWorkspace(params: URLSearchParams) {
     return () => {
       live = false;
     };
-  }, [projectId, refresh, view, page, cursors, packageId, search, cache]);
+  }, [listRequest, view, cache]);
   const edges = taskNavigation(project, task, page);
   const navigation = { previous: edges.previous, next: edges.next };
   async function mayLeave() {
@@ -245,18 +246,25 @@ export function useLabelingWorkspace(params: URLSearchParams) {
     },
     [cache, index, project, task?.task.id],
   );
-  const selectProject = useCallback(async (id: string) => {
-    if (guard.current && !(await guard.current())) return;
+  const leaveTask = useCallback(() => {
     sequence.current++;
+    setBusy(false);
     setTask(null);
-    setProject(null);
-    setProjectId(id);
-    setPage(0);
-    setCursors([""]);
-    setView("data");
-    setPackageId("");
-    setSearch("");
   }, []);
+  const selectProject = useCallback(
+    async (id: string) => {
+      if (guard.current && !(await guard.current())) return;
+      leaveTask();
+      setProject(null);
+      setProjectId(id);
+      setPage(0);
+      setCursors([""]);
+      setView("data");
+      setPackageId("");
+      setSearch("");
+    },
+    [leaveTask],
+  );
   useEffect(() => {
     if (requested.current === requestedProject) return;
     requested.current = requestedProject;
@@ -264,22 +272,20 @@ export function useLabelingWorkspace(params: URLSearchParams) {
   }, [requestedProject, selectProject]);
   async function selectPackage(id: string) {
     if (id === packageId || !(await mayLeave())) return;
-    sequence.current++;
-    setTask(null);
+    leaveTask();
     setPackageId(id);
     setPage(0);
     setCursors([""]);
   }
   function searchTasks(text: string) {
-    sequence.current++;
+    leaveTask();
     setSearch(text);
     setPage(0);
     setCursors([""]);
   }
   async function selectView(next: WorkbenchView) {
     if (await mayLeave()) {
-      sequence.current++;
-      setTask(null);
+      leaveTask();
       setView(next);
       setPage(0);
       setCursors([""]);
@@ -293,10 +299,7 @@ export function useLabelingWorkspace(params: URLSearchParams) {
     {
       mayLeave,
       open: openTask,
-      close: () => {
-        sequence.current++;
-        setTask(null);
-      },
+      close: leaveTask,
       setNotice,
       loadPage: async (target, cursor, nextCursors) => {
         const request = ++sequence.current;
@@ -336,8 +339,7 @@ export function useLabelingWorkspace(params: URLSearchParams) {
       setPage(page + 1);
     }
     if (direction === -1 && page > 0) setPage(page - 1);
-    sequence.current++;
-    setTask(null);
+    leaveTask();
   }
   useEffect(() => {
     const reconnect = () => {
@@ -367,6 +369,7 @@ export function useLabelingWorkspace(params: URLSearchParams) {
     task,
     error,
     busy,
+    queueReady: loadedList === listRequest,
     page,
     navigation,
     notice,

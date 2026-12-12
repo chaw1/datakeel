@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { Button } from "../components/ui";
 import { mutateProduction, actionDetails } from "../features/labeling/actions";
@@ -32,13 +32,24 @@ export function LabelingPage({ params }: { params: URLSearchParams }) {
   const height = useViewportFill(page, focus);
   const [actionError, setActionError] = useState("");
   const [claiming, setClaiming] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const waiting = editing || !workspace.queueReady;
+  const locked = waiting || busy || claiming;
   const packageId = workspace.packageId;
   const personal = project?.project.workflow_tier === "personal";
   const scopes = project?.effective_scopes;
   const can = (scope: string) =>
     workspace.verified && !!scopes && allowed(scopes, scope);
+  const claimScope = useRef(0);
+  useLayoutEffect(
+    () => () => {
+      claimScope.current++;
+    },
+    [index?.actor, projectId, packageId, view],
+  );
   async function claim() {
     if (!project || claiming) return;
+    const scope = claimScope.current;
     setClaiming(true);
     setActionError("");
     try {
@@ -47,6 +58,7 @@ export function LabelingPage({ params }: { params: URLSearchParams }) {
         stage: view === "reviews" ? "review" : "annotation",
         ...(packageId ? { package_id: packageId } : {}),
       });
+      if (claimScope.current !== scope) return;
       const details = actionDetails(run);
       if (
         details &&
@@ -59,6 +71,7 @@ export function LabelingPage({ params }: { params: URLSearchParams }) {
       }
       workspace.changed();
     } catch (reason) {
+      if (claimScope.current !== scope) return;
       setActionError(reason instanceof Error ? reason.message : t("wbError"));
     } finally {
       setClaiming(false);
@@ -104,7 +117,7 @@ export function LabelingPage({ params }: { params: URLSearchParams }) {
           <ModuleBar key={task?.task.id} workspace={workspace} />
           {project && (
             <>
-              {busy && (
+              {(busy || (!task && waiting && !error)) && (
                 <p role="status" className="wb-busy">
                   {t("wbLoading")}
                 </p>
@@ -142,7 +155,10 @@ export function LabelingPage({ params }: { params: URLSearchParams }) {
                   onChanged={workspace.changed}
                 />
               ) : (
-                <section className="wb-task-queue">
+                <section
+                  className="wb-task-queue"
+                  aria-busy={waiting && !error}
+                >
                   <div className="wb-list-heading">
                     <h2>
                       {t(
@@ -155,12 +171,17 @@ export function LabelingPage({ params }: { params: URLSearchParams }) {
                     </h2>
                     <TaskSearch
                       value={workspace.search}
+                      onEditing={setEditing}
+                      disabled={busy || claiming}
                       onSearch={workspace.searchTasks}
                     />
+                    {error && !workspace.queueReady && (
+                      <Button onClick={workspace.changed}>{t("retry")}</Button>
+                    )}
                     {nextTask && (
                       <Button
                         variant="primary"
-                        disabled={busy}
+                        disabled={locked}
                         icon="arrow"
                         onClick={() => {
                           void workspace.open(nextTask.id);
@@ -182,7 +203,7 @@ export function LabelingPage({ params }: { params: URLSearchParams }) {
                       ) && (
                         <Button
                           variant="primary"
-                          disabled={claiming}
+                          disabled={locked}
                           onClick={() => {
                             void claim();
                           }}
@@ -192,6 +213,7 @@ export function LabelingPage({ params }: { params: URLSearchParams }) {
                       )}
                   </div>
                   <TaskList
+                    disabled={locked}
                     filtered={!!workspace.search}
                     tasks={project.tasks}
                     samples={project.task_samples}
@@ -203,7 +225,7 @@ export function LabelingPage({ params }: { params: URLSearchParams }) {
                   <div className="wb-pagination">
                     <Button
                       size="sm"
-                      disabled={workspace.page === 0}
+                      disabled={locked || workspace.page === 0}
                       onClick={() => {
                         void workspace.paginate(-1);
                       }}
@@ -213,7 +235,7 @@ export function LabelingPage({ params }: { params: URLSearchParams }) {
                     <span>{t("wbPage", { page: workspace.page + 1 })}</span>
                     <Button
                       size="sm"
-                      disabled={!project.next_cursor}
+                      disabled={locked || !project.next_cursor}
                       onClick={() => {
                         void workspace.paginate(1);
                       }}

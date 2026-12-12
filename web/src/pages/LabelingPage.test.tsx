@@ -9,7 +9,9 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import * as production from "../api/production";
+import * as actions from "../features/labeling/actions";
 import { I18nContext, translator } from "../i18n/context";
+import { actionRun } from "../test/actionFixtures";
 import { labelingIndex, labelingProject } from "../test/labelingFixtures";
 
 import { LabelingPage } from "./LabelingPage";
@@ -161,4 +163,129 @@ it("prefers an in-progress personal task to a pending task in the current view",
   expect(vi.mocked(production.getTaskWorkbench).mock.calls.at(-1)?.[0]).toBe(
     "task-2",
   );
+});
+
+it.each(["search", "package", "page"])(
+  "keeps the previous queue inert until the new %s results arrive",
+  async (change) => {
+    const read = vi.mocked(production.getTaskWorkbench).mockReset();
+    read.mockRejectedValue(new Error("Test task unavailable"));
+    const next = {
+      ...labelingProject,
+      tasks: labelingProject.tasks.slice(1),
+    };
+    let finish: ((value: typeof next) => void) | undefined;
+    const update = new Promise<typeof next>((resolve) => {
+      finish = resolve;
+    });
+    const load = vi.mocked(production.getProjectWorkbench).mockReset();
+    load.mockResolvedValueOnce({ ...labelingProject, next_cursor: "next" });
+    load.mockReturnValueOnce(update);
+    render(<LabelingPage params={new URLSearchParams()} />);
+    const start = await screen.findByRole("button", {
+      name: "Start annotating",
+    });
+    const old = screen.getByRole("button", {
+      name: "Open task harbor-001.png",
+    });
+    const page = screen.getByRole("button", { name: "Next task page" });
+    expect(start).toBeEnabled();
+    if (change === "search") {
+      fireEvent.change(screen.getByRole("searchbox"), {
+        target: { value: "harbor-002" },
+      });
+      expect(load).toHaveBeenCalledTimes(1);
+      expect(start).toBeDisabled();
+      expect(old).toBeDisabled();
+      fireEvent.click(start);
+    } else if (change === "package") {
+      fireEvent.change(screen.getByLabelText("Task package"), {
+        target: { value: "package" },
+      });
+    } else fireEvent.click(page);
+    await waitFor(() => {
+      expect(load).toHaveBeenCalledTimes(2);
+    });
+    expect(start).toBeDisabled();
+    expect(old).toBeDisabled();
+    expect(page).toBeDisabled();
+    fireEvent.click(start);
+    fireEvent.click(old);
+    expect(read).not.toHaveBeenCalled();
+    finish?.(next);
+    await waitFor(() => {
+      expect(start).toBeEnabled();
+    });
+    expect(old).not.toBeInTheDocument();
+    fireEvent.click(start);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Test task unavailable",
+    );
+    expect(read.mock.calls[0]?.[0]).toBe("task-2");
+  },
+);
+
+it("offers retry without re-enabling an unrelated task after a failed queue load", async () => {
+  const load = vi.mocked(production.getProjectWorkbench).mockReset();
+  load
+    .mockResolvedValueOnce({ ...labelingProject, next_cursor: "next" })
+    .mockRejectedValueOnce(new Error("Page failed"))
+    .mockResolvedValueOnce({ ...labelingProject, tasks: [] });
+  render(<LabelingPage params={new URLSearchParams()} />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Next task page" }),
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent("Page failed");
+  expect(
+    screen.getByRole("button", { name: "Start annotating" }),
+  ).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(await screen.findByText("No tasks in this view.")).toBeVisible();
+  expect(load).toHaveBeenLastCalledWith(
+    "project",
+    expect.objectContaining({ cursor: "next" }),
+  );
+});
+
+it("does not open a delayed claim after switching task packages", async () => {
+  const read = vi.mocked(production.getTaskWorkbench).mockReset();
+  const project = {
+    ...labelingProject,
+    project: { ...labelingProject.project, workflow_tier: "group" as const },
+  };
+  vi.mocked(production.getProjectWorkbench).mockResolvedValue(project);
+  let finish: ((value: typeof actionRun) => void) | undefined;
+  const run = new Promise<typeof actionRun>((resolve) => {
+    finish = resolve;
+  });
+  const claim = vi.spyOn(actions, "mutateProduction").mockReturnValue(run);
+  const details = vi
+    .spyOn(actions, "actionDetails")
+    .mockReturnValue({ id: "task-1" });
+  try {
+    render(<LabelingPage params={new URLSearchParams()} />);
+    const button = await screen.findByRole("button", {
+      name: "Claim next task",
+    });
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
+    fireEvent.click(button);
+    expect(claim).toHaveBeenCalledTimes(1);
+    fireEvent.change(screen.getByLabelText("Task package"), {
+      target: { value: "package" },
+    });
+    await waitFor(() => {
+      expect(screen.getByLabelText("Task package")).toHaveValue("package");
+    });
+    finish?.(actionRun);
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
+    expect(read).not.toHaveBeenCalled();
+    expect(details).not.toHaveBeenCalled();
+  } finally {
+    claim.mockRestore();
+    details.mockRestore();
+  }
 });
