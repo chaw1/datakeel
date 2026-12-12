@@ -22,6 +22,9 @@ export const agentEn = {
   unknownCalls: "Unknown billing calls",
   unknownCost: "Estimated cost included (USD)",
   unknownUsage: "Unknown",
+  copilotLabelSet: "Label set",
+  copilotSelectionPending:
+    "The current selection is unavailable. Check the dataset and version, or pause context.",
   agentNav: "Agent",
   tracesNav: "Trace & costs",
   agentTitle: "Work with your data, in conversation.",
@@ -35,7 +38,8 @@ export const agentEn = {
   conversationDataset: "Dataset for a new conversation",
   noDatasetScope: "Workspace-wide",
   dryRun: "Dry run",
-  dryRunExplanation: "Prepare plans without executing actions.",
+  dryRunExplanation:
+    "With dry run enabled, the agent prepares plans without executing actions.",
   dryRunPlansOnly: "Dry run: this conversation only prepares plans.",
   modelSetupProblem: "No model is available: this is a configuration problem",
   modelSetupNoKey:

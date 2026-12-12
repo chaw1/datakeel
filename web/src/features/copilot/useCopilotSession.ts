@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { createConversation } from "../../api/agent";
 import { useConversation } from "../agent/useConversation";
@@ -24,13 +24,16 @@ const defaultBudget = {
 export function useCopilotSession({
   open,
   datasetId,
+  scope = datasetId,
   onConversation,
 }: {
   open: boolean;
   datasetId: string;
+  scope?: string;
   onConversation?: (id: string) => void;
 }) {
-  const [conversationId, setConversationId] = useState("");
+  const [binding, setBinding] = useState({ id: "", datasetId: "" });
+  const conversationId = binding.datasetId === datasetId ? binding.id : "";
   const [seedConversation, setSeedConversation] = useState<Conversation | null>(
     null,
   );
@@ -38,6 +41,15 @@ export function useCopilotSession({
   const [createError, setCreateError] = useState("");
   const [contextEnabled, setContextEnabled] = useState(true);
   const pendingRef = useRef<PendingSend | null>(null);
+
+  const generation = useRef(0);
+  useLayoutEffect(
+    () => () => {
+      generation.current++;
+      pendingRef.current = null;
+    },
+    [open, scope, contextEnabled],
+  );
 
   const session = useConversation(open ? conversationId : "");
   const sendRef = useRef(session.send);
@@ -59,16 +71,20 @@ export function useCopilotSession({
     mode: ExecutionMode = "auto",
   ) {
     const trimmed = content.trim();
-    if (!trimmed || creating || session.live.running) return;
+    if (!open || !trimmed || creating || session.live.running) return;
     const attached = contextEnabled ? activeContext : undefined;
+    if (attached?.dataset_id && attached.dataset_id !== datasetId) return;
     setCreateError("");
     if (conversationId) {
       await session.send(trimmed, attached, mode);
       return;
     }
+    const request = generation.current;
     setCreating(true);
     try {
-      const created = await createConversation(datasetId, false, defaultBudget);
+      const target = contextEnabled ? (attached?.dataset_id ?? datasetId) : "";
+      const created = await createConversation(target, false, defaultBudget);
+      if (generation.current !== request) return;
       pendingRef.current = {
         id: created.conversation.id,
         content: trimmed,
@@ -76,9 +92,10 @@ export function useCopilotSession({
         mode,
       };
       setSeedConversation(created.conversation);
-      setConversationId(created.conversation.id);
+      setBinding({ id: created.conversation.id, datasetId });
       onConversation?.(created.conversation.id);
     } catch (reason) {
+      if (generation.current !== request) return;
       pendingRef.current = null;
       setCreateError(reason instanceof Error ? reason.message : String(reason));
     } finally {
@@ -88,7 +105,7 @@ export function useCopilotSession({
 
   function resetSession() {
     pendingRef.current = null;
-    setConversationId("");
+    setBinding({ id: "", datasetId: "" });
     setSeedConversation(null);
     setCreateError("");
   }

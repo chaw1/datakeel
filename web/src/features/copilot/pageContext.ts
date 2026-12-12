@@ -1,16 +1,22 @@
+import { findNavLocation } from "../../app/navigation";
+
+import type { ViewSelection } from "./viewSelection";
 import type { PageContext } from "../../api/intents";
 import type { Dataset } from "../../api/types";
 import type { Route } from "../../app/routing";
+import type { MessageKey } from "../../i18n/en";
 
 export type ContextChip = {
   key: string;
   value: string;
+  valueKey?: MessageKey;
 };
 
 export type CopilotContextSummary = {
   context: PageContext;
   chips: ContextChip[];
   datasetId: string;
+  unavailable?: boolean;
 };
 
 function readParam(params: URLSearchParams, ...names: string[]): string | null {
@@ -26,7 +32,41 @@ export function derivePageContext(
   route: Route,
   selectedDataset?: Dataset | null,
   objectName?: string,
+  selection?: ViewSelection | null,
 ): CopilotContextSummary {
+  const local =
+    route.page === "kg" ||
+    route.page === "evidence" ||
+    (route.object?.kind === "dataset" && route.object.tab === "evidence");
+  if (local) {
+    const active =
+      selection &&
+      selection.page === (route.page === "kg" ? "kg" : "evidence") &&
+      (!route.object || route.object.id === selection.datasetId) &&
+      selectedDataset?.id === selection.datasetId;
+    if (!active)
+      return {
+        context: { selected_ids: [] },
+        chips: [],
+        datasetId: "",
+        unavailable: true,
+      };
+    const { datasetId, versionId, fileIds = [] } = selection;
+    const chips = [{ key: "dataset", value: selectedDataset.name }];
+    if (versionId) chips.push({ key: "version", value: versionId });
+    if (fileIds.length)
+      chips.push({ key: "files", value: String(fileIds.length) });
+    return {
+      datasetId,
+      chips,
+      context: {
+        dataset_id: datasetId,
+        version_id: versionId ?? null,
+        selected_kind: fileIds.length ? "file" : null,
+        selected_ids: fileIds,
+      },
+    };
+  }
   const { params } = route;
   const projectId = readParam(params, "project_id", "project");
   const packageId = readParam(params, "package_id", "package");
@@ -46,9 +86,9 @@ export function derivePageContext(
       datasetId = route.object.id;
     } else if (route.object.kind === "version") {
       versionId = route.object.id;
-      datasetId = route.object.datasetId ?? datasetId;
+      datasetId = route.object.datasetId ?? paramDataset;
     } else {
-      datasetId = route.object.datasetId ?? datasetId;
+      datasetId = route.object.datasetId ?? paramDataset;
       objectChip = {
         key: route.object.kind,
         value: objectName || route.object.id,
@@ -95,7 +135,11 @@ export function derivePageContext(
   if (taskId) chips.push({ key: "task", value: taskId });
   if (labelSetId) chips.push({ key: "label_set", value: labelSetId });
   if (!chips.length) {
-    chips.push({ key: "view", value: route.page });
+    chips.push({
+      key: "view",
+      value: route.page,
+      valueKey: findNavLocation(route.page)?.itemLabel,
+    });
   }
 
   return {

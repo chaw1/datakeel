@@ -123,7 +123,7 @@ it("shares the fetched object name with the breadcrumb and updates both when swi
     screen.getByRole("heading", { level: 1, name: "零售额" }),
   ).toBeVisible();
   expect(document.querySelector(".breadcrumb-current")).toHaveTextContent(
-    "对象",
+    "零售额",
   );
   await user.click(screen.getByRole("link", { name: "工作台" }));
   await waitFor(() => {

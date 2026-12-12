@@ -23,6 +23,9 @@ export const agentZh: Record<keyof typeof agentEn, string> = {
   unknownCalls: "计费未知调用数",
   unknownCost: "已计入的估计成本（美元）",
   unknownUsage: "未知",
+  copilotLabelSet: "标签集",
+  copilotSelectionPending:
+    "当前选择尚不可用。请核对数据集与版本，或暂停附带上下文。",
   agentNav: "智能体对话",
   tracesNav: "调用追踪与成本",
   agentTitle: "通过对话，操作你的数据。",
@@ -35,7 +38,7 @@ export const agentZh: Record<keyof typeof agentEn, string> = {
   conversationDataset: "新会话的数据集",
   noDatasetScope: "整个工作区",
   dryRun: "预演模式",
-  dryRunExplanation: "只准备计划，不执行动作。",
+  dryRunExplanation: "开启预演后只准备计划，不执行动作。",
   dryRunPlansOnly: "预演模式：此会话只准备计划。",
   modelSetupProblem: "没有可用的模型：这是配置问题",
   modelSetupNoKey:

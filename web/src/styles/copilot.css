@@ -17,7 +17,7 @@
 
 .copilot-drawer {
   position: fixed;
-  top: 56px;
+  top: var(--topbar-height);
   right: 0;
   bottom: 0;
   width: min(420px, 100vw);
@@ -31,7 +31,8 @@
 
 .copilot-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: calc(var(--space) * 3);
   padding: calc(var(--space) * 4) calc(var(--space) * 4.5)
@@ -41,6 +42,7 @@
 
 .copilot-title-group {
   min-width: 0;
+  flex: 1 1 140px;
 }
 
 .copilot-title {
@@ -61,7 +63,7 @@
   display: flex;
   align-items: center;
   gap: calc(var(--space) * 1.5);
-  flex-shrink: 0;
+  flex-wrap: wrap;
 }
 
 .copilot-context {
@@ -71,7 +73,7 @@
 }
 
 .copilot-context[data-paused="true"] .copilot-chips {
-  opacity: 0.55;
+  color: var(--muted);
 }
 
 .copilot-context-row {
@@ -97,10 +99,36 @@
   font-size: var(--font-xs);
   font-family: var(--font-body);
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  align-items: baseline;
+  gap: var(--space);
 }
 
+.copilot-context [role="status"] {
+  margin-top: var(--space);
+  font-size: var(--font-sm);
+  color: var(--warn);
+}
+.copilot-chips .copilot-chip {
+  text-transform: none;
+  background: var(--sheet);
+  border: var(--border-hairline);
+  border-radius: var(--radius-xs);
+  padding: var(--space) calc(var(--space) * 2);
+}
+.copilot-chip strong {
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.copilot-context[data-paused="true"] .copilot-chip strong {
+  color: var(--muted);
+}
+.copilot-context-toggle {
+  min-height: var(--control-sm);
+}
 .copilot-error {
   margin: calc(var(--space) * 2.5) calc(var(--space) * 4) 0;
 }
@@ -173,7 +201,23 @@
   max-width: 60%;
 }
 
+@media (min-width: 1280px) {
+  .app-shell:has(.copilot-frame) .main-shell > main {
+    margin-right: 420px;
+  }
+}
+@media (max-height: 520px) {
+  .copilot-drawer {
+    overflow-y: auto;
+  }
+  .copilot-drawer .copilot-body {
+    min-height: 150px;
+  }
+}
 @media (max-width: 880px) {
+  body:has(.copilot-frame[aria-modal="true"]) {
+    overflow: hidden;
+  }
   .copilot-drawer {
     top: 0;
     width: 100vw;

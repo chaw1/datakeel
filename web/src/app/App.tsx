@@ -2,6 +2,10 @@ import { lazy, Suspense, useCallback, useDeferredValue, useState } from "react";
 
 import { CopilotDrawer } from "../features/copilot/CopilotDrawer";
 import { derivePageContext } from "../features/copilot/pageContext";
+import {
+  SelectionContext,
+  type ViewSelection,
+} from "../features/copilot/viewSelection";
 import { useWorkspace } from "../features/datasets/useWorkspace";
 import { objectHref } from "../features/object/navigation";
 import { useI18n } from "../i18n/useI18n";
@@ -117,7 +121,17 @@ export default function App() {
     window.location.hash = lineageHref(target);
     changed();
   }
-  const copilotContext = derivePageContext(route, selected, currentObjectName);
+  const [viewSelection, setViewSelection] = useState<ViewSelection | null>(
+    null,
+  );
+  const copilotContext = derivePageContext(
+    route,
+    viewSelection
+      ? datasets.find((item) => item.id === viewSelection.datasetId)
+      : undefined,
+    currentObjectName,
+    error ? null : viewSelection,
+  );
   const toggleCopilot = useCallback(() => {
     setCopilotOpen((current) => !current);
   }, []);
@@ -139,6 +153,7 @@ export default function App() {
       data-sidebar-collapsed={sidebar.collapsed ? "true" : undefined}
     >
       <Sidebar
+        identity={identity}
         page={page}
         datasets={datasets}
         pending={dashboard.value.approvals.length}
@@ -170,58 +185,65 @@ export default function App() {
               <button onClick={changed}>{t("retry")}</button>
             </div>
           )}
-          <Suspense fallback={routeLoading}>
-            <RouteErrorBoundary key={page} errorMessage={t("wbError")}>
-              {route.redirect ? (
-                routeLoading
-              ) : page === "workbench" ? (
-                <WorkbenchPage data={dashboard.value} />
-              ) : page === "labeling" ? (
-                <LabelingPage params={route.params} />
-              ) : page === "datasets" ? (
-                <LibraryPage
-                  datasets={datasets}
-                  loading={loading}
-                  setRefresh={setRefresh}
-                  setSelectedId={setSelectedId}
-                  navigate={navigate}
-                />
-              ) : page === "object" && route.object ? (
-                <ObjectPage
-                  key={`${route.object.kind}:${route.object.id}`}
-                  target={route.object}
-                  onDataChanged={changed}
-                  onNameChange={receiveObjectName}
-                />
-              ) : page === "runs" ? (
-                <RunsPage data={dashboard.value} params={route.params} />
-              ) : page === "quality-rules" ? (
-                <QualityRulesPage params={route.params} />
-              ) : page === "quality" ? (
-                <QualityWorkspacePage
-                  datasets={dashboard.value.datasets}
-                  alertsOnly={route.params.get("filter") === "alerts"}
-                />
-              ) : isOperationPage(page) ? (
-                <OperationsWorkspace
-                  key={`${page}:${route.params.toString()}`}
-                  page={page}
-                  datasets={datasets}
-                  datasetId={selectedId}
-                  conversationId={conversationId}
-                  onConversation={setConversationId}
-                  onTrace={(id) => {
-                    setConversationId(id);
-                    navigate("traces");
-                  }}
-                  onOpenReceipt={openReceipt}
-                  onDataChanged={changed}
-                />
-              ) : (
-                routeLoading
-              )}
-            </RouteErrorBoundary>
-          </Suspense>
+          <SelectionContext.Provider value={setViewSelection}>
+            <Suspense fallback={routeLoading}>
+              <RouteErrorBoundary key={page} errorMessage={t("wbError")}>
+                {route.redirect ? (
+                  routeLoading
+                ) : page === "workbench" ? (
+                  <WorkbenchPage
+                    data={dashboard.value}
+                    loading={dashboard.loading}
+                    error={dashboard.error}
+                  />
+                ) : page === "labeling" ? (
+                  <LabelingPage params={route.params} />
+                ) : page === "datasets" ? (
+                  <LibraryPage
+                    summaries={dashboard.value.datasets}
+                    datasets={datasets}
+                    loading={loading}
+                    setRefresh={setRefresh}
+                    setSelectedId={setSelectedId}
+                    navigate={navigate}
+                  />
+                ) : page === "object" && route.object ? (
+                  <ObjectPage
+                    key={`${route.object.kind}:${route.object.id}`}
+                    target={route.object}
+                    onDataChanged={changed}
+                    onNameChange={receiveObjectName}
+                  />
+                ) : page === "runs" ? (
+                  <RunsPage data={dashboard.value} params={route.params} />
+                ) : page === "quality-rules" ? (
+                  <QualityRulesPage params={route.params} />
+                ) : page === "quality" ? (
+                  <QualityWorkspacePage
+                    datasets={dashboard.value.datasets}
+                    alertsOnly={route.params.get("filter") === "alerts"}
+                  />
+                ) : isOperationPage(page) ? (
+                  <OperationsWorkspace
+                    key={`${page}:${route.params.toString()}`}
+                    page={page}
+                    datasets={datasets}
+                    datasetId={selectedId}
+                    conversationId={conversationId}
+                    onConversation={setConversationId}
+                    onTrace={(id) => {
+                      setConversationId(id);
+                      navigate("traces");
+                    }}
+                    onOpenReceipt={openReceipt}
+                    onDataChanged={changed}
+                  />
+                ) : (
+                  routeLoading
+                )}
+              </RouteErrorBoundary>
+            </Suspense>
+          </SelectionContext.Provider>
           <footer className="page-footer">
             <span>{t("localWorkspaceFooter")}</span>
             <span>{t("datakeel")}</span>

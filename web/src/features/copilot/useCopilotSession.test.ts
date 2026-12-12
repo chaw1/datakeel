@@ -75,3 +75,35 @@ it("forwards deep-agent mode through lazy creation, then resumes and stops the s
   });
   expect(createConversation).toHaveBeenCalledTimes(1);
 });
+
+it("drops a delayed send after switching the active version", async () => {
+  vi.mocked(streamMessage).mockClear();
+  let resolve: (() => void) | undefined;
+  vi.mocked(createConversation).mockReturnValueOnce(
+    new Promise((done) => {
+      resolve = () => {
+        done({ conversation, setup: { provider: "fake", model: "fake-demo" } });
+      };
+    }),
+  );
+  const { result, rerender } = renderHook(
+    (scope: string) =>
+      useCopilotSession({ open: true, datasetId: "dataset-1", scope }),
+    { initialProps: "v1" },
+  );
+  let pending: Promise<void> | undefined;
+  act(() => {
+    pending = result.current.sendMessage("old message", {
+      dataset_id: "dataset-1",
+      version_id: "v1",
+      selected_ids: [],
+    });
+  });
+  rerender("v2");
+  await act(async () => {
+    resolve?.();
+    await pending;
+  });
+  expect(streamMessage).not.toHaveBeenCalled();
+  expect(result.current.conversationId).toBe("");
+});

@@ -11,6 +11,7 @@ import { MessageComposer } from "../agent/MessageComposer";
 import { RejectedPlanBar } from "../agent/RejectedPlanBar";
 
 import { CopilotContextBar } from "./CopilotContextBar";
+import { CopilotFrame } from "./CopilotFrame";
 import { CopilotQuickPrompts } from "./CopilotQuickPrompts";
 import { useCopilotSession } from "./useCopilotSession";
 
@@ -48,11 +49,18 @@ export function CopilotDrawer({
   const session = useCopilotSession({
     open,
     datasetId: summary.datasetId,
+    scope: JSON.stringify(summary.context),
     onConversation,
   });
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
+      if (
+        event.isComposing ||
+        event.defaultPrevented ||
+        document.querySelector("dialog[open]")
+      )
+        return;
       if (
         (event.metaKey || event.ctrlKey) &&
         !event.shiftKey &&
@@ -63,11 +71,7 @@ export function CopilotDrawer({
         onToggle();
         return;
       }
-      if (
-        open &&
-        event.key === "Escape" &&
-        !document.querySelector("dialog[open]")
-      ) {
+      if (open && event.key === "Escape") {
         event.preventDefault();
         onClose();
       }
@@ -80,29 +84,30 @@ export function CopilotDrawer({
 
   if (!open) return null;
 
-  const activeContext = session.contextEnabled ? summary.context : undefined;
+  const blocked = !!summary.unavailable && session.contextEnabled;
+  const activeContext =
+    session.contextEnabled && !blocked ? summary.context : undefined;
   const fullPageHref = session.conversationId
-    ? `${agentHref(summary.context)}&conversation=${encodeURIComponent(session.conversationId)}`.replace(
+    ? `${agentHref(activeContext ?? {})}&conversation=${encodeURIComponent(session.conversationId)}`.replace(
         "?&",
         "?",
       )
-    : agentHref(summary.context, draftPrompt || undefined);
+    : agentHref(activeContext ?? {}, draftPrompt || undefined);
 
   function handleSend(text: string, executionMode = mode) {
+    if (blocked) return;
     onClearDraft();
     void session.sendMessage(text, summary.context, executionMode);
   }
 
   return (
-    <aside
-      id="copilot-drawer"
-      className="copilot-drawer"
-      aria-label={t("copilotTitle")}
-    >
+    <CopilotFrame>
       <header className="copilot-header">
         <div className="copilot-title-group">
           <h2 className="copilot-title">{t("copilotTitle")}</h2>
-          <p className="muted small">{t("copilotSubtitle")}</p>
+          {!session.conversationId && (
+            <p className="muted small">{t("copilotSubtitle")}</p>
+          )}
         </div>
         <div className="copilot-header-actions">
           {session.conversation && (
@@ -135,7 +140,7 @@ export function CopilotDrawer({
           </a>
           <button
             type="button"
-            className="icon-button"
+            className="icon-button copilot-close"
             aria-label={t("copilotClose")}
             onClick={onClose}
           >
@@ -145,6 +150,7 @@ export function CopilotDrawer({
       </header>
       <CopilotContextBar
         chips={summary.chips}
+        unavailable={summary.unavailable}
         enabled={session.contextEnabled}
         onToggle={() => {
           session.setContextEnabled((current) => !current);
@@ -193,11 +199,11 @@ export function CopilotDrawer({
             <p className="muted small">{t("copilotEmptyHint")}</p>
           </div>
         )}
-        {!session.conversation?.messages.length && (
+        {!session.conversation?.messages.length && session.contextEnabled && (
           <CopilotQuickPrompts
             route={route}
             summary={summary}
-            busy={session.busy}
+            busy={session.busy || blocked}
             onSend={handleSend}
           />
         )}
@@ -217,7 +223,7 @@ export function CopilotDrawer({
         <MessageComposer
           key={draftPrompt}
           inputId="copilot-message"
-          disabled={false}
+          disabled={blocked}
           busy={session.busy}
           initialContent={draftPrompt}
           onSend={handleSend}
@@ -228,6 +234,6 @@ export function CopilotDrawer({
           }}
         />
       </footer>
-    </aside>
+    </CopilotFrame>
   );
 }
