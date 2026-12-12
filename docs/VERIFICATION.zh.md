@@ -84,10 +84,14 @@ bash scripts/ci-check.sh
   uv run python scripts/verify_acceptance.py --base-url http://127.0.0.1:8765
   uv run python scripts/verify_acceptance.py --workers
   ```
-- 重现 52 张页面截图矩阵与端到端 UI 冒烟检查（需独立临时 demo 目录）：
+- 页面回归生成 56 张截图，检查三套色板在浅深色下的危险操作按钮对比度，覆盖常态、悬停与键盘聚焦。另测默认控件边框与两种底色的对比度（最低 3∶1）、320–881px 导航和证据首屏行数。每组使用独立的临时演示目录。截图程序会准备一张签批单，保留待审批状态。
+  ```bash
+  DATAKEEL_HOME="$(mktemp -d)" uv run datakeel demo --port 8765
+  # 在另一个终端从仓库根目录运行截图命令
+  ```
   ```bash
   cd web && npm ci && npm run screenshots -- http://127.0.0.1:8765
-  # 13 页 × 中英文 × 浅深色 → 仓库根目录 artifacts/screenshots/
+  # 14 页 × 中英文 × 浅深色 → 仓库根目录 artifacts/screenshots/
   ```
   ```bash
   DATAKEEL_HOME="$(mktemp -d)" uv run datakeel demo --port 8773

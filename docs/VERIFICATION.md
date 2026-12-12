@@ -84,10 +84,14 @@ bash scripts/ci-check.sh
   uv run python scripts/verify_acceptance.py --base-url http://127.0.0.1:8765
   uv run python scripts/verify_acceptance.py --workers
   ```
-- Reproducing the 52-shot UI screenshot matrix and UI smoke check (against an isolated demo home):
+- The UI matrix captures 56 screenshots and checks destructive button contrast at rest, on hover and on keyboard focus across all three palettes in light and dark modes. It also measures the default control border against both surfaces (minimum 3∶1), checks navigation at 320–881 px and counts visible evidence rows. Use a fresh local demo for each run. The screenshot suite prepares an approval without executing it.
+  ```bash
+  DATAKEEL_HOME="$(mktemp -d)" uv run datakeel demo --port 8765
+  # Run the screenshot command in a second terminal from the repository root
+  ```
   ```bash
   cd web && npm ci && npm run screenshots -- http://127.0.0.1:8765
-  # 13 pages × English/Chinese × light/dark → artifacts/screenshots/
+  # 14 pages × English/Chinese × light/dark → artifacts/screenshots/
   ```
   ```bash
   DATAKEEL_HOME="$(mktemp -d)" uv run datakeel demo --port 8773

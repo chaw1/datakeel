@@ -2,9 +2,13 @@
 
 A reviewer can save a frequently used Evidence query and run it again against the current data. For example, choose **Find pedestrian annotation gaps**, then open **Saved slices → Save current query** and name the slice. Each browser origin (scheme, host and port) keeps a separate collection for each dataset ID.
 
+On narrow screens, expand **Filters and sorting** to reach saved slices. While naming a slice, press `Esc` to cancel the edit and keep the filters open.
+
 1. **Reopen a review.** After refreshing or returning to Evidence, choose the original dataset. Open **Saved slices**, choose a name and press **Load slice**. Loading restores all ten filter values and sends a fresh first-page query, even if the filters already match. The previous cursor and checked samples are cleared.
 2. **Manage names.** Select a saved slice to rename or delete it. Deletion requires confirmation. Editing filters on the page leaves the saved recipe intact.
 3. **Exchange a recipe.** Select **Export JSON** and copy the selected text. In the receiving browser, open the same dataset, choose **Import JSON**, paste the text and press **Import slice**. Import adds the recipe to the list. **Load slice** runs it when you are ready.
+
+窄屏先展开 **筛选与排序**，即可找到已保存的切片。编辑名称时按 `Esc` 只取消编辑，筛选区仍然展开。
 
 在证据页调整筛选和排序后，展开 **已保存的切片 → 保存当前查询** 并命名。刷新页面或重新打开证据页后，选择同一数据集，选中切片并点击 **加载切片**。页面会从第一页读取当前数据，同时清空此前勾选的样本。即使筛选条件相同，再次加载也会重新查询。
 

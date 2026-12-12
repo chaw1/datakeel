@@ -60,6 +60,8 @@ The demo includes four generated collections for file processing, paired image e
 
 Start in **Focused view** with 11 core modules. Choose **All modules** to show every sidebar entry; opening an advanced page keeps its entry visible even in Focused view. `⌘K / Ctrl+K` finds objects and modules in either view, and existing deep links stay available.
 
+The workbench lists active queues first. Open a dataset to check its facts, or choose **Evidence** to compare samples. On narrow screens, expand **Filters and sorting** to open a saved slice. Use `J` and `K` in sample details to move between results, then `Esc` to return to the list. In **Labeling**, the task list gives way to the editor when you open a sample.
+
 | Lane | Start here | Expand when needed |
 | --- | --- | --- |
 | **Data Delivery & QA** | Workbench, Data library, Evidence, Data quality | Labeling, Quality rules, Catalog, Data assets, Standards, Custom operators |

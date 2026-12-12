@@ -18,11 +18,16 @@ All notable changes are documented here using the Keep a Changelog format.
 - Official self-contained Agent Skill (`skills/datakeel/SKILL.md`, `skills/datakeel/references/`, `skills/datakeel/agents/openai.yaml`), plugin manifests (`.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`), portable bilingual trigger/behaviour evaluation corpus (`skills/datakeel/evals/`), offline live CLI-parity contract tests (`tests/cli/test_agent_skill.py`), and bilingual documentation (`docs/AGENT_SKILL.md`, `docs/AGENT_SKILL.zh.md`).
 - Built-in xAI Grok OpenAI-compatible endpoint support (`https://api.x.ai/v1`) with checked-in pricing catalog entries for `grok-4.3`, `grok-4.6`, and `grok-4.7` (`contracts/model-prices.yaml`), default endpoint routing (`contracts/routing/models.yaml`), and tiered fallback routing (`contracts/routing/models-tiered.example.yaml`).
 
+### Changed
+
+- Reworked the bilingual workbench, evidence review and labeling editor around active tasks. The library supports list and card views, graph relations are paginated, and the narrow layout keeps tools in contextual drawers. The documentation site uses the workspace palette and updated delivery screenshots.
+
 ### Fixed
 
 - Ignore out-of-range integers in individual model detections without dropping valid detections or usage. Normalize negative zero so browser exports reproduce the same replay digest.
 - Exact right and bottom edges stay inside the upright image when mapping downscaled predictions back to source pixels.
 
+- Preserved readable destructive approval controls on hover and keyboard focus. Direct approval links now distinguish an unavailable plan from an empty queue. The copilot follows the selected dataset and version, and narrow navigation restores focus on close.
 - Quality reports and pre-review panels now show the same-label nesting rule in both English and Chinese.
 - Crop review sheets confine overlays to the right panel and map each axis at its rendered scale. Blind reviews omit overlay hints from the tool exchange sent to the model, including replays.
 - COCO imports separate diagonally touching mask components, use stored dimensions for stored-frame results and report incomplete annotations or masks over 64 exterior components per image.
