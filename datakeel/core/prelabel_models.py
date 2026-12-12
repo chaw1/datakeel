@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 
 from pydantic import Field, JsonValue, field_validator
 
+from datakeel.core.errors import ValidationError
 from datakeel.core.models import BoundaryModel
 from datakeel.core.prelabel_tiling_models import TilingConfig
 
@@ -46,6 +47,12 @@ class CloudModelConfig(BoundaryModel):
     request_parameters: dict[str, JsonValue] = Field(
         default_factory=lambda: {"enable_thinking": False}
     )
+
+    def validate_kinds(self, kinds: frozenset[str]) -> None:
+        """Require a primary full-image view for the selected classification component."""
+        if "classification" in kinds and self.tiling and not self.tiling.include_full_image:
+            message = "Tiled classification requires include_full_image=True"
+            raise ValidationError(message)
 
     @field_validator("base_url")
     @classmethod

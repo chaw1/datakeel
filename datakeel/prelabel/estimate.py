@@ -56,6 +56,8 @@ def _image_view_sizes(
     else:
         side = config.tiling.tile_size
         views = [(side, side)] * config.tiling.max_tiles
+        if config.tiling.include_full_image:
+            views[0] = (None, None)
     if config.cross_check:
         views.append(size)
     return views

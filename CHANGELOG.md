@@ -17,6 +17,7 @@ All notable changes are documented here using the Keep a Changelog format.
 - Quality reports and pre-review panels now show the same-label nesting rule in both English and Chinese.
 - Crop review sheets confine overlays to the right panel and map each axis at its rendered scale. Blind reviews omit overlay hints from the tool exchange sent to the model, including replays.
 - COCO imports separate diagonally touching mask components, use stored dimensions for stored-frame results and report incomplete annotations or masks over 64 exterior components per image.
+- Tiled prelabeling checks the window count before allocation and prices each image separately. Classification requires a full view. Failed primary views leave the image available for retry without writing a partial draft.
 
 ## [0.29.0] - 2026-12-05
 

@@ -69,10 +69,6 @@ class Ledger:
         self.sent = 0
         self.taken_over = False
 
-    def next_image_cost(self) -> Decimal | None:
-        """Use this run's measured average per sent image once one has been sent."""
-        return self.spent / self.sent if self.sent else None
-
     def snapshot(self, record: PrelabelRun, stopped: PrelabelStop | None) -> PrelabelRun:
         """Return the run record as of now: outputs, failures, calls, tokens and spend."""
         now = utcnow()
@@ -245,13 +241,12 @@ def _write_batch(
 
 
 def _next_cost(run: _Run, ledger: Ledger, task: _Target) -> Decimal:
-    size = run.targets.sizes.get(task.sample_id, (None, None))
-    return ledger.next_image_cost() or image_estimate(
-        run.request.config,
-        run.model.unit_price,
-        size,
-        run.targets.output_tokens,
-        run.targets.prompt_tokens,
+    config, targets = run.request.config, run.targets
+    if config.tiling is None and ledger.sent and ledger.spent:
+        return ledger.spent / ledger.sent
+    size = targets.sizes.get(task.sample_id, (None, None))
+    return image_estimate(
+        config, run.model.unit_price, size, targets.output_tokens, targets.prompt_tokens
     )
 
 

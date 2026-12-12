@@ -137,6 +137,65 @@ def test_budget_stops_mid_run_and_rerun_only_fills_unrun_images(
 
 
 @pytest.mark.usefixtures("credential")
+def test_tiled_budget_uses_the_next_image_grid_after_the_first_batch(
+    db: Database, tmp_path: Path
+) -> None:
+    """The two images need one and three calls. Only the first fits, in either task order."""
+    project, _ = seed_cloud_project(db, tmp_path / "images", count=2)
+    model = cloud_model(
+        cross_check=False,
+        tiling={"tile_size": 96, "overlap": 0},
+        input_price=0,
+        output_price=1,
+        expected_output_tokens=100,
+    )
+    run_action(db, "register_model", {"model": model})
+    fake = FakeVision(usage=(100, 100))
+    run = _run(db, project.id, fake, budget=0.3)
+    assert run.estimate is not None
+    assert run.estimate.total == pytest.approx(0.4)
+    assert run.stopped is not None
+    assert run.stopped.next_image_estimate == pytest.approx(0.4 - run.cost)
+    assert run.completed_images == run.stopped.remaining_images == 1
+    assert len(fake.requests) in {1, 3}
+    assert run.cost <= 0.3
+
+
+def test_tile_only_classification_fails_while_pricing_the_plan(
+    db: Database, tmp_path: Path
+) -> None:
+    """The frozen template requires classification, so reject missing global context upfront."""
+    project, _ = seed_cloud_project(db, tmp_path / "images", count=1, kind="classification")
+    model = cloud_model(tiling={"include_full_image": False})
+    run_action(db, "register_model", {"model": model})
+    params = RunPrelabelParams(request_id="plan", project_id=project.id, model_id="vision")
+    with db.session() as session, pytest.raises(ValidationError, match="include_full_image"):
+        catalog_manifest(session, params)
+
+
+@pytest.mark.usefixtures("credential")
+@pytest.mark.parametrize(
+    ("width_index", "failure", "code"),
+    [(-2, "timeout", "timeout"), (0, "prose", "invalid_response")],
+)
+def test_incomplete_tile_coverage_is_billed_but_retried_without_partial_drafts(
+    db: Database, tmp_path: Path, width_index: int, failure: str, code: str
+) -> None:
+    """One 96px whole view and two 80px tiles must all parse before the task is complete."""
+    project, _ = seed_cloud_project(db, tmp_path / "images", count=1)
+    model = cloud_model(cross_check=False, tiling={"tile_size": 80, "overlap": 16})
+    run_action(db, "register_model", {"model": model})
+    first = _run(db, project.id, FakeVision(failures={width_index: failure}))
+    assert not _model_revisions(db)
+    assert len(first.calls) == 3
+    assert first.cost == pytest.approx(PER_CALL * (1 if failure == "timeout" else 3))
+    assert [error.code for error in first.failures] == [code]
+    second = _run(db, project.id, FakeVision())
+    assert second.completed_images == 1
+    assert not second.failures
+
+
+@pytest.mark.usefixtures("credential")
 def test_failure_list_names_each_class_and_rerun_retries_only_failures(
     db: Database, tmp_path: Path
 ) -> None:

@@ -20,12 +20,14 @@ from datakeel.core.prelabel_models import CloudModelConfig
 from datakeel.core.prelabel_tiling_models import RawCandidate, SelectionPolicy, TilingConfig
 from datakeel.core.production_catalog_models import ProductionModel
 from datakeel.prelabel import (
+    ParsedReply,
     audit_candidate_pool,
     encode_tile_view,
     image_estimate,
     open_client,
     parse_reply,
     plan_tiles,
+    resolve_cloud_replies,
     run_estimate,
     select_candidates,
     touches_internal_edge,
@@ -75,6 +77,69 @@ def test_plan_tiles_covers_borders_without_padding_and_enforces_budget() -> None
 
     with pytest.raises(PydanticValidationError):
         TilingConfig(tile_size=256, overlap=256)
+
+
+def test_tile_budget_is_checked_before_allocating_windows(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Reject a dense grid before even its first window is constructed."""
+
+    def unexpected_window(**fields: object) -> None:
+        pytest.fail("An over-budget grid must not allocate windows")
+
+    monkeypatch.setattr("datakeel.prelabel.tiling.TileWindow", unexpected_window)
+    config = TilingConfig(tile_size=64, overlap=63)
+    with pytest.raises(ValidationError, match=r"16265090 tiles.*max_tiles=36"):
+        plan_tiles(4096, 4096, config)
+
+
+@pytest.mark.parametrize("cross_check", [False, True])
+def test_unknown_size_prices_whole_views_at_the_image_limit(*, cross_check: bool) -> None:
+    """A full view may cost more than one native tile, including at maximum tile count."""
+    tiling = TilingConfig(tile_size=256, overlap=64)
+    config = _cloud_config(tiling=tiling, cross_check=cross_check)
+    known = (1280, 1024)
+    assert len(plan_tiles(*known, tiling)) == tiling.max_tiles
+    unknown = run_estimate(config, 0, "USD", [(None, None)])
+    actual = run_estimate(config, 0, "USD", [known])
+    assert unknown.calls_per_image == actual.calls_per_image == 36 + int(cross_check)
+    assert unknown.total >= actual.total
+    assert unknown.upper_bound >= actual.upper_bound
+
+
+def test_tiled_classification_needs_primary_whole_image_and_labels() -> None:
+    """A crop cannot supply the whole image's labels, even when cross-checking is enabled."""
+    config = _cloud_config(tiling=TilingConfig(include_full_image=False))
+    model = ProductionModel(
+        id="m",
+        name="vision",
+        version="1",
+        provider="cloud",
+        capabilities=("classification", "box"),
+        cloud=config,
+    )
+    kinds = frozenset({"classification", "box"})
+    lookup = {"cat": "cat"}
+    with pytest.raises(ValidationError, match="include_full_image"):
+        cloud_request(model, kinds, lookup, "fixture")
+    whole, left, _ = plan_tiles(880, 512, TilingConfig())
+    image = Image.new("RGB", (880, 512))
+    full = encode_tile_view(image, whole, 512)
+    tile = encode_tile_view(image, left, 512)
+    assert parse_reply('{"objects":[]}', full, lookup, "pixel", kinds) is None
+    assert parse_reply('{"labels":[]}', tile, lookup, "pixel", kinds) is None
+    assert parse_reply('{"objects":[]}', tile, lookup, "pixel", kinds) is not None
+    assert parse_reply('{"objects":[],"labels":[]}', full, lookup, "pixel", kinds) is not None
+
+
+def test_all_primary_tiles_are_required_but_mirror_is_optional() -> None:
+    """Only a full set of planned views can yield a draft and its image-level labels."""
+    tiling = TilingConfig()
+    config = _cloud_config(tiling=tiling)
+    tiles = plan_tiles(880, 512, tiling)
+    whole = ParsedReply((), ("cat",), 0.8, ())
+    crop = ParsedReply((), ("dog",), 0.9, ())
+    assert resolve_cloud_replies(config, tiles, [whole, crop]) == (None, None)
+    assert resolve_cloud_replies(config, tiles, [whole, crop, None, whole]) == (None, whole)
+    assert resolve_cloud_replies(config, tiles, [whole, crop, crop, None]) == (whole, None)
 
 
 def test_internal_edge_exclusion_preserves_outer_image_slivers() -> None:
@@ -243,10 +308,11 @@ def test_tiled_cloud_end_to_end_label_image(
     canvas.paste((220, 40, 40), (0, 0, 200, 512))
     canvas.paste((40, 40, 220), (680, 0, 880, 512))
     canvas.save(img_path)
-    monkeypatch.setattr(
-        "datakeel.storage.production_cloud_labeling.sample_image",
-        lambda _key: Image.open(img_path),
-    )
+
+    def open_sample(_key: str) -> Image.Image:
+        return Image.open(img_path)
+
+    monkeypatch.setattr("datakeel.storage.production_cloud_labeling.sample_image", open_sample)
 
     def handler(request: httpx.Request) -> httpx.Response:
         payload = _view_reply(request)

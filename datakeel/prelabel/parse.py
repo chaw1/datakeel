@@ -154,7 +154,11 @@ def _objects(
 
 
 def parse_reply(
-    text: str, view: SentImage, lookup: dict[str, str], space: CoordinateSpace
+    text: str,
+    view: SentImage,
+    lookup: dict[str, str],
+    space: CoordinateSpace,
+    required: frozenset[str] = frozenset(),
 ) -> ParsedReply | None:
     """Return parsed content, or ``None`` when the reply holds no usable JSON document."""
     document = _document(text)
@@ -165,6 +169,15 @@ def parse_reply(
             return None
         document = {"objects": rows}
         salvaged.append(("malformed", f"reply was not one JSON document; kept {len(rows)} objects"))
+    if not view.mirrored:
+        if "box" in required and not isinstance(document.get("objects"), list):
+            return None
+        if (
+            "classification" in required
+            and view.scale == "whole"
+            and not isinstance(document.get("labels"), list)
+        ):
+            return None
     detections, drops = _objects(document.get("objects"), view, lookup, space)
     drops = salvaged + drops
     labels: tuple[str, ...] | None = None

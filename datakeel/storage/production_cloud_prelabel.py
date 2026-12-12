@@ -124,6 +124,7 @@ def cloud_prompt(session: Session, project: Project, model: ProductionModel) -> 
         message = "Cloud prompts need a cloud model"
         raise ValidationError(message)
     kinds, single = cloud_kinds(session, project, model)
+    model.cloud.validate_kinds(kinds)
     labels = require_label_set(session, project.label_set_id, project.label_set_version).labels
     return prelabel_prompt(
         tuple(label.name for label in labels),

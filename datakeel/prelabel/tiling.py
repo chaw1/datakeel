@@ -3,7 +3,6 @@
 
 """Pure-geometry overlapping tiling, internal-edge filtering, containment dedupe and pool audits."""
 
-import math
 from statistics import median
 
 from PIL import Image
@@ -27,12 +26,16 @@ from datakeel.prelabel.parse import Box, Detection, ParsedReply
 _DEFAULT_SWEEP: tuple[float, ...] = (0.0, 0.25, 0.5, 0.7, 0.85)
 
 
-def _axis_starts(length: int, tile_size: int, overlap: int) -> tuple[int, ...]:
-    if length <= tile_size:
+def _axis_count(length: int, config: TilingConfig) -> int:
+    stride = config.tile_size - config.overlap
+    span = max(0, length - config.tile_size)
+    return 1 + (span + stride - 1) // stride
+
+
+def _axis_starts(length: int, tile_size: int, count: int) -> tuple[int, ...]:
+    if count == 1:
         return (0,)
-    stride = tile_size - overlap
     span = length - tile_size
-    count = math.ceil(span / stride) + 1
     return tuple(round(index * span / (count - 1)) for index in range(count))
 
 
@@ -40,6 +43,16 @@ def plan_tiles(width: int, height: int, config: TilingConfig) -> tuple[TileWindo
     """Cover an image with overlapping tiles without padding invented pixels; enforce max_tiles."""
     if width < 1 or height < 1:
         msg = "Image dimensions must be positive integers"
+        raise ValidationError(msg)
+    columns, rows = _axis_count(width, config), _axis_count(height, config)
+    count = columns * rows
+    if config.include_full_image and count > 1:
+        count += 1
+    if count > config.max_tiles:
+        msg = (
+            f"Planned {count} tiles for {width}x{height} image, exceeding "
+            f"max_tiles={config.max_tiles}; adjust tile_size, overlap, or max_tiles"
+        )
         raise ValidationError(msg)
     windows: list[TileWindow] = []
     if config.include_full_image:
@@ -55,9 +68,9 @@ def plan_tiles(width: int, height: int, config: TilingConfig) -> tuple[TileWindo
                 scale="whole",
             )
         )
-    xs = _axis_starts(width, config.tile_size, config.overlap)
-    ys = _axis_starts(height, config.tile_size, config.overlap)
-    if len(xs) > 1 or len(ys) > 1 or not config.include_full_image:
+    if count > len(windows):
+        xs = _axis_starts(width, config.tile_size, columns)
+        ys = _axis_starts(height, config.tile_size, rows)
         for row, y in enumerate(ys):
             tile_h = min(config.tile_size, height - y)
             for col, x in enumerate(xs):
@@ -74,12 +87,6 @@ def plan_tiles(width: int, height: int, config: TilingConfig) -> tuple[TileWindo
                         scale="tile",
                     )
                 )
-    if len(windows) > config.max_tiles:
-        msg = (
-            f"Planned {len(windows)} tiles for {width}x{height} image, exceeding "
-            f"max_tiles={config.max_tiles}; adjust tile_size, overlap, or max_tiles"
-        )
-        raise ValidationError(msg)
     return tuple(windows)
 
 
@@ -295,9 +302,9 @@ def merge_tiled_replies(
     replies: list[ParsedReply | None],
     config: TilingConfig,
 ) -> tuple[ParsedReply | None, CandidateSelectionResult]:
-    """Assemble raw detections from every tile and run selection while preserving whole labels."""
-    by_tile = list(zip(tiles, replies[: len(tiles)], strict=True))
-    if not any(reply is not None for _, reply in by_tile):
+    """Require complete primary coverage before merging detections and whole-image labels."""
+    primary = [reply for reply in replies[: len(tiles)] if reply is not None]
+    if not tiles or len(primary) != len(tiles):
         empty = CandidateSelectionResult(counts=SelectionGateCounts(raw_total=0, kept=0))
         return None, empty
     raw: list[RawCandidate] = []
@@ -305,9 +312,7 @@ def merge_tiled_replies(
     whole_labels: tuple[str, ...] | None = None
     whole_labels_conf: float | None = None
     counter = 0
-    for tile, reply in by_tile:
-        if reply is None:
-            continue
+    for tile, reply in zip(tiles, primary, strict=True):
         drops.extend(reply.drops)
         if tile.scale == "whole" and reply.labels is not None:
             whole_labels = reply.labels

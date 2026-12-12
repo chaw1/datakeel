@@ -147,13 +147,15 @@ MCP 和 Agent 可调只读函数、可准备生产写计划，不能代人签批
 | `expected_output_tokens`、`max_output_tokens` | 160、2048 | 估价用的输出长度先验；回复上限 |
 | `cross_check`、`confidence_source` | `true`、`combined` | 是否再发一张左右镜像图；对象置信度怎么来（见分档） |
 | `request_parameters` | `{"enable_thinking": false}` | 额外请求体字段；模型名、消息、温度和 token 上限不能覆盖 |
-| `tiling` | `null` | 可选的重叠切片配置（`tile_size`、`overlap`、`include_full_image`、`exclude_internal_edge_margin`、`nms_iou_threshold`、`containment_threshold`、`containment_max_area_ratio`、`min_confidence`、`max_tiles`），用于高分辨率或密集小目标场景 |
+| `tiling` | `null` | 可选的重叠切片配置（`tile_size`、`overlap`、`include_full_image`、`exclude_internal_edge_margin`、`nms_iou_threshold`、`containment_threshold`、`containment_max_area_ratio`、`min_box_area`、`min_confidence`、`max_tiles`），用于高分辨率或密集小目标场景 |
 
 库里只存凭证的名字。密钥在运行开始时读取，只放进 `Authorization: Bearer` 请求头，从不写进数据库、日志、回执、血缘或 API 返回；读不到就在发出任何请求前失败。请求不走代理设置、不跟随重定向、不重试。
 
 **像素、坐标与重叠切片。** 模型看到的就是工作台显示的像素：和画布（`task_content`）一样按 EXIF Orientation 摆正，缩小后重新编码成不带元数据的 JPEG，所以草稿和人画的修订一样是摆正后的坐标。默认每张图并行发两次：原图和左右镜像。配置 `tiling` 后，`plan_tiles` 在 `max_tiles` 预算内用等距重叠窗口覆盖摆正后的原图（可选附带整图视图保留全局上下文），不补黑边伪造像素；`prelabel_estimate` 会提前把全部切片视图计入估价。各切片回复映射回全图像素后，通过纯几何候选筛选（`select_candidates`，并可搭配 `audit_candidate_pool` 零模型调用离线扫阈值）：压制贴近切片内部接缝的截断框、保留紧贴全图真实外边界的边缘目标，并做同类 NMS 与有界比例包含去重（默认包含率 `0.87`、面积比 `≤ 2.2×`），去掉跨切片和漏边界重复框的同时保留跨类别父子嵌套。框用图片转写同一个坐标换算函数换算，先按发出的那张图校验，再按需要镜像回来并缩放到原图像素。越界、零面积、标签不认识、格式坏的框丢弃，连同原因列在运行的 `dropped` 里。回复是裸 JSON 数组、用 `bbox_2d`/`bbox` 键、或中途被截断时，完整的对象都保留。
 
-**估价和预算。** 准备 `run_prelabel` 时在计划里冻结一个 `prelabel_estimate` 对象：要发的图数、每张的输入和输出 token、每张和总价，以及按最长回复算的上限。输入 token 由两部分相加：指令（UTF-8 字节数 / 3.3 + 25，按百炼实测校准）和图片块（至少 4 块，另加 2 个起止 token）。输出 token 从 `expected_output_tokens` 起步，向同一模型以往成功调用的实测均值靠拢，本项目的调用优先（先验按 20 次调用计权）。估价超过请求的 `budget` 要签批。签批之后预算仍是硬上限：图片每批最多 4 张发出，只有「已实际花费 + 这张的预计价格」（本次已有完成的图片后用本次实测均价）不超预算才放行。中途停下的运行记录 `stopped`：停在哪个样本前、完成和剩余张数、已花费、预算和下一张的预计价格；已做完的保留。
+**切片上限与重试。** 规划器先检查窗口总数，再分配切片。`max_tiles` 包含可选的整图，镜像校对另计一次调用。分类标签描述整张图，因此含分类的任务必须启用 `include_full_image`。任一必需视图请求失败或回复无法解析时，记录已发生的调用和费用，该图不写草稿，可重新运行。仅镜像校对失败仍可写入草稿。离线扫阈值需要调用方自行提供原始候选池，生产运行不保存该池。
+
+**估价和预算。** 准备 `run_prelabel` 时在计划里冻结一个 `prelabel_estimate` 对象：要发的图数、每张的输入和输出 token、每张和总价，以及按最长回复算的上限。输入 token 由两部分相加：指令（UTF-8 字节数 / 3.3 + 25，按百炼实测校准）和图片块（至少 4 块，另加 2 个起止 token）。输出 token 从 `expected_output_tokens` 起步，向同一模型以往成功调用的实测均值靠拢，本项目的调用优先（先验按 20 次调用计权）。估价超过请求的 `budget` 要签批。每批最多发 4 张图，只有已花费用加上本批预计费用不超预算才发出。切片模式按每张图自己的窗口数和尺寸估价。尺寸未知时按最大视图数估算，其中的整图按最长边上限计价。未启用切片时，有实测均价就沿用本次运行的均价。实际回复费用高于估价时，总支出仍可能超过预算。中途停下的运行记录 `stopped`：停在哪个样本前、完成和剩余张数、已花费、预算和下一张的预计价格；已做完的保留。
 
 **记录和失败。** 每次运行保存每次调用的视图、结果、token、价格和耗时，token 合计，估价，丢弃项，跳过的样本，阈值和分档；没有返回 usage 的回复按估价计费。工作台项目读取增加 `prelabel_spend`：按模型汇总运行数、图片数、token 和费用。单张失败——`timeout`、`rate_limited`、`network_error`、`provider_error_<状态码>`、`invalid_response`、`image_unreadable`、`revision_rejected`、`task_changed`——列进失败清单，`filename` 是图片文件名（清单里的相对路径），`sample_id` 单独一栏，其他图片继续；提供方返回的正文从不保存。同一动作重跑只发可编辑（待领取或进行中）且还没有同名同版本模型草稿的任务，所以失败和没发的图会补上，不会重复花钱。头修订是人保存的任务也跳过：不调模型、不花钱、不算进估价。运行在 `human_edited_sample_ids` 里列出这些任务，估价用 `human_edited` 计数。
 

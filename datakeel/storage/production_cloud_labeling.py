@@ -76,6 +76,7 @@ def cloud_request(
     if model.cloud is None:
         message = "Cloud requests need a cloud model"
         raise ValueError(message)
+    model.cloud.validate_kinds(kinds)
     lookup = {
         value.casefold(): identifier
         for identifier, name in labels.items()
@@ -179,13 +180,15 @@ def label_image(
         _call(request, sample_id, view, reply) for view, reply in zip(views, replies, strict=True)
     )
     space = request.config.coordinate_space
+    kinds: frozenset[str] = request.kinds if tiles else frozenset()
     parsed = [
-        parse_reply(reply.text, view, request.lookup, space) if reply.failure is None else None
+        None if reply.failure else parse_reply(reply.text, view, request.lookup, space, kinds)
         for view, reply in zip(views, replies, strict=True)
     ]
     primary, mirrored = resolve_cloud_replies(request.config, tiles, parsed)
     if primary is None:
-        return ImageOutcome(calls, (), None, replies[0].failure or "invalid_response")
+        failure = replies[parsed.index(None)].failure or "invalid_response"
+        return ImageOutcome(calls, (), None, failure)
     drops = tuple(
         PrelabelDrop(sample_id=sample_id, reason=reason, detail=detail)  # type: ignore[arg-type]
         for reason, detail in primary.drops
