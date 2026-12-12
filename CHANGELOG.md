@@ -24,6 +24,8 @@ All notable changes are documented here using the Keep a Changelog format.
 
 ### Fixed
 
+- Dataset archives and datasheets open while the candidate count loads independently. Pending, unavailable and truncated counts are distinguished from zero.
+- Contain the native palette, theme and language selectors so their hidden option text cannot widen the mobile header in WebKit.
 - Restoring an interrupted annotation save reuses the original request ID for the same edit. Conflicting revisions retain the local draft and keep both recovery actions visible on narrow screens.
 - Exactly proportional region vectors now tie consistently despite rounding in the two norms. Regenerate any pre-release queues affected by the old scores before collecting reviews.
 - The workbench distinguishes detection scores just below a cutoff from scores exactly on it, including small nonzero values.

@@ -100,4 +100,6 @@ bash scripts/ci-check.sh
   # Screenshots and reports → artifacts/ui-smoke/
   ```
 
+When checking the dataset archive, open a datasheet while evidence is still loading. The version picker should already be usable. The candidate assertion count shows `…` until the final page arrives, `≥` for a lower bound on a truncated selection and `—` when the request fails. Only a completed, empty count reads zero. At 390px in English, tab through Palette, Theme and Language. Check the visible focus ring and make sure no selection widens the page.
+
 Offline boundaries: S3 relies on client-contract tests without contacting a live S3 endpoint; external LLM enrichment is verified with local HTTP fixtures only; interrupted task attempt artifacts remain on disk for inspection (automatic GC is deferred).
