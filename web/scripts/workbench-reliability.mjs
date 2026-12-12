@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+import { setSmokeViewport } from "./polish-smoke.mjs";
 import { poll, selectedAnnotation, tabTo } from "./workbench-helpers.mjs";
 import { addWithKeyboard } from "./workbench-keyboard.mjs";
 
@@ -43,13 +44,29 @@ async function conflict(h, taskId, marker) {
       "latest_revision=",
     ),
   );
-  assert.equal(
-    await h.page.locator("html").evaluate((root) => root.scrollWidth),
-    h.page.viewportSize().width,
-  );
-  assert.ok(
-    (await notice.boundingBox()).height < h.page.viewportSize().height / 3,
-  );
+  const original = h.page.viewportSize();
+  for (const viewport of [original, { width: 390, height: 844 }]) {
+    await setSmokeViewport(h.page, viewport);
+    await h.page
+      .locator(viewport.width === 390 ? ".nav-open" : ".sidebar")
+      .waitFor();
+    assert.equal(
+      await h.page.locator("html").evaluate((root) => root.scrollWidth),
+      viewport.width,
+    );
+    const bounds = await notice.boundingBox();
+    assert.ok(bounds.height < viewport.height / 3);
+    assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= viewport.height);
+    assert.equal(
+      await h.page
+        .getByRole("button", { name: "Reload server revision", exact: true })
+        .count(),
+      1,
+    );
+    if (viewport.width === 390) await h.capture("W3-conflict-mobile");
+  }
+  await setSmokeViewport(h.page, original);
+  await h.page.locator(".sidebar").waitFor();
   const local = await h.draft(taskId);
   assert.ok(local?.annotation.boxes.length > remote.annotation.boxes.length);
   await h.page.waitForTimeout(1100);

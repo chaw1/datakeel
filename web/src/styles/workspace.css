@@ -106,6 +106,10 @@
   }
 }
 @media (max-width: 880px) {
+  .main-shell,
+  .sidebar {
+    transition: none;
+  }
   .app-shell {
     --sidebar-width: 64px;
     --page-inset: var(--section-gap);
