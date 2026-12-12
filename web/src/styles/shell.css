@@ -293,6 +293,8 @@ nav {
 }
 .preferences > div {
   position: relative;
+  /* Contain invisible native option text without clipping the focus outline. */
+  overflow: clip;
   display: grid;
   place-items: center;
   width: var(--control-md);

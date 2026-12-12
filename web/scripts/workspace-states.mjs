@@ -89,6 +89,61 @@ async function signature(page, base, planId) {
   return pairs;
 }
 
+async function mobilePreferences(page) {
+  const root = page.locator("html");
+  const selects = page.locator(".preferences select");
+  await page.locator(".copilot-trigger").focus();
+  for (const [index, name, attribute, value] of [
+    [0, "Palette", "data-palette", "graphite"],
+    [1, "Theme", "data-theme", "dark"],
+    [2, "Language", "lang", "zh"],
+  ]) {
+    const select = selects.nth(index);
+    assert.equal(await select.getAttribute("aria-label"), name);
+    const original = await select.inputValue();
+    const previous = await root.getAttribute(attribute);
+    await page.keyboard.press("Tab");
+    const state = await select.evaluate((node) => {
+      const box = node.parentElement;
+      const style = globalThis.getComputedStyle(box);
+      return {
+        focused: node.matches(":focus-visible") && box.matches(":focus-within"),
+        outlined:
+          style.outlineStyle !== "none" &&
+          Number.parseFloat(style.outlineWidth) > 0 &&
+          style.outlineColor !== "rgba(0, 0, 0, 0)",
+        overflow: style.overflowX,
+        width: globalThis.document.documentElement.scrollWidth,
+      };
+    });
+    assert.ok(state.focused && state.outlined, `${name} needs a keyboard ring`);
+    // WebKit can include transparent native option text in the page width.
+    assert.ok(
+      ["clip", "hidden"].includes(state.overflow),
+      `${name} must contain native option text`,
+    );
+    assert.equal(state.width, 390, `Overflow after focusing ${name}`);
+    await select.click();
+    await page.keyboard.press("Escape");
+    for (const [option, expected] of [
+      [value, value],
+      [original, previous],
+    ]) {
+      await select.selectOption(option);
+      await page.waitForFunction(
+        ([key, next]) =>
+          globalThis.document.documentElement.getAttribute(key) === next,
+        [attribute, expected],
+      );
+      assert.equal(
+        await root.evaluate((node) => node.scrollWidth),
+        390,
+        `Overflow after selecting ${name} ${option}`,
+      );
+    }
+  }
+}
+
 async function navigation(page, base) {
   await page.goto(`${base.origin}/#/workbench`);
   await page.locator(".workbench-landing").waitFor();
@@ -123,6 +178,7 @@ async function navigation(page, base) {
           .locator(".breadcrumb-current")
           .evaluate((node) => node.clientWidth > 0),
       );
+      if (locale === "en" && width === 390) await mobilePreferences(page);
     }
   }
   await page.locator(".nav-open").click();
