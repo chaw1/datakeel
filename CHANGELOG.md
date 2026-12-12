@@ -27,7 +27,7 @@ All notable changes are documented here using the Keep a Changelog format.
 - Ignore out-of-range integers in individual model detections without dropping valid detections or usage. Normalize negative zero so browser exports reproduce the same replay digest.
 - Exact right and bottom edges stay inside the upright image when mapping downscaled predictions back to source pixels.
 
-- Preserved readable destructive approval controls on hover and keyboard focus. Direct approval links now distinguish an unavailable plan from an empty queue. The copilot follows the selected dataset and version, and narrow navigation restores focus on close.
+- Preserved readable destructive approval controls on hover and keyboard focus. The pending count updates as soon as approvals arrive, even while recent runs are loading. Direct approval links now distinguish an unavailable plan from an empty queue. The copilot follows the selected dataset and version, and narrow navigation restores focus on close.
 - Quality reports and pre-review panels now show the same-label nesting rule in both English and Chinese.
 - Crop review sheets confine overlays to the right panel and map each axis at its rendered scale. Blind reviews omit overlay hints from the tool exchange sent to the model, including replays.
 - COCO imports separate diagonally touching mask components, use stored dimensions for stored-frame results and report incomplete annotations or masks over 64 exterior components per image.

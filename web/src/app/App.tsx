@@ -156,7 +156,7 @@ export default function App() {
         identity={identity}
         page={page}
         datasets={datasets}
-        pending={dashboard.value.approvals.length}
+        pending={dashboard.pendingCount}
         error={error || dashboard.error}
         objectKind={route.object?.kind}
         collapsed={sidebar.collapsed}

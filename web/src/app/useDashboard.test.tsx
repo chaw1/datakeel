@@ -69,6 +69,7 @@ it("publishes one complete snapshot only after all four real HTTP responses reso
   const { result } = renderHook(() => useDashboard());
   await flush();
   expect(result.current.loading).toBe(true);
+  expect(result.current.pendingCount).toBe(2);
   expect(result.current.value).toEqual({
     datasets: [],
     approvals: [],
@@ -84,6 +85,45 @@ it("publishes one complete snapshot only after all four real HTTP responses reso
   expect(result.current.error).toBe("");
   expect(result.current.value).toEqual(data);
 });
+
+it.each(["reload", "poll"])(
+  "ignores an old approval response after a newer %s",
+  async (kind) => {
+    const data = snapshot();
+    let finish: ((response: Response) => void) | undefined;
+    const older = new Promise<Response>((resolve) => {
+      finish = resolve;
+    });
+    let first = true;
+    vi.stubGlobal("fetch", (path: string) => {
+      if (first && path === "/api/approvals") return older;
+      if (first && path === "/api/actions/runs")
+        return Promise.reject(new Error("Runs unavailable"));
+      return Promise.resolve(
+        new Response(JSON.stringify(data[endpoints[path]])),
+      );
+    });
+    const { result } = renderHook(() => useDashboard());
+    await flush();
+    expect(result.current.error).toContain("Runs unavailable");
+    first = false;
+    if (kind === "reload") {
+      act(() => {
+        result.current.reload();
+      });
+    } else {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_000);
+      });
+    }
+    await flush();
+    expect(result.current.pendingCount).toBe(2);
+    finish?.(new Response("[]"));
+    await flush();
+    expect(result.current.pendingCount).toBe(2);
+    expect(result.current.value).toEqual(data);
+  },
+);
 
 it("polls every ten seconds and stops requesting after unmount", async () => {
   let data = snapshot();

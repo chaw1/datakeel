@@ -20,6 +20,7 @@ const empty: DashboardSnapshot = {
 };
 export function useDashboard() {
   const [value, setValue] = useState(empty);
+  const [pendingCount, setPendingCount] = useState(0);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
@@ -29,13 +30,19 @@ export function useDashboard() {
   useEffect(() => {
     let active = true;
     let inFlight = false;
+    let serial = 0;
     async function load() {
       if (inFlight) return;
       inFlight = true;
+      const request = ++serial;
       try {
         const [datasets, approvals, tasks, actions] = await Promise.all([
           get<DatasetSummary[]>("/api/datasets?include=quality"),
-          get<ActionPlan[]>("/api/approvals"),
+          get<ActionPlan[]>("/api/approvals").then((plans) => {
+            // Update the sidebar independently while keeping the dashboard atomic.
+            if (active && request === serial) setPendingCount(plans.length);
+            return plans;
+          }),
           get<Task[]>("/api/tasks"),
           get<ActionRun[]>("/api/actions/runs"),
         ]);
@@ -58,5 +65,5 @@ export function useDashboard() {
       window.clearInterval(timer);
     };
   }, [revision]);
-  return { value, error, loading, reload };
+  return { value, pendingCount, error, loading, reload };
 }
