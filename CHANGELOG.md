@@ -6,6 +6,7 @@ All notable changes are documented here using the Keep a Changelog format.
 
 ### Added
 
+- The annotation workbench previews restored and removed tiled detections, toggles individual boxes over original crops and exports the recorded evidence as JSON.
 - Tiled detection revisions now retain up to 2,048 parsed primary proposals per image. Export a revision with `datakeel production candidates` and compare rejection reasons with a read-only replay under the original task and source grants. Oversized pools are identified explicitly.
 
 - Overlapping tiled cloud prelabeling (`datakeel/core/prelabel_tiling_models.py`, `datakeel/prelabel/tiling.py`) with evenly spaced overlap planning, internal-seam vs outer-border filtering, same-category NMS + bounded-ratio containment deduplication, offline candidate-pool threshold sweeps, and accurate tiled cost estimates (`docs/PRODUCTION.md`, `docs/PRODUCTION.zh.md`).

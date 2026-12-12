@@ -2,6 +2,8 @@ import { useState } from "react";
 
 import { useI18n } from "../../i18n/useI18n";
 
+import { CandidateReplayPanel } from "./ai/CandidateReplayPanel";
+
 import type { ProjectWorkbench, TaskWorkbench } from "../../api/production";
 import type { ReactNode } from "react";
 
@@ -93,6 +95,27 @@ export function TaskDrawer({
                       {new Date(revision.created_at).toLocaleString(locale)}
                     </time>
                     <code>{revision.id}</code>
+                    {revision.source === "model" &&
+                      revision.candidate_pool_status === "available" && (
+                        <CandidateReplayPanel
+                          key={JSON.stringify([
+                            project.effective_scopes.actor,
+                            task.task.id,
+                            task.task.sample_id,
+                            task.sample.content_url,
+                            revision.id,
+                          ])}
+                          taskId={task.task.id}
+                          sampleId={task.task.sample_id}
+                          sample={task.sample}
+                          revisionId={revision.id}
+                          labels={project.label_set.labels}
+                        />
+                      )}
+                    {revision.source === "model" &&
+                      revision.candidate_pool_status === "over_limit" && (
+                        <p className="muted">{t("wbPoolOverLimit")}</p>
+                      )}
                     <pre>{JSON.stringify(revision.annotation, null, 2)}</pre>
                   </li>
                 ))}

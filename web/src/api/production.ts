@@ -18,6 +18,12 @@ export type SkillDispatchPreview =
 export type SkillDispatchPreviewRequest =
   components["schemas"]["SkillDispatchPreviewRequest"];
 export type WorkbenchAssignees = components["schemas"]["WorkbenchAssignees"];
+export type RevisionCandidates = components["schemas"]["RevisionCandidates"];
+export type CandidateReplay = components["schemas"]["CandidateReplay"];
+// OpenAPI supplies defaults for every field. Omitted thresholds inherit the recorded policy.
+export type CandidatePolicyChanges = Partial<
+  components["schemas"]["CandidatePolicyChanges"]
+>;
 
 export function getWorkbench() {
   return get<WorkbenchIndex>("/api/production/workbench");
@@ -48,6 +54,27 @@ export function getProjectWorkbench(
 export function getTaskWorkbench(taskId: string) {
   return get<TaskWorkbench>(
     `/api/production/tasks/${encodeURIComponent(taskId)}/workbench`,
+  );
+}
+
+function candidatePath(taskId: string, revisionId: string) {
+  return `/api/production/tasks/${encodeURIComponent(taskId)}/revisions/${encodeURIComponent(revisionId)}/candidates`;
+}
+
+/** Fetch private primary-view proposals only when the reviewer opens this revision. */
+export function getRevisionCandidates(taskId: string, revisionId: string) {
+  return get<RevisionCandidates>(candidatePath(taskId, revisionId));
+}
+
+/** Compare an experimental selection with the immutable model draft. */
+export function replayRevisionCandidates(
+  taskId: string,
+  revisionId: string,
+  changes: CandidatePolicyChanges,
+) {
+  return post<CandidateReplay>(
+    `${candidatePath(taskId, revisionId)}/replay`,
+    changes,
   );
 }
 

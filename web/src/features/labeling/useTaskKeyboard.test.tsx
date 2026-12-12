@@ -7,12 +7,20 @@ import { translator } from "../../i18n/context";
 import { altKeyName } from "./platformKeys";
 import { useTaskKeyboard } from "./useTaskKeyboard";
 
-function Harness({ navigate }: { navigate: (direction: -1 | 1) => void }) {
+function Harness({
+  navigate,
+  save = vi.fn(),
+  submit = vi.fn(),
+}: {
+  navigate: (direction: -1 | 1) => void;
+  save?: () => void;
+  submit?: () => void;
+}) {
   const root = useRef<HTMLDivElement>(null);
   useTaskKeyboard(root, {
     editable: true,
-    save: vi.fn(),
-    submit: vi.fn(),
+    save,
+    submit,
     undo: vi.fn(),
     redo: vi.fn(),
     navigate,
@@ -22,6 +30,26 @@ function Harness({ navigate }: { navigate: (direction: -1 | 1) => void }) {
     <div ref={root} role="region" aria-label={translator("en")("wbNav")} />
   );
 }
+
+it("keeps read-only replay controls out of the task save and submit shortcuts", () => {
+  const save = vi.fn();
+  const submit = vi.fn();
+  render(<Harness navigate={vi.fn()} save={save} submit={submit} />);
+  const region = screen.getByRole("region");
+  const replay = document.createElement("div");
+  replay.setAttribute("data-wb-replay", "");
+  const input = document.createElement("input");
+  replay.append(input);
+  region.append(replay);
+  fireEvent.keyDown(input, { key: "s", ctrlKey: true });
+  fireEvent.keyDown(input, { key: "Enter", metaKey: true });
+  expect(save).not.toHaveBeenCalled();
+  expect(submit).not.toHaveBeenCalled();
+  fireEvent.keyDown(region, { key: "s", ctrlKey: true });
+  fireEvent.keyDown(region, { key: "Enter", metaKey: true });
+  expect(save).toHaveBeenCalledOnce();
+  expect(submit).toHaveBeenCalledOnce();
+});
 
 it("navigates with macOS Option+N/P, whose keys are a dead key and π", () => {
   const navigate = vi.fn();

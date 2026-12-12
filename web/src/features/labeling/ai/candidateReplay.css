@@ -1,0 +1,95 @@
+.wb-pool {
+  margin-top: calc(var(--space) * 2);
+  font-size: var(--font-sm);
+  overflow-wrap: anywhere;
+}
+.wb-pool-body,
+.wb-pool fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(var(--space) * 2);
+}
+.wb-pool-body {
+  margin-top: calc(var(--space) * 2);
+  border-block: var(--border-hairline);
+  padding-block: calc(var(--space) * 3);
+}
+.wb-pool p,
+.wb-pool fieldset,
+.wb-pool ul {
+  margin: 0;
+}
+.wb-pool fieldset,
+.wb-pool ul {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.wb-pool-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36%;
+  align-items: center;
+  gap: calc(var(--space) * 2);
+}
+.wb-pool-field input {
+  width: 100%;
+  min-width: 0;
+}
+.wb-pool-actions,
+.wb-pool-edge {
+  display: flex;
+  align-items: center;
+  gap: var(--space);
+}
+.wb-pool-actions {
+  flex-wrap: wrap;
+}
+.wb-pool-results {
+  background: var(--ink-wash);
+  padding: calc(var(--space) * 2);
+  border-radius: var(--radius-sm);
+  font-variant-numeric: tabular-nums;
+}
+.wb-pool-list summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.wb-pool-list ul {
+  list-style: none;
+}
+.wb-pool-list li {
+  border-top: var(--border-hairline);
+  margin-bottom: var(--space);
+  padding-block: var(--space);
+}
+.wb-pool-list code {
+  display: block;
+}
+.wb-pool-inspect {
+  display: block;
+  max-width: 100%;
+  margin-top: var(--space);
+}
+.wb-pool-crop {
+  margin: calc(var(--space) * 2) 0 0;
+  min-width: 0;
+}
+.wb-pool-image {
+  position: relative;
+  overflow: hidden;
+  margin: 0 auto var(--space);
+}
+.wb-pool-image canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.wb-pool-box {
+  position: absolute;
+  pointer-events: none;
+  box-sizing: border-box;
+  border: 2px solid var(--pencil);
+  box-shadow:
+    0 0 0 1px var(--sheet),
+    inset 0 0 0 1px var(--sheet);
+}

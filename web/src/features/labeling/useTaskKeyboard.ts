@@ -42,6 +42,15 @@ export function useTaskKeyboard(
         (event.target instanceof HTMLElement && event.target.isContentEditable);
       const modifier = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();
+      if (
+        modifier &&
+        event.target instanceof Element &&
+        event.target.closest("[data-wb-replay]")
+      ) {
+        // A read-only comparison must never submit or edit the annotation behind it.
+        if (key === "enter" || key === "s") event.preventDefault();
+        return;
+      }
       const direction =
         event.altKey && !modifier ? navigationDirection(event) : null;
       if (modifier && key === "s") {

@@ -1,5 +1,6 @@
 import { useI18n } from "../../i18n/useI18n";
 
+import { downloadJson } from "./downloadJson";
 import { stateMessages } from "./model";
 
 import type { TaskChange } from "./useTaskWatch";
@@ -12,18 +13,7 @@ function clock(seconds: number) {
 
 /** Save the local draft as a JSON file so nothing typed is lost after a reclaim. */
 export function exportDraft(annotation: AnnotationRecord, name: string) {
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(annotation, null, 2)], {
-      type: "application/json",
-    }),
-  );
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${name.replace(/\.[^.]+$/, "")}-draft.json`;
-  link.click();
-  setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 0);
+  downloadJson(annotation, `${name.replace(/\.[^.]+$/, "")}-draft.json`);
 }
 
 /** Lease countdown, renewal failures, reclaim lock and "changed elsewhere" notices. */
