@@ -30,6 +30,20 @@ def test_showcase_build_has_current_bilingual_features_and_valid_internal_links(
         assert config.href("docs/mcp/") in page
         assert config.href("docs/evaluation/") in page
         assert "0.29.0" in page
+    css = (config.output_dir / "assets/site.css").read_text(encoding="utf-8")
+    assert (ROOT / "web/src/styles/palette-pencil.css").read_text(encoding="utf-8") in css
+    for prefix, title in (("", "Image duplicates and delivery"), ("zh/", "图片查重与交付验收")):
+        local = config.output_dir / prefix
+        landing = (local / "index.html").read_text(encoding="utf-8")
+        delivery = config.href(f"{prefix}docs/dataset-delivery/")
+        assert f'<a class="btn-primary" href="{delivery}' in landing
+        assert '<code id="quickstart-code">uvx datakeel demo</code>' in landing
+        article = (local / "docs/dataset-delivery/index.html").read_text(encoding="utf-8")
+        assert f'aria-current="page">{title}</a>' in article
+        assert 'aria-controls="docs-nav"' in article
+        assert 'id="docs-nav"' in article
+        assert 'href="#site-content"' in article
+        assert 'id="site-content"' in article
     for filename in ("llms.txt", "llms-full.txt"):
         content = (config.output_dir / filename).read_text(encoding="utf-8")
         for feature in ("streamable-http", "--profile", "governance prompts", "Ollama"):

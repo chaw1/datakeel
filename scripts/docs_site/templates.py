@@ -57,8 +57,8 @@ def _head_html(config: SiteConfig, meta: PageMeta) -> str:
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{_esc(meta.title)}</title>
   <meta name="description" content="{_esc(meta.description)}" />
-  <meta name="theme-color" content="#F7F5EE" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#171716" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f7f7f4" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#15191f" media="(prefers-color-scheme: dark)" />
   <link rel="canonical" href="{_esc(canonical)}" />
   {alternates}
   <link rel="icon" type="image/svg+xml" href="{favicon_href}" />
@@ -100,24 +100,31 @@ def _header_html(config: SiteConfig, meta: PageMeta) -> str:
     menu_label = "目录" if is_zh else "Menu"
     menu_btn = (
         f'<button type="button" class="pill-btn menu-toggle" data-sidebar-toggle '
-        f'aria-expanded="false">{menu_label}</button>'
+        f'aria-expanded="false" aria-controls="docs-nav">{menu_label}</button>'
         if meta.is_docs
         else ""
     )
     logo_src = _esc(config.href("assets/favicon.svg"))
     switch_label = "English" if is_zh else "中文"
-    theme_label = "明暗" if is_zh else "Theme"
+    theme_label = "深色模式" if is_zh else "Dark mode"
+    nav_label = "站点导航" if is_zh else "Primary"
     return f"""<header class="site-header">
   <div class="header-inner">
     <a class="brand" href="{_esc(home_href)}">
-      <img src="{logo_src}" alt="Datakeel logo" width="28" height="28" />
-      <span>Datakeel</span>
+      <img src="{logo_src}" alt="" width="28" height="28" />
+      <span>datakeel<b>.</b></span>
     </a>
-    <nav class="header-nav" aria-label="Primary">{nav_items}</nav>
+    <nav class="header-nav" aria-label="{nav_label}">{nav_items}</nav>
     <div class="header-actions">
       {menu_btn}
       <a class="pill-btn" href="{_esc(meta.switch_href)}">{switch_label}</a>
-      <button type="button" class="pill-btn" data-theme-toggle>{theme_label}</button>
+      <button type="button" class="pill-btn" data-theme-toggle aria-pressed="false"
+              aria-label="{theme_label}" title="{theme_label}">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+          <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" />
+          <path d="M8 2a6 6 0 0 0 0 12Z" />
+        </svg>
+      </button>
     </div>
   </div>
 </header>"""
@@ -126,9 +133,9 @@ def _header_html(config: SiteConfig, meta: PageMeta) -> str:
 def _footer_html(config: SiteConfig, lang: LanguageCode) -> str:
     docs_href = config.href("zh/docs/" if lang == "zh" else "docs/")
     note = (
-        f"Datakeel v{config.version} - Apache-2.0 开源许可 - 本地优先可审计数据工作台"
+        f"Datakeel v{config.version} · Apache-2.0 开源许可 · 本地优先可审计数据工作台"
         if lang == "zh"
-        else f"Datakeel v{config.version} - Apache-2.0 - Local-first auditable data workbench"
+        else f"Datakeel v{config.version} · Apache-2.0 · Local-first auditable data workbench"
     )
     links = (
         (config.repo_url, "GitHub"),
@@ -155,7 +162,35 @@ def render_shell(config: SiteConfig, meta: PageMeta, body_html: str) -> str:
     head = _head_html(config, meta)
     header = _header_html(config, meta)
     footer = _footer_html(config, meta.lang)
-    return f"{head}\n<body>\n{header}\n{body_html}\n{footer}\n"
+    skip_label = "跳至正文" if meta.lang == "zh" else "Skip to content"
+    skip = f'<a class="skip-link" href="#site-content">{skip_label}</a>'
+    return f"{head}\n<body>\n{skip}\n{header}\n{body_html}\n{footer}\n"
+
+
+_SHORT_TITLES = {
+    "dataset-delivery": ("Image duplicates and delivery", "图片查重与交付验收"),
+    "github-action": ("GitHub Action for dataset audits", "GitHub Action 数据审计"),
+    "public-audit-benchmark": ("Public dataset benchmarks", "公开数据集审计实测"),
+    "deployment": ("Deployment behind a proxy", "认证代理后的部署"),
+    "live-demo": ("Containers and read-only demo", "容器与只读演示"),
+}
+
+
+def doc_link(entry: DocEntry, lang: LanguageCode, config: SiteConfig, active_url: str = "") -> str:
+    """Keep article titles intact while showing one language in navigation links."""
+    label = entry.title
+    slug = entry.url_path.rstrip("/").rsplit("/", 1)[-1]
+    if slug in _SHORT_TITLES:
+        label = _SHORT_TITLES[slug][1 if lang == "zh" else 0]
+    else:
+        for separator in (" / ", " · "):
+            left, _, right = label.partition(separator)
+            if right and left.isascii() and not right.isascii():
+                label = right if lang == "zh" else left
+                break
+    current = ' aria-current="page"' if entry.url_path == active_url else ""
+    href = _esc(config.href(entry.url_path))
+    return f'<li><a href="{href}" title="{_esc(entry.title)}"{current}>{_esc(label)}</a></li>'
 
 
 def _render_sidebar(
@@ -175,12 +210,7 @@ def _render_sidebar(
 
     groups: list[str] = []
     for section_id, items in by_section.items():
-        links = "".join(
-            f'<li><a href="{_esc(config.href(item.url_path))}"'
-            + (' aria-current="page"' if item.url_path == active_url else "")
-            + f">{_esc(item.title)}</a></li>"
-            for item in items
-        )
+        links = "".join(doc_link(item, lang, config, active_url) for item in items)
         title = _esc(section_titles[section_id])
         groups.append(
             f'<div class="sidebar-group"><h2 class="sidebar-title">{title}</h2>'
@@ -247,7 +277,7 @@ def render_doc_page(
     toc_heading = "本页目录" if is_zh else "On this page"
     toc_html = (
         f'<aside class="doc-toc" aria-label="{toc_heading}">'
-        f"<h2>{toc_heading}</h2><ul>{toc_items}</ul></aside>"
+        f"<details open><summary>{toc_heading}</summary><ul>{toc_items}</ul></details></aside>"
         if toc_items
         else ""
     )
@@ -255,20 +285,21 @@ def render_doc_page(
     edit_label = "在 GitHub 查看源文件" if is_zh else "View source on GitHub"
     section_label = entry.section_zh if is_zh else entry.section_en
     body = f"""<div class="docs-layout">
-  <aside class="docs-sidebar" data-docs-sidebar aria-label="Documentation">
+  <aside class="docs-sidebar" data-docs-sidebar id="docs-nav"
+         aria-label="{"文档目录" if is_zh else "Documentation"}">
     {sidebar_html}
   </aside>
-  <main class="doc-article">
-    <nav class="breadcrumbs" aria-label="Breadcrumb">
+  <main id="site-content" class="doc-article">
+    <nav class="breadcrumbs" aria-label="{"页面路径" if is_zh else "Breadcrumb"}">
       <a href="{_esc(home_href)}">{"首页" if is_zh else "Home"}</a><span>/</span>
-      <a href="{_esc(docs_href)}">{"文档" if is_zh else "Docs"}</a><span>/</span>
+      <a href="{_esc(docs_href)}">{"文档中心" if is_zh else "Docs"}</a><span>/</span>
       <span>{_esc(section_label)}</span>
     </nav>
+    <article class="prose">{rendered.body_html}</article>
     <div class="doc-meta-row">
       <span>{_esc(entry.source_rel)}</span>
       <a href="{_esc(source_url)}">{edit_label}</a>
     </div>
-    <article class="prose">{rendered.body_html}</article>
   </main>
   {toc_html}
 </div>"""
@@ -290,7 +321,7 @@ def render_not_found_page(config: SiteConfig) -> str:
     home_en = _esc(config.href(""))
     home_zh = _esc(config.href("zh/"))
     docs_en = _esc(config.href("docs/"))
-    body = f"""<main class="container">
+    body = f"""<main id="site-content" class="container">
   <section class="hero">
     <div class="hero-eyebrow">
       <span class="badge badge-stamp">404</span>

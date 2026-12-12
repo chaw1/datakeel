@@ -14,6 +14,7 @@ on:
       - 'docs/**'
       - 'pyproject.toml'
       - 'web/public/favicon.svg'
+      - 'web/src/styles/palette-pencil.css'
       - 'scripts/docs_site/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:

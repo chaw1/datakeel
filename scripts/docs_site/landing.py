@@ -9,9 +9,11 @@ import html
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
+from PIL import Image
+
 from scripts.docs_site.content import landing_for
 from scripts.docs_site.models import PageMeta
-from scripts.docs_site.templates import render_shell
+from scripts.docs_site.templates import doc_link, render_shell
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -60,10 +62,7 @@ def _render_docs_grid(docs: Sequence[DocEntry], lang: LanguageCode, config: Site
 
     cards: list[str] = []
     for section_id, items in by_section.items():
-        links = "".join(
-            f'<li><a href="{_esc(config.href(doc.url_path))}">{_esc(doc.title)}</a></li>'
-            for doc in items[:6]
-        )
+        links = "".join(doc_link(doc, lang, config) for doc in items[:6])
         cards.append(
             f'<div class="sheet-card"><h3>{_esc(titles[section_id])}</h3>'
             f'<ul class="doc-group-list">{links}</ul></div>'
@@ -72,42 +71,45 @@ def _render_docs_grid(docs: Sequence[DocEntry], lang: LanguageCode, config: Site
 
 
 def _render_hero_section(copy: LocalizedLanding, config: SiteConfig) -> str:
-    qs_cmd = (
-        "uvx datakeel demo\n"
-        "# Web UI: http://127.0.0.1:8765  |  API Docs: http://127.0.0.1:8765/api/docs\n"
-        f"# Or from source: git clone {config.repo_url}.git && cd datakeel && uv sync --locked"
-    )
     docs_href = _esc(config.href(copy.docs_href))
     tour_href = _esc(config.href(copy.tour_href))
     hero_img = _esc(config.href(copy.hero_img))
-    pypi_badge = (
-        '<a class="badge badge-pencil" href="https://pypi.org/project/datakeel/">'
-        f"PyPI v{_esc(config.version)}</a>"
-    )
-    return f"""<section class="hero">
-    <div class="hero-eyebrow">
-      <span class="badge badge-ok">Apache-2.0</span>
-      {pypi_badge}
-      <span class="badge">Local-First | Python 3.12+ | SQLite / PostgreSQL</span>
-      <span class="badge badge-stamp">Approval-Gated Actions</span>
-    </div>
-    <h1>{_esc(copy.h1)}</h1>
-    <p class="hero-lead">{_esc(copy.lead)}</p>
-    <div class="hero-actions">
-      <a class="btn-primary" href="{docs_href}">{_esc(copy.cta_docs)}</a>
-      <a class="btn-secondary" href="{tour_href}">{_esc(copy.cta_tour)}</a>
-      <a class="btn-secondary" href="{_esc(config.repo_url)}">{_esc(copy.cta_github)}</a>
-    </div>
-    <div class="quickstart-card" id="{_esc(copy.qs_anchor)}">
-      <div class="quickstart-bar">
-        <span>{_esc(copy.qs_bar)}</span>
-        <button type="button" class="copy-btn" data-copy-target="quickstart-code"
-                data-copied-label="{_esc(copy.copied_label)}">{_esc(copy.copy_label)}</button>
+    with Image.open(config.output_dir / copy.hero_img) as image:
+        width, height = image.size
+    source = f"git clone {config.repo_url}.git && cd datakeel && uv sync --locked"
+    return f"""<section class="hero hero-demo">
+    <div class="hero-intro">
+      <h1>{_esc(copy.h1)}</h1>
+      <p class="hero-lead">{_esc(copy.lead)}</p>
+      <div class="hero-actions">
+        <a class="btn-primary" href="{docs_href}">{_esc(copy.cta_docs)}</a>
+        <a class="btn-secondary" href="{tour_href}">{_esc(copy.cta_tour)}</a>
       </div>
-      <pre><code id="quickstart-code">{_esc(qs_cmd)}</code></pre>
+      <div class="quickstart-card" id="{_esc(copy.qs_anchor)}">
+        <div class="quickstart-bar">
+          <code id="quickstart-code">uvx datakeel demo</code>
+          <button type="button" class="copy-btn" data-copy-target="quickstart-code"
+                  aria-live="polite" data-copied-label="{_esc(copy.copied_label)}"
+                  >{_esc(copy.copy_label)}</button>
+        </div>
+        <details>
+          <summary>{_esc(copy.qs_bar)}</summary>
+          <p>Web UI · http://127.0.0.1:8765</p>
+          <p>API · http://127.0.0.1:8765/api/docs</p>
+          <pre><code>{_esc(source)}</code></pre>
+          <a href="{_esc(config.repo_url)}">{_esc(copy.cta_github)}</a>
+        </details>
+      </div>
+      <div class="hero-meta">
+        <a href="https://pypi.org/project/datakeel/">PyPI v{_esc(config.version)}</a>
+        <span>Apache-2.0</span><span>Python 3.12+</span>
+      </div>
     </div>
     <figure class="proof-frame">
-      <img src="{hero_img}" alt="{_esc(copy.hero_caption)}" width="1280" height="720" />
+      <a href="{hero_img}">
+        <img src="{hero_img}" alt="{_esc(copy.hero_caption)}"
+             width="{width}" height="{height}" />
+      </a>
       <figcaption>{_esc(copy.hero_caption)}</figcaption>
     </figure>
   </section>"""
@@ -240,7 +242,7 @@ def render_landing_page(
     visuals_html = _render_visuals_and_compare(copy, config)
     docs_faq_html = _render_docs_and_faq(copy, lang, docs, config)
     body = (
-        '<main class="container">\n'
+        '<main id="site-content" class="container">\n'
         f"  {hero_html}\n  {pillars_html}\n  {showcase_html}\n"
         f"  {visuals_html}\n  {docs_faq_html}\n</main>"
     )
