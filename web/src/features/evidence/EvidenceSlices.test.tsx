@@ -110,7 +110,9 @@ it("restores all filter controls and the identical first-page request after remo
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(fetch.mock.lastCall?.[1].body).toBe(requestBody);
   expect(checkedSample()).not.toBeChecked();
-  expect(button("Create version")).toBeDisabled();
+  expect(
+    screen.queryByRole("button", { name: "Create version" }),
+  ).not.toBeInTheDocument();
   await user.click(screen.getByText("Evidence filters"));
   for (const [label, value] of fields) expect(combo(label)).toHaveValue(value);
   expect(screen.getByLabelText("Minimum quality")).toHaveValue(

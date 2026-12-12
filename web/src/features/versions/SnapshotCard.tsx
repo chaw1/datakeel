@@ -107,23 +107,21 @@ export function SnapshotCard({
         </Select>
       </label>
       {version && (
-        <>
-          <div className="version-snapshot-meta">
-            <span>
-              <strong>{version.file_count}</strong>{" "}
-              {t("files", { count: version.file_count })}
-            </span>
-            <a
-              href={objectHref({
-                kind: "version",
-                id: version.id,
-                datasetId,
-                tab: "facts",
-              })}
-            >
-              {version.id}
-            </a>
-          </div>
+        <div className="version-snapshot-meta">
+          <span>
+            <strong>{version.file_count}</strong>{" "}
+            {t("files", { count: version.file_count })}
+          </span>
+          <a
+            href={objectHref({
+              kind: "version",
+              id: version.id,
+              datasetId,
+              tab: "facts",
+            })}
+          >
+            {version.id}
+          </a>
           <details
             className="version-fingerprint"
             onToggle={(event) => {
@@ -135,7 +133,7 @@ export function SnapshotCard({
               <SnapshotFingerprint key={version.id} version={version} />
             )}
           </details>
-        </>
+        </div>
       )}
     </div>
   );

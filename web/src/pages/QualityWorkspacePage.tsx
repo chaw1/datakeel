@@ -1,11 +1,12 @@
 import { Badge, EmptyState, PageHeader, Surface } from "../components/ui";
 import { objectHref } from "../features/object/navigation";
-import { ResearchAuditLab } from "../features/research_audits/ResearchAuditLab";
+import { QualityLab } from "../features/qualityWorkspace/QualityLab";
 import { useI18n } from "../i18n/useI18n";
 
 import type { DatasetSummary } from "../app/useDashboard";
 
 import "../features/quality/quality-polish.css";
+import "../features/qualityWorkspace/workspace.css";
 
 export function QualityWorkspacePage({
   datasets,
@@ -51,7 +52,7 @@ export function QualityWorkspacePage({
             ["polishUnmeasured", datasets.length - measured.length],
           ] as const
         ).map(([label, count]) => (
-          <div key={label}>
+          <div key={label} data-warning={label === "polishAlerts" && count > 0}>
             <dt>{t(label)}</dt>
             <dd>{count}</dd>
           </div>
@@ -128,16 +129,27 @@ export function QualityWorkspacePage({
                     </Badge>
                   </td>
                   <td>
-                    <a
-                      className="text-button"
-                      href={objectHref({
-                        kind: "dataset",
-                        id: dataset.id,
-                        tab: "quality",
-                      })}
-                    >
-                      {t("detailsLink")}
-                    </a>
+                    <div className="quality-links">
+                      <a
+                        href={objectHref({
+                          kind: "dataset",
+                          id: dataset.id,
+                          tab: "history",
+                        })}
+                      >
+                        {t("objHistory")}
+                      </a>
+                      <a
+                        className="text-button"
+                        href={objectHref({
+                          kind: "dataset",
+                          id: dataset.id,
+                          tab: "quality",
+                        })}
+                      >
+                        {t("detailsLink")}
+                      </a>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -162,7 +174,7 @@ export function QualityWorkspacePage({
           }
         />
       )}
-      <ResearchAuditLab />
+      <QualityLab />
     </div>
   );
 }

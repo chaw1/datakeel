@@ -7,10 +7,12 @@ export function EvidenceSelectionBar({
   disabled,
   busy,
   onAction,
+  onClear,
 }: {
   count: number;
   disabled: boolean;
   busy: boolean;
+  onClear: () => void;
   onAction: (
     action:
       "create_version_from_selection" | "quarantine_files" | "delete_files",
@@ -20,7 +22,12 @@ export function EvidenceSelectionBar({
   const isComposing = useCompositionGuard();
   return (
     <div className="evidence-selection-bar">
-      <strong>{t("evSelected", { count })}</strong>
+      <div>
+        <strong role="status">{t("evSelected", { count })}</strong>
+        <Button variant="link" disabled={busy} onClick={onClear}>
+          {t("evClearSelection")}
+        </Button>
+      </div>
       <div>
         {(
           [
@@ -30,7 +37,13 @@ export function EvidenceSelectionBar({
           ] as const
         ).map(([action, label]) => (
           <Button
-            variant={action === "delete_files" ? "danger" : "secondary"}
+            variant={
+              action === "delete_files"
+                ? "danger"
+                : action === "create_version_from_selection"
+                  ? "primary"
+                  : "secondary"
+            }
             key={action}
             disabled={disabled}
             onKeyDown={(event) => {

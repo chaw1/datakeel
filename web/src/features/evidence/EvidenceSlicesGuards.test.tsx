@@ -60,9 +60,11 @@ it("ignores a versioned selection read started before loading a slice", async ()
     resolveAsset(Response.json({ ...sample, assertions: [vectorGap] }));
     await Promise.resolve();
   });
-  expect(screen.getByText("0 selected")).toBeVisible();
+  expect(screen.queryByText("1 selected")).not.toBeInTheDocument();
   expect(checkedSample()).not.toBeChecked();
-  expect(button("Create version")).toBeDisabled();
+  expect(
+    screen.queryByRole("button", { name: "Create version" }),
+  ).not.toBeInTheDocument();
   expect(fetch.mock.calls.map(([path]) => path)).toEqual([
     "/api/evidence/query",
   ]);
@@ -83,7 +85,9 @@ it("keeps a prepared deletion at its approval step when loading a slice", async 
   fetch.mockClear();
   await user.click(button("Load slice"));
   expect(checkedSample()).not.toBeChecked();
-  expect(button("Delete selection")).toBeDisabled();
+  expect(
+    screen.queryByRole("button", { name: "Delete selection" }),
+  ).not.toBeInTheDocument();
   expect(button("Approve and delete files")).toBeVisible();
   expect(fetch.mock.calls.map(([path]) => path)).toEqual([
     "/api/evidence/query",

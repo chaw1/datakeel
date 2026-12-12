@@ -1,9 +1,43 @@
+import { useState } from "react";
+
+import { Button } from "../../components/ui";
 import { useI18n } from "../../i18n/useI18n";
+import { shortId } from "../../lib/format";
 
 import { AssertionChip } from "./AssertionChip";
 import { assertionConcept } from "./assertions";
 
 import type { Assertion } from "../../api/types";
+
+function ProducerEvent({ id }: { id: string }) {
+  const { t } = useI18n();
+  const [message, setMessage] = useState<"objCopied" | "evCopyFailure">();
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(id);
+      setMessage("objCopied");
+    } catch {
+      setMessage("evCopyFailure");
+    }
+  }
+  return (
+    <div className="assertion-origin">
+      <span>
+        {t("evProducer")} <code title={id}>{shortId(id)}</code>
+      </span>
+      <Button
+        variant="link"
+        title={id}
+        onClick={() => {
+          void copy();
+        }}
+      >
+        {t("evCopyEvent")}
+      </Button>
+      <span role="status">{message && t(message)}</span>
+    </div>
+  );
+}
 
 export function AssertionReview({
   assertions,
@@ -62,15 +96,15 @@ export function AssertionReview({
             <span className="badge gray">{t(assertion.status)}</span>
           </div>
           <div className="assertion-review-controls">
-            <button
-              className="text-button"
+            <Button
+              variant="link"
               aria-pressed={activeId === assertion.id}
               onClick={() => {
                 onLocate(assertion.id || "");
               }}
             >
               {t("evLocate")}
-            </button>
+            </Button>
             {(
               [
                 ["accepted", "evAccept"],
@@ -78,8 +112,17 @@ export function AssertionReview({
                 ["candidate", "evRestore"],
               ] as const
             ).map(([status, label]) => (
-              <button
-                className="button subtle"
+              <Button
+                size="sm"
+                variant={
+                  status === "candidate"
+                    ? "ghost"
+                    : status === "rejected"
+                      ? "danger"
+                      : activeId === assertion.id
+                        ? "primary"
+                        : "secondary"
+                }
                 key={status}
                 disabled={busy || !assertion.id || assertion.status === status}
                 onClick={() => {
@@ -87,12 +130,10 @@ export function AssertionReview({
                 }}
               >
                 {t(label)}
-              </button>
+              </Button>
             ))}
           </div>
-          <p className="mono small">
-            {t("evProducer")}: {assertion.producer_event_id}
-          </p>
+          <ProducerEvent id={assertion.producer_event_id} />
           <details>
             <summary>{t("evFullAssertion")}</summary>
             <pre>{JSON.stringify(assertion, null, 2)}</pre>

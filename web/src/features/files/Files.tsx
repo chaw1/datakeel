@@ -6,6 +6,8 @@ import { useI18n } from "../../i18n/useI18n";
 import { bytes, display } from "../../lib/format";
 import { objectHref } from "../object/navigation";
 
+import "./files.css";
+
 import type { FileItem, Version } from "../../api/types";
 
 export function Files({
@@ -37,11 +39,11 @@ export function Files({
   const pages = Math.max(1, Math.ceil(filtered.length / 25));
   const current = Math.min(page, pages - 1);
   return (
-    <>
+    <div className="dataset-files">
       <div className="table-toolbar">
         <Input
           icon="search"
-          wrapperClassName="search-field"
+          type="search"
           aria-label={t("searchFiles")}
           placeholder={t("searchFilesLabel")}
           value={query}
@@ -91,7 +93,7 @@ export function Files({
             </option>
           ))}
         </Select>
-        <span className="muted small">
+        <span role="status" className="muted small">
           {filtered.length} {t("files", { count: filtered.length })}
         </span>
       </div>
@@ -201,6 +203,6 @@ export function Files({
           </Button>
         </div>
       </div>
-    </>
+    </div>
   );
 }

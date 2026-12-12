@@ -108,7 +108,7 @@ export function VectorEvidence({
     }
   }
   return (
-    <details className="card vector-evidence">
+    <details className="vector-evidence">
       <summary>{t("vecTitle")}</summary>
       <p>{t("vecIntro")}</p>
       <form onSubmit={submit}>

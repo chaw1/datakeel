@@ -51,14 +51,19 @@ export function EvidenceResults({
           <thead>
             <tr>
               <th>
-                <input
-                  type="checkbox"
-                  aria-label={t("evSelectPage")}
-                  checked={allSelected}
-                  onChange={() => {
-                    onSelect(allSelected ? [] : items);
-                  }}
-                />
+                <label>
+                  <input
+                    type="checkbox"
+                    aria-label={t("evSelectPage")}
+                    checked={allSelected}
+                    onChange={() => {
+                      onSelect(allSelected ? [] : items);
+                    }}
+                  />
+                  <span className="evidence-select-page-label">
+                    {t("evSelectPage")}
+                  </span>
+                </label>
               </th>
               <th>{t("evSample")}</th>
               <th>{t("evCaption")}</th>

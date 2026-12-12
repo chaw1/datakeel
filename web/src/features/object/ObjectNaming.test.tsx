@@ -79,7 +79,7 @@ it.each(names)(
         screen.getByRole("heading", { level: 1, name: expected }),
       ).toBeVisible();
       expect(document.querySelector(".breadcrumb-current")).toHaveTextContent(
-        locale === "en" ? expected : "对象",
+        expected,
       );
       expect(screen.getByRole("link", { name: expected })).toBeVisible();
       expect(safeNodeName(node, locale)).toBe(expected);

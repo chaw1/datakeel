@@ -85,5 +85,7 @@ it("rejects a gap that was invalidated between display and manual selection", as
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "restart pagination",
   );
-  expect(screen.getByRole("button", { name: "Create version" })).toBeDisabled();
+  expect(
+    screen.queryByRole("button", { name: "Create version" }),
+  ).not.toBeInTheDocument();
 });

@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { PageHeader, Select, Surface } from "../components/ui";
+import { activeDatasetId } from "../features/copilot/viewSelection";
 import { EvidenceExplorer } from "../features/evidence/EvidenceExplorer";
 import { useI18n } from "../i18n/useI18n";
 
@@ -20,18 +21,16 @@ export function EvidencePage({
 }) {
   const { t } = useI18n();
   const [chosen, setChosen] = useState("");
-  const [count, setCount] = useState(0);
   const preferred = datasets.find(
     (item) => item.metadata.evidence_samples === true,
   )?.id;
-  const active = chosen || preferred || datasetId || datasets[0]?.id || "";
+  const active = activeDatasetId(datasets, chosen, preferred, datasetId);
   return (
     <div className="evidence-page">
       <PageHeader
         className="evidence-page-heading"
         titleClassName="page-title"
-        title={t("evTitle", { count })}
-        subtitle={t("polishEvidenceIntro")}
+        title={t("evidenceNav")}
         actions={
           <label className="dataset-selector">
             {t("evDataset")}
@@ -61,7 +60,6 @@ export function EvidencePage({
           onDataChanged={onDataChanged}
           onOpenReceipt={onOpenReceipt}
           dataset={datasets.find((item) => item.id === active)}
-          onCount={setCount}
         />
       ) : (
         <Surface className="evidence-empty" data-empty-kind="data">

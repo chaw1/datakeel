@@ -30,6 +30,19 @@ const labels: Record<ObjectTab, MessageKey> = {
   report: "report",
   datasheets: "datasheets",
 };
+const commonTabs: ObjectTab[] = [
+  "facts",
+  "files",
+  "versions",
+  "quality",
+  "evidence",
+];
+const datasetGroups = [
+  ["objTraceGroup", ["relations", "history"]],
+  ["objReviewGroup", ["annotation-quality", "text-governance"]],
+  ["objDeliveryGroup", ["report", "datasheets"]],
+] as const;
+
 export function ObjectPage({
   target,
   onOpen,
@@ -104,6 +117,23 @@ export function ObjectPage({
     tab,
     datasetId: data?.target.datasetId ?? target.datasetId,
   };
+  function link(value: ObjectTab) {
+    return (
+      <a
+        aria-current={tab === value ? "page" : undefined}
+        key={value}
+        href={objectHref({
+          ...resolved,
+          tab: value,
+          eventId: undefined,
+          relation: undefined,
+          section: undefined,
+        })}
+      >
+        {t(labels[value])}
+      </a>
+    );
+  }
   return (
     <article
       className="object-page"
@@ -123,23 +153,28 @@ export function ObjectPage({
             <TableQualityRules table={data.catalog} />
           )}
           {data.catalog && <MetadataEvidence item={data.catalog} />}
-          <nav className="tabs ui-tabs object-tabs" aria-label={t("objTitle")}>
-            {tabs.map((value) => (
-              <a
-                className={tab === value ? "active" : ""}
-                aria-current={tab === value ? "page" : undefined}
-                key={value}
-                href={objectHref({
-                  ...resolved,
-                  tab: value,
-                  eventId: undefined,
-                  relation: undefined,
-                  section: undefined,
-                })}
-              >
-                {t(labels[value])}
-              </a>
-            ))}
+          <nav className="object-tabs" aria-label={t("objTitle")}>
+            {target.kind === "dataset" ? (
+              <>
+                <div
+                  className="object-tabs-main"
+                  role="group"
+                  aria-label={t("objDatasetOverview")}
+                >
+                  {commonTabs.map(link)}
+                </div>
+                <div className="object-tabs-extra">
+                  {datasetGroups.map(([label, values]) => (
+                    <div key={label} role="group" aria-label={t(label)}>
+                      <span>{t(label)}</span>
+                      {values.map(link)}
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className="object-tabs-main">{tabs.map(link)}</div>
+            )}
           </nav>
           <div className="object-body">
             <ObjectSections

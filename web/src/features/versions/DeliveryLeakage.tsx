@@ -17,6 +17,7 @@ const splitLabel = {
   val: "trainingVal",
   test: "trainingTest",
 } as const;
+const splitOrder = { train: 0, val: 1, test: 2 };
 const pageSize = 8;
 type Pair = LeakageReport["pairs"][number];
 
@@ -89,7 +90,7 @@ export function DeliveryLeakage({
           const sides = [
             { id: pair.left_id, split: pair.left_split },
             { id: pair.right_id, split: pair.right_split },
-          ];
+          ].sort((a, b) => splitOrder[a.split] - splitOrder[b.split]);
           return (
             <li
               className="delivery-pair"
@@ -109,7 +110,19 @@ export function DeliveryLeakage({
                   const name = file?.filename ?? side.id;
                   const labels = members.get(side.id)?.labels ?? [];
                   return (
-                    <article key={side.id} className="delivery-sample">
+                    <article
+                      key={side.id}
+                      className="delivery-sample"
+                      aria-label={name}
+                    >
+                      <header className="delivery-sample-heading">
+                        <Badge
+                          tone={side.split === "train" ? "accent" : "neutral"}
+                        >
+                          {t(splitLabel[side.split])}
+                        </Badge>
+                        <strong>{name}</strong>
+                      </header>
                       {file && (
                         <FilePreview
                           datasetId={split.dataset_id}
@@ -118,8 +131,6 @@ export function DeliveryLeakage({
                         />
                       )}
                       <div className="delivery-sample-details">
-                        <Badge>{t(splitLabel[side.split])}</Badge>
-                        <strong>{name}</strong>
                         <p className="muted">
                           {labels.join(", ") || t("deliveryNoLabels")}
                         </p>

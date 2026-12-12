@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { Select } from "../../components/ui";
+import { Button, Select } from "../../components/ui";
 import { useI18n } from "../../i18n/useI18n";
 
 import { DiffReview } from "./review/DiffReview";
@@ -72,15 +72,14 @@ export function VersionCompare({
             ))}
           </Select>
         </label>
-        <button
-          className="button"
+        <Button
           type="submit"
           disabled={
             versions.length < 2 || !before || !after || before === after
           }
         >
           {t("versionCompare")}
-        </button>
+        </Button>
       </form>
       {versions.length < 2 && <p>{t("versionNeedTwo")}</p>}
       {pair && pair.before === before && pair.after === after && (

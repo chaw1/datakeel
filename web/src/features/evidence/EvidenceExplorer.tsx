@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { executePlan } from "../../api/actions";
 import { post } from "../../api/client";
@@ -8,6 +8,7 @@ import { useI18n } from "../../i18n/useI18n";
 import { useCompositionGuard } from "../../lib/useCompositionGuard";
 import { ActionReceipt } from "../actions/ActionReceipt";
 import { PlanCard } from "../actions/PlanCard";
+import { useEvidenceSelection } from "../copilot/viewSelection";
 
 import { EvidenceDrawer } from "./EvidenceDrawer";
 import { EvidenceEmpty } from "./EvidenceEmpty";
@@ -37,13 +38,11 @@ export function EvidenceExplorer({
   onDataChanged,
   onOpenReceipt,
   dataset,
-  onCount,
 }: {
   datasetId: string;
   onDataChanged: () => void;
   onOpenReceipt: (target: LineageTarget) => void;
   dataset?: Dataset;
-  onCount?: (count: number) => void;
 }) {
   const { t } = useI18n();
   const isComposing = useCompositionGuard();
@@ -64,9 +63,7 @@ export function EvidenceExplorer({
     revision,
   );
   const result = resource.value;
-  useEffect(() => {
-    if (result) onCount?.(result.total);
-  }, [result, onCount]);
+  useEvidenceSelection(datasetId, result?.items, selected, detail);
   const selection = exactSelection(selected);
   function clearSelection() {
     selectionEpoch.current++;
@@ -122,42 +119,42 @@ export function EvidenceExplorer({
   }
   return (
     <div className="evidence-explorer">
-      <VectorEvidence
-        datasetId={datasetId}
-        onReviewed={refresh}
-        onAdd={async (assertion) => {
-          const epoch = selectionEpoch.current;
-          const sample = await getEvidence(
-            assertion.subject.asset_id,
-            assertion.subject.version ?? "",
-          );
-          if (
-            epoch !== selectionEpoch.current ||
-            sample.dataset_id !== datasetId ||
-            !sample.assertions.some(
-              (item) =>
-                item.id === assertion.id &&
-                item.status === assertion.status &&
-                item.decided_at === assertion.decided_at,
-            )
-          )
-            throw new Error(t("vecRestart"));
-          setSelected((items) =>
-            items.some(
-              (item) =>
-                item.asset_ref.asset_id === sample.asset_ref.asset_id &&
-                item.source_version === sample.source_version,
-            )
-              ? items
-              : [...items, sample],
-          );
-        }}
-      />
       <EvidenceFilters value={filters} onChange={filter}>
         <EvidenceSlices
           datasetId={datasetId}
           filters={filters}
           onLoad={loadSlice}
+        />
+        <VectorEvidence
+          datasetId={datasetId}
+          onReviewed={refresh}
+          onAdd={async (assertion) => {
+            const epoch = selectionEpoch.current;
+            const sample = await getEvidence(
+              assertion.subject.asset_id,
+              assertion.subject.version ?? "",
+            );
+            if (
+              epoch !== selectionEpoch.current ||
+              sample.dataset_id !== datasetId ||
+              !sample.assertions.some(
+                (item) =>
+                  item.id === assertion.id &&
+                  item.status === assertion.status &&
+                  item.decided_at === assertion.decided_at,
+              )
+            )
+              throw new Error(t("vecRestart"));
+            setSelected((items) =>
+              items.some(
+                (item) =>
+                  item.asset_ref.asset_id === sample.asset_ref.asset_id &&
+                  item.source_version === sample.source_version,
+              )
+                ? items
+                : [...items, sample],
+            );
+          }}
         />
       </EvidenceFilters>
       <Surface as="section" className="evidence-results-card">
@@ -169,7 +166,10 @@ export function EvidenceExplorer({
                 : t("evIntro")}
             </p>
           </div>
+          {result && <EvidenceOverview items={result.items} />}
           <Button
+            icon="refresh"
+            variant="ghost"
             onClick={() => {
               clearSelection();
               setRevision((value) => value + 1);
@@ -178,14 +178,17 @@ export function EvidenceExplorer({
             {t("refreshDataset")}
           </Button>
         </div>
-        <EvidenceSelectionBar
-          count={selected.length}
-          disabled={!selection || busy || resource.loading}
-          busy={busy}
-          onAction={(action) => {
-            void act(action);
-          }}
-        />
+        {selected.length > 0 && (
+          <EvidenceSelectionBar
+            count={selected.length}
+            disabled={!selection || busy || resource.loading}
+            busy={busy}
+            onClear={clearSelection}
+            onAction={(action) => {
+              void act(action);
+            }}
+          />
+        )}
         {selected.length > 0 && !selection && (
           <p className="error-banner" role="alert">
             {t("evSelectionScope")}
@@ -209,7 +212,6 @@ export function EvidenceExplorer({
         />
         {result && (
           <>
-            <EvidenceOverview items={result.items} />
             {result.truncated && (
               <p role="status" className="warning-banner">
                 {t("evTruncated")}

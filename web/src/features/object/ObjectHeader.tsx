@@ -80,7 +80,7 @@ export function ObjectHeader({
         )}
         {target.kind === "dataset" && (
           <a
-            className="button ui-button"
+            className="button ui-button ui-button-primary"
             href={objectHref({
               ...target,
               tab: "evidence",

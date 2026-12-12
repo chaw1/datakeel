@@ -1,52 +1,3 @@
-.library-stats {
-  display: grid;
-  grid-template-columns: 1fr 1.2fr 1.2fr;
-  border: 1px solid var(--rule);
-  background: var(--sheet);
-  border-radius: 8px;
-  padding: calc(var(--space) * 6) calc(var(--space) * 6.5);
-  margin-bottom: calc(var(--space) * 9.5);
-}
-.library-stats > div {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--space) * 3.75);
-  padding-left: calc(var(--space) * 6.5);
-  border-left: 1px solid var(--rule);
-}
-.library-stats > div:first-child {
-  padding: 0;
-  border: 0;
-}
-.stat-symbol {
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  background: var(--paper);
-}
-.library-stats strong {
-  display: block;
-  font-size: var(--font-2xl);
-  font-family: var(--font-serif);
-  letter-spacing: -0.6px;
-  font-weight: 600;
-  line-height: var(--line-heading);
-}
-.library-stats span:not(.stat-symbol) {
-  display: block;
-  color: var(--muted);
-  font-size: var(--font-xs);
-  font-family: var(--font-body);
-  margin-top: calc(var(--space) * 1.25);
-}
-.library-stats > div:last-child strong {
-  font-size: var(--font-lg);
-  font-family: var(--font-body);
-  letter-spacing: -0.2px;
-}
 .section-heading {
   display: flex;
   align-items: center;
@@ -59,16 +10,13 @@
   align-items: center;
   gap: calc(var(--space) * 2.25);
 }
-.library-heading {
-  margin-bottom: calc(var(--space) * 4.25);
-}
 .count-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 21px;
   padding: calc(var(--space) * 0.25) calc(var(--space) * 1.25);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   font-size: var(--font-xs);
   font-family: var(--font-body);
   font-weight: 500;
@@ -81,7 +29,7 @@
   gap: calc(var(--space) * 2);
   background: var(--sheet);
   border: 1px solid var(--rule);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: calc(var(--space) * 1.75) calc(var(--space) * 2.75);
   color: var(--muted);
 }
@@ -98,48 +46,12 @@
 .search-field input::placeholder {
   color: var(--muted);
 }
-.dataset-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-  gap: calc(var(--space) * 5);
-}
-.dataset-card {
-  text-align: left;
-  background: var(--sheet);
-  border: 1px solid var(--rule);
-  border-radius: 8px;
-  padding: calc(var(--space) * 5.25) calc(var(--space) * 5.75) 0;
-  max-width: 430px;
-  transition:
-    box-shadow 0.15s,
-    transform 0.15s;
-}
-.dataset-card:hover {
-  box-shadow: 0 5px 20px var(--shadow);
-  border-color: var(--rule);
-  transform: translateY(-2px);
-}
-.dataset-card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: calc(var(--space) * 5.25);
-}
-.dataset-symbol {
-  width: 45px;
-  height: 45px;
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  background: var(--paper);
-  color: var(--muted);
-}
-.badge {
+:where(.badge):not(:where(.ui-badge)) {
   display: inline-flex;
   align-items: center;
   gap: calc(var(--space) * 1.25);
   padding: calc(var(--space) * 0.75) calc(var(--space) * 1.75);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   font-size: var(--font-xs);
   font-family: var(--font-body);
   font-weight: 500;
@@ -147,80 +59,21 @@
   line-height: var(--line-table);
   text-transform: capitalize;
 }
-.badge.green {
+:where(.badge.green):not(:where(.ui-badge)) {
   background: var(--ok-wash);
   color: var(--ok);
 }
-.badge.gray {
+:where(.badge.gray):not(:where(.ui-badge)) {
   background: var(--paper);
   color: var(--muted);
 }
-.badge.amber {
+:where(.badge.amber):not(:where(.ui-badge)) {
   background: var(--warn-wash);
   color: var(--warn);
 }
-.badge.red {
+:where(.badge.red):not(:where(.ui-badge)) {
   background: var(--red-wash);
   color: var(--red);
-}
-.dataset-card h3 {
-  font-size: var(--font-xl);
-  font-family: var(--font-serif);
-  letter-spacing: -0.35px;
-  word-break: break-word;
-  margin-bottom: calc(var(--space) * 2.25);
-  font-weight: 600;
-}
-.dataset-card > p {
-  color: var(--muted);
-  font-size: var(--font-xs);
-  font-family: var(--font-body);
-  line-height: var(--line-body);
-  min-height: 38px;
-}
-.dataset-card-meta {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--space) * 5);
-  margin: calc(var(--space) * 4.75) 0;
-  color: var(--muted);
-  font-size: var(--font-xs);
-  font-family: var(--font-body);
-}
-.dataset-card-meta span {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--space) * 1.25);
-}
-.dataset-card-bottom {
-  margin: 0 calc(var(--space) * -5.75);
-  padding: calc(var(--space) * 3.5) calc(var(--space) * 5.75);
-  border-top: 1px solid var(--rule);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: var(--font-xs);
-  font-family: var(--font-body);
-  color: var(--muted);
-}
-.library-note {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--space) * 3.5);
-  color: var(--muted);
-  margin-top: calc(var(--space) * 8.75);
-  padding: calc(var(--space) * 5) calc(var(--space) * 0.5);
-}
-.library-note p {
-  font-size: var(--font-xs);
-  font-family: var(--font-body);
-  color: var(--muted);
-  line-height: var(--line-loose);
-}
-.library-note p span {
-  color: var(--muted);
-  font-size: var(--font-xs);
-  font-family: var(--font-body);
 }
 .page-footer {
   display: flex;
@@ -256,8 +109,8 @@
 }
 .tabs {
   border-bottom: 1px solid var(--rule);
-  gap: calc(var(--space) * 6.75);
-  margin-bottom: calc(var(--space) * 6.5);
+  gap: calc(var(--space) * 5);
+  margin-bottom: var(--section-gap);
   overflow-x: auto;
 }
 .tabs button {
@@ -282,7 +135,7 @@
   font-size: var(--font-xs);
   font-family: var(--font-body);
   padding: 0 var(--space);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   background: var(--paper);
   color: var(--muted);
 }
@@ -295,7 +148,7 @@
 .metric-card {
   background: var(--sheet);
   border: 1px solid var(--rule);
-  border-radius: 7px;
+  border-radius: var(--radius-md);
   padding: calc(var(--space) * 4.75) calc(var(--space) * 5);
 }
 .metric-card > span {
@@ -344,10 +197,10 @@
   gap: calc(var(--space) * 5.75);
   margin-bottom: calc(var(--space) * 5.75);
 }
-.card {
+:where(.card:not(.ui-surface)) {
   background: var(--sheet);
   border: 1px solid var(--rule);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 .card-heading {

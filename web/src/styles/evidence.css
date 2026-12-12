@@ -1,9 +1,10 @@
 .evidence-explorer {
   display: grid;
-  gap: calc(var(--space) * 5.5);
+  gap: calc(var(--space) * 2);
+  grid-template-columns: minmax(0, 1fr);
 }
 .evidence-filter-card {
-  padding: calc(var(--space) * 6);
+  padding: 0;
 }
 .evidence-filter-card h2 {
   font-size: var(--font-lg);
@@ -33,7 +34,7 @@
   width: 100%;
   padding: calc(var(--space) * 2.5) calc(var(--space) * 2.25);
   border: 1px solid var(--rule);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   color: var(--ink);
   background: var(--sheet);
   font-size: var(--font-xs);
@@ -46,7 +47,6 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: calc(var(--space) * 6);
   gap: calc(var(--space) * 4);
 }
 .evidence-results-heading h2 {
@@ -154,7 +154,7 @@
 .evidence-image {
   position: relative;
   width: 100%;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
   background: var(--paper);
 }
@@ -166,6 +166,9 @@
 .annotation-box {
   position: absolute;
   border: 2px solid var(--pencil);
+  box-shadow:
+    0 0 0 1px var(--sheet),
+    inset 0 0 0 1px var(--sheet);
   pointer-events: none;
   background: color-mix(in srgb, var(--pencil) 8%, transparent);
 }
@@ -202,7 +205,7 @@
   padding: calc(var(--space) * 0.25) calc(var(--space) * 0.5);
   background: var(--pencil-wash);
   color: var(--pencil);
-  border-radius: 2px;
+  border-radius: var(--radius-mark);
 }
 .assertion-list {
   display: flex;
@@ -218,7 +221,7 @@
   max-width: 100%;
   padding: calc(var(--space) * 1.5) calc(var(--space) * 2);
   border: 1px solid var(--rule);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   color: var(--muted);
   background: var(--paper);
   font-size: var(--font-xs);
@@ -357,7 +360,7 @@
 .assertion-review-card {
   background: var(--sheet);
   border: 1px solid var(--rule);
-  border-radius: 7px;
+  border-radius: var(--radius-md);
   padding: calc(var(--space) * 4);
   margin: calc(var(--space) * 3) 0;
 }
@@ -372,8 +375,8 @@
   margin: calc(var(--space) * 4) 0;
 }
 .assertion-review-controls .button {
-  padding: calc(var(--space) * 1.75) calc(var(--space) * 2.25);
-  font-size: var(--font-xs);
+  padding: var(--space) calc(var(--space) * 2);
+  font-size: var(--font-sm);
   font-family: var(--font-body);
 }
 .assertion-review-card > p {
@@ -398,7 +401,7 @@
   background: var(--ok-wash);
   padding: calc(var(--space) * 3);
   color: var(--ok);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   font-size: var(--font-xs);
   font-family: var(--font-body);
 }

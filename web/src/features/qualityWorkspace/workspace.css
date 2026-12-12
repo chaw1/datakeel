@@ -1,0 +1,124 @@
+.quality-workspace .quality-workspace-summary {
+  border-top: var(--border-hairline);
+  border-radius: var(--radius-md);
+  margin-bottom: calc(var(--space) * 4);
+}
+.quality-workspace .quality-workspace-summary > div {
+  padding: calc(var(--space) * 3) calc(var(--space) * 4);
+}
+.quality-workspace-summary > div[data-warning="true"] dd {
+  color: var(--warn);
+}
+.quality-workspace-table thead th {
+  font-size: var(--font-xs);
+  font-weight: 500;
+}
+.quality-workspace-table thead th:last-child {
+  text-align: right;
+}
+.quality-workspace .quality-workspace-table :is(th, td) {
+  padding: calc(var(--space) * 2) calc(var(--space) * 4);
+}
+.quality-workspace .quality-workspace-table tbody th {
+  white-space: normal;
+  background: transparent;
+  text-transform: none;
+  color: var(--ink);
+  font-size: var(--font-sm);
+  letter-spacing: normal;
+}
+.quality-workspace-score strong {
+  text-align: right;
+}
+.quality-workspace .quality-links {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: calc(var(--space) * 4);
+  font-size: var(--font-sm);
+}
+.quality-workspace .quality-links a {
+  min-height: var(--control-md);
+  display: inline-flex;
+  align-items: center;
+}
+.quality-workspace .quality-links a:first-child {
+  color: var(--muted);
+}
+.quality-workspace .quality-links a:hover {
+  color: var(--pencil);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.quality-lab {
+  margin-top: calc(var(--space) * 6);
+  padding-top: calc(var(--space) * 3);
+  border-top: var(--border-hairline);
+}
+.quality-lab > summary {
+  color: var(--ink);
+  padding-block: calc(var(--space) * 2);
+  cursor: pointer;
+  font-size: var(--font-sm);
+  font-weight: 500;
+}
+.quality-lab > summary span {
+  margin-left: calc(var(--space) * 2);
+  color: var(--muted);
+  font-weight: 400;
+}
+.quality-lab > summary:hover {
+  color: var(--pencil);
+}
+.quality-lab .research-audits {
+  margin-top: calc(var(--space) * 2);
+}
+@media (max-width: 750px) {
+  .quality-workspace .quality-workspace-table table {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .quality-workspace .quality-workspace-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .quality-workspace .quality-workspace-table tbody {
+    display: block;
+  }
+  .quality-workspace .quality-workspace-table tbody tr {
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: calc(var(--space) * 2);
+    padding: calc(var(--space) * 3);
+  }
+  .quality-workspace .quality-workspace-table tbody tr + tr {
+    border-top: var(--border-hairline);
+  }
+  .quality-workspace .quality-workspace-table tbody :is(td, th) {
+    padding: 0;
+    border: 0;
+  }
+  .quality-workspace .quality-workspace-table tbody th {
+    max-width: none;
+  }
+  .quality-workspace .quality-workspace-table tbody td:nth-child(2) {
+    grid-row: 2;
+    grid-column: 1;
+  }
+  .quality-workspace .quality-workspace-table tbody td:nth-child(3) {
+    text-align: right;
+  }
+  .quality-workspace .quality-workspace-score {
+    max-width: 200px;
+    min-width: 0;
+    gap: calc(var(--space) * 2);
+  }
+  .quality-workspace .quality-workspace-score strong {
+    text-align: left;
+  }
+}

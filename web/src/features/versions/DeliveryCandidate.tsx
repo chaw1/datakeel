@@ -124,99 +124,105 @@ export function DeliveryCandidate({
   }
   return (
     <div className="delivery-candidate">
-      <DeliveryVersionChanges
-        datasetId={datasetId}
-        version={version}
-        baseline={baseline}
-      />
-      {corrected && !checked && <p role="status">{t("deliveryCorrected")}</p>}
-      <div className="delivery-review-bar">
-        <div>
-          <Badge
-            tone={blocked ? "danger" : ready ? "ok" : "neutral"}
-            dot
-            role="status"
-            data-delivery-status={
-              blocked ? "blocked" : ready ? "ready" : "pending"
-            }
-          >
-            {t(
-              blocked
-                ? "deliveryBlocked"
-                : ready
-                  ? "deliveryReady"
-                  : checked
-                    ? uncheckedCount !== 0
-                      ? "deliveryUnassigned"
-                      : "deliveryIncomplete"
-                    : "deliveryUnchecked",
-            )}
-          </Badge>
-          {uncheckedCount > 0 && (
-            <p className="muted">
-              {t("deliveryUnknownSplits", { count: uncheckedCount })}
-            </p>
-          )}
-        </div>
-        <Button
-          variant={split ? "secondary" : "primary"}
-          icon="refresh"
-          disabled={busy || report.loading || splits.loading}
-          onClick={() => void check()}
-        >
-          {t(split ? "deliveryRecheck" : "deliveryCheck")}
-        </Button>
-      </div>
-      {split && (
-        <DeliveryPartitions
+      <div className="delivery-actions">
+        <DeliveryVersionChanges
           datasetId={datasetId}
-          split={split}
-          baselineId={baseline?.id}
+          version={version}
+          baseline={baseline}
         />
-      )}
-      <ResourceState
-        loading={splits.loading || report.loading || busy}
-        error={error || splits.error || report.error}
-        onRetry={
-          error
-            ? () => void check()
-            : splits.error
-              ? splits.reload
-              : report.reload
-        }
-      />
-      {(labels.length > 0 || missing > 0) && (
-        <div className="delivery-datasheet">
-          {labels.length > 0 && (
-            <details className="delivery-labels">
-              <summary>
-                {t("deliveryLabelCounts", { count: labels.length })}
-              </summary>
-              <ul>
-                {labels.map(([label, count]) => (
-                  <li key={label}>
-                    {label} <strong>{count}</strong>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-          {missing > 0 && (
-            <Badge tone="warn">
-              {t("deliveryMissingAnnotations", { count: missing })}
+        {corrected && !checked && <p role="status">{t("deliveryCorrected")}</p>}
+        <div className="delivery-review-bar">
+          <div>
+            <Badge
+              tone={blocked ? "danger" : ready ? "ok" : "neutral"}
+              dot
+              role="status"
+              data-delivery-status={
+                blocked ? "blocked" : ready ? "ready" : "pending"
+              }
+            >
+              {t(
+                blocked
+                  ? "deliveryBlocked"
+                  : ready
+                    ? "deliveryReady"
+                    : checked
+                      ? uncheckedCount !== 0
+                        ? "deliveryUnassigned"
+                        : "deliveryIncomplete"
+                      : "deliveryUnchecked",
+              )}
             </Badge>
+            {uncheckedCount > 0 && (
+              <p className="muted">
+                {t("deliveryUnknownSplits", { count: uncheckedCount })}
+              </p>
+            )}
+          </div>
+          <Button
+            variant={split ? "secondary" : "primary"}
+            icon="refresh"
+            disabled={busy || report.loading || splits.loading}
+            onClick={() => void check()}
+          >
+            {t(split ? "deliveryRecheck" : "deliveryCheck")}
+          </Button>
+        </div>
+      </div>
+      <div className="delivery-examination" data-blocked={blocked}>
+        {split && checked && blocked && (
+          <DeliveryLeakage
+            report={checked}
+            split={split}
+            version={version}
+            excluded={excluded}
+            onExclude={exclude}
+          />
+        )}
+        <div className="delivery-audit-summary">
+          {split && (
+            <DeliveryPartitions
+              datasetId={datasetId}
+              split={split}
+              baselineId={baseline?.id}
+            />
+          )}
+          <ResourceState
+            loading={splits.loading || report.loading || busy}
+            error={error || splits.error || report.error}
+            onRetry={
+              error
+                ? () => void check()
+                : splits.error
+                  ? splits.reload
+                  : report.reload
+            }
+          />
+          {(labels.length > 0 || missing > 0) && (
+            <div className="delivery-datasheet">
+              {labels.length > 0 && (
+                <details className="delivery-labels">
+                  <summary>
+                    {t("deliveryLabelCounts", { count: labels.length })}
+                  </summary>
+                  <ul>
+                    {labels.map(([label, count]) => (
+                      <li key={label}>
+                        {label} <strong>{count}</strong>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+              {missing > 0 && (
+                <Badge tone="warn">
+                  {t("deliveryMissingAnnotations", { count: missing })}
+                </Badge>
+              )}
+            </div>
           )}
         </div>
-      )}
-      {split && checked && blocked && (
-        <DeliveryLeakage
-          report={checked}
-          split={split}
-          version={version}
-          excluded={excluded}
-          onExclude={exclude}
-        />
-      )}
+      </div>
       {blocked && excluded.size > 0 && (
         <DeliveryCorrection
           key={JSON.stringify([...excluded].sort())}

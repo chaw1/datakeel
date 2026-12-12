@@ -1,4 +1,5 @@
 import { useI18n } from "../../i18n/useI18n";
+import { date } from "../../lib/format";
 import { AnnotationQuality } from "../annotation/AnnotationQuality";
 import { Datasheets } from "../datasheets/Datasheets";
 import { Files } from "../files/Files";
@@ -18,6 +19,40 @@ import { ObjectRelations } from "./ObjectRelations";
 
 import type { ObjectTarget } from "./navigation";
 import type { ObjectData } from "../../api/objects";
+
+function DatasetSource({
+  dataset,
+}: {
+  dataset: NonNullable<ObjectData["dataset"]>;
+}) {
+  const { t, locale } = useI18n();
+  const { description, creator, license } = dataset.metadata;
+  return (
+    <>
+      {typeof description === "string" &&
+        description.trim() &&
+        description.trim() !== dataset.name && <p>{description}</p>}
+      <dl className="object-source-facts">
+        <div>
+          <dt>{t("objCreated")}</dt>
+          <dd>{date(dataset.created_at, locale)}</dd>
+        </div>
+        {typeof creator === "string" && creator.trim() && (
+          <div>
+            <dt>{t("objCreator")}</dt>
+            <dd>{creator}</dd>
+          </div>
+        )}
+        {typeof license === "string" && license.trim() && (
+          <div>
+            <dt>{t("objLicense")}</dt>
+            <dd>{license}</dd>
+          </div>
+        )}
+      </dl>
+    </>
+  );
+}
 
 export function ObjectSections({
   data,
@@ -105,7 +140,11 @@ export function ObjectSections({
             className="object-source-evidence"
           >
             <h2>{t("objSourceRecord")}</h2>
-            <p>{data.metric?.definition.description ?? data.name}</p>
+            {target.kind === "dataset" && data.dataset ? (
+              <DatasetSource dataset={data.dataset} />
+            ) : (
+              <p>{data.metric?.definition.description ?? data.name}</p>
+            )}
             <ObjectProfile object={data.catalog ?? data.table?.table} />
             <details>
               <summary>{t("objProperties")}</summary>

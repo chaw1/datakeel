@@ -226,7 +226,7 @@ export function EvidenceSlices({
             </span>
           )}
         </Button>
-        <span>{t("evSlicesLive")}</span>
+        {open && <span>{t("evSlicesLive")}</span>}
       </div>
       <div id={id + "-body"} hidden={!open}>
         {open && !editor && (

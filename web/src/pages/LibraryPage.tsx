@@ -1,21 +1,24 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
-import { Icon } from "../components/Icon";
-import { Badge, Button, EmptyState, Input, PageHeader } from "../components/ui";
+import { Button, EmptyState, Input, PageHeader } from "../components/ui";
 import { BrowserImport } from "../features/browserImport/BrowserImport";
+import { LibraryItem } from "../features/library/LibraryItem";
 import { objectHref } from "../features/object/navigation";
 import { useI18n } from "../i18n/useI18n";
-import { date, display } from "../lib/format";
+import "../features/library/library.css";
 
 import type { Dataset } from "../api/types";
 import type { Page } from "../app/navigation";
+import type { DatasetSummary } from "../app/useDashboard";
 export function LibraryPage({
   datasets,
+  summaries = [],
   loading,
   setRefresh,
   setSelectedId,
 }: {
   datasets: Dataset[];
+  summaries?: DatasetSummary[];
   loading: boolean;
   setRefresh: React.Dispatch<React.SetStateAction<number>>;
   setSelectedId: (id: string) => void;
@@ -24,6 +27,16 @@ export function LibraryPage({
   const { t, locale } = useI18n();
   const [search, setSearch] = useState("");
   const [showImport, setShowImport] = useState(false);
+  const [cards, setCards] = useState(false);
+  const tools = useRef<HTMLDivElement>(null);
+  const term = search.trim().toLowerCase();
+  const matched = datasets.filter((item) =>
+    item.name.toLowerCase().includes(term),
+  );
+  const scores = new Map(
+    summaries.map((item) => [item.id, item.quality_score]),
+  );
+  const files = datasets.reduce((sum, item) => sum + item.file_count, 0);
   return (
     <>
       <PageHeader
@@ -70,104 +83,90 @@ export function LibraryPage({
           }}
         />
       )}
-      <div className="library-stats">
-        <div>
-          <span className="stat-symbol">
-            <Icon name="database" />
-          </span>
-          <div>
-            <strong>{datasets.length}</strong>
-            <span>{t("datasets")}</span>
-          </div>
-        </div>
-        <div>
-          <span className="stat-symbol">
-            <Icon name="file" />
-          </span>
-          <div>
-            <strong>
-              {datasets
-                .reduce((sum, dataset) => sum + (dataset.file_count || 0), 0)
-                .toLocaleString()}
-            </strong>
-            <span>{t("filesInYourLibrary")}</span>
-          </div>
-        </div>
-        <div>
-          <span className="stat-symbol">
-            <Icon name="lineage" />
-          </span>
-          <div>
-            <strong>{t("connected")}</strong>
-            <span>{t("lineageQualityAndReports")}</span>
-          </div>
-        </div>
-      </div>
-      <div className="section-heading library-heading">
-        <h2>
-          {t("dataLibraryLabel")}{" "}
-          <span className="count-pill">{datasets.length}</span>
-        </h2>
-        <Input
-          icon="search"
-          wrapperClassName="search-field"
-          aria-label={t("searchDatasets")}
-          placeholder={t("findADataset")}
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value);
-          }}
-        />
-      </div>
-      <div className="dataset-grid">
-        {datasets
-          .filter((dataset) =>
-            dataset.name.toLowerCase().includes(search.toLowerCase()),
-          )
-          .map((dataset) => (
-            <button
-              key={dataset.id}
-              className="dataset-card"
-              onClick={() => {
-                setSelectedId(dataset.id);
-                window.location.hash = objectHref({
-                  kind: "dataset",
-                  id: dataset.id,
-                  tab: "facts",
-                });
+      {datasets.length > 0 && (
+        <>
+          <div className="library-toolbar" ref={tools}>
+            <Input
+              type="search"
+              icon="search"
+              aria-label={t("searchDatasets")}
+              placeholder={t("findADataset")}
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
               }}
+            />
+            <span role="status" aria-atomic="true" className="library-count">
+              {term ? (
+                <>
+                  {matched.length} / {datasets.length}
+                </>
+              ) : (
+                <>
+                  {t("filesInYourLibrary")}{" "}
+                  <strong>{files.toLocaleString(locale)}</strong>
+                </>
+              )}
+            </span>
+            <div
+              className="library-switch"
+              role="group"
+              aria-label={t("libraryLayout")}
             >
-              <div className="dataset-card-top">
-                <span className="dataset-symbol">
-                  <Icon name="database" size={23} />
-                </span>
-                <Badge>{t("dataset")}</Badge>
-              </div>
-              <h3>{dataset.name}</h3>
-              <p>
-                {display(
-                  dataset.metadata.description,
-                  t("aVersionedCollectionOfDataReadyToExplore"),
-                )}
-              </p>
-              <div className="dataset-card-meta">
-                <span>
-                  <Icon name="file" size={14} />
-                  {dataset.file_count}{" "}
-                  {t("files", { count: dataset.file_count })}{" "}
-                </span>
-                <span>
-                  <Icon name="clock" size={14} />
-                  {date(dataset.created_at, locale)}
-                </span>
-              </div>
-              <div className="dataset-card-bottom">
-                <span>{t("exploreDataset")}</span>
-                <Icon name="arrow" size={17} />
-              </div>
-            </button>
-          ))}
-      </div>
+              <Button
+                icon="menu"
+                aria-pressed={!cards}
+                onClick={() => {
+                  setCards(false);
+                }}
+              >
+                {t("libraryList")}
+              </Button>
+              <Button
+                icon="grid"
+                aria-pressed={cards}
+                onClick={() => {
+                  setCards(true);
+                }}
+              >
+                {t("libraryCards")}
+              </Button>
+            </div>
+          </div>
+          {matched.length ? (
+            <div
+              className="library-results"
+              data-layout={cards ? "cards" : "list"}
+            >
+              {matched.map((item) => (
+                <LibraryItem
+                  key={item.id}
+                  item={item}
+                  score={scores.get(item.id)}
+                  onSelect={setSelectedId}
+                />
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              card
+              icon="search"
+              title={t("libraryNoResults")}
+              description={t("librarySearchHint")}
+              action={
+                <Button
+                  onClick={() => {
+                    setSearch("");
+                    tools.current?.querySelector("input")?.focus();
+                  }}
+                >
+                  {t("libraryClear")}
+                </Button>
+              }
+            />
+          )}
+        </>
+      )}
       {!datasets.length && !showImport && (
         <EmptyState
           card

@@ -49,41 +49,42 @@ export function EvidenceFilterPills({
           </Button>
         ))}
       </div>
-      <div
-        className="evidence-active-filters"
-        aria-label={t("polishActiveFilters")}
-      >
-        {!active.length && <span>{t("polishNoFilters")}</span>}
-        {active.map(([key, label]) => {
-          const raw = String(value[key]);
-          const labelKey = filterOptionLabel(key, raw);
-          const state =
-            key === "concept"
-              ? filterOptionLabel("presence", value.presence)
-              : key === "scene"
-                ? filterOptionLabel("sceneState", value.sceneState)
-                : "";
-          return (
-            <Button
-              key={key}
-              variant="ghost"
-              aria-label={t("evRemoveFilter", { condition: t(label) })}
-              onClick={() => {
-                onChange({ ...value, [key]: initialFilters[key] });
-              }}
-            >
-              <span
-                className="evidence-pill-label"
-                title={labelKey ? undefined : raw}
+      {active.length > 0 && (
+        <div
+          className="evidence-active-filters"
+          aria-label={t("polishActiveFilters")}
+        >
+          {active.map(([key, label]) => {
+            const raw = String(value[key]);
+            const labelKey = filterOptionLabel(key, raw);
+            const state =
+              key === "concept"
+                ? filterOptionLabel("presence", value.presence)
+                : key === "scene"
+                  ? filterOptionLabel("sceneState", value.sceneState)
+                  : "";
+            return (
+              <Button
+                key={key}
+                variant="ghost"
+                aria-label={t("evRemoveFilter", { condition: t(label) })}
+                onClick={() => {
+                  onChange({ ...value, [key]: initialFilters[key] });
+                }}
               >
-                {t(label)}: {labelKey ? t(labelKey) : raw}
-                {state ? ` · ${t(state)}` : ""}
-              </span>
-              <span aria-hidden="true">×</span>
-            </Button>
-          );
-        })}
-      </div>
+                <span
+                  className="evidence-pill-label"
+                  title={labelKey ? undefined : raw}
+                >
+                  {t(label)}: {labelKey ? t(labelKey) : raw}
+                  {state ? ` · ${t(state)}` : ""}
+                </span>
+                <span aria-hidden="true">×</span>
+              </Button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

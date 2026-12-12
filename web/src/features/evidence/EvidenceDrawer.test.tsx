@@ -55,6 +55,9 @@ it("loads the displayed source version, reviews all three statuses, and preserve
     "/api/evidence/assets/image-1?version_id=source-1",
     expect.anything(),
   );
+  await user.click(within(card).getByRole("button", { name: "Copy event ID" }));
+  expect(await navigator.clipboard.readText()).toBe("extract-caption");
+  expect(within(card).getByRole("status")).toHaveTextContent("Copied");
   for (const [label, status] of [
     ["Accept assertion", "accepted"],
     ["Reject assertion", "rejected"],

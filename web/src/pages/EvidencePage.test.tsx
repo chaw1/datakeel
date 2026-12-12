@@ -36,8 +36,8 @@ it("selects the paired dataset, renders evidence, and clears checks when filters
   await user.selectOptions(screen.getByLabelText("Sample split"), "val");
   await waitFor(() => {
     expect(
-      screen.getByRole("button", { name: "Create version" }),
-    ).toBeDisabled();
+      screen.queryByRole("button", { name: "Create version" }),
+    ).not.toBeInTheDocument();
   });
   expect(await screen.findByText("82.5")).toBeVisible();
   expect(fetch).toHaveBeenCalled();

@@ -1,6 +1,19 @@
 import type { objectEn } from "./objectEn";
 
 export const objectZh: Record<keyof typeof objectEn, string> = {
+  libraryLayout: "数据集显示方式",
+  libraryList: "列表",
+  libraryCards: "卡片",
+  libraryNoResults: "没有匹配的数据集",
+  librarySearchHint: "请换一个名称，或清除搜索条件。",
+  libraryClear: "清除搜索",
+  objTraceGroup: "追溯",
+  objReviewGroup: "检查",
+  objDeliveryGroup: "交付",
+  objDatasetOverview: "数据集概览",
+  objCreator: "创建者",
+  objLicense: "许可协议",
+  objAuditTools: "专项审计工具",
   objTitle: "对象档案",
   objOpen: "打开对象",
   objFacts: "事实",

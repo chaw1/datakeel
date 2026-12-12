@@ -10,6 +10,10 @@ it("preserves the workbench alert filter and links to the matching dataset quali
   expect(screen.getByRole("checkbox")).toBeChecked();
   expect(screen.getByText("Sample collection")).toBeVisible();
   expect(screen.queryByText("Boundary dataset")).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "History" })).toHaveAttribute(
+    "href",
+    "#/object/dataset/dataset-1?tab=history",
+  );
   expect(screen.getByRole("link", { name: "Details" })).toHaveAttribute(
     "href",
     "#/object/dataset/dataset-1?tab=quality",
@@ -51,7 +55,5 @@ it("gives an empty workspace an import step without claiming that its quality wa
   expect(
     screen.getByRole("link", { name: "Open data library" }),
   ).toHaveAttribute("href", "#/datasets");
-  expect(within(screen.getByRole("tablist")).getAllByRole("tab")).toHaveLength(
-    3,
-  );
+  expect(screen.getByRole("tablist", { hidden: true })).not.toBeVisible();
 });

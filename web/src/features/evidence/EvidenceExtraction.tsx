@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { get, post } from "../../api/client";
 import { ResourceState } from "../../components/ResourceState";
+import { Button } from "../../components/ui";
 import { useI18n } from "../../i18n/useI18n";
 import { useCompositionGuard } from "../../lib/useCompositionGuard";
 import { useResource } from "../../lib/useResource";
@@ -123,8 +124,8 @@ export function EvidenceExtraction({
               </a>
             </p>
             {!plan && !pending && (
-              <button
-                className="button primary"
+              <Button
+                variant="primary"
                 disabled={busy}
                 onKeyDown={(event) => {
                   if (isComposing(event.nativeEvent)) event.preventDefault();
@@ -134,7 +135,7 @@ export function EvidenceExtraction({
                 }}
               >
                 {t(busy ? "evBusy" : "evRunExtraction")}
-              </button>
+              </Button>
             )}
           </>
         ) : (
