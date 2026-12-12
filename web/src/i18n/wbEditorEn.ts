@@ -88,6 +88,7 @@ export const wbEditorEn = {
   wbSegmentFit: "Fit timeline (0)",
   wbSegmentPlayhead: "Playhead (milliseconds)",
   wbSegmentPan: "Visible timeline start (milliseconds)",
+  wbSegmentDragCreate: "Drag here to add a segment",
   wbSegmentTimeline:
     "Segment timeline: drag to create, drag bodies to move, drag edges to resize",
   wbSegmentResizeStart: "Resize segment {index} start",

@@ -156,6 +156,8 @@ it("keeps playback, seeking, zoom and selection out of the annotation record", (
 it("normalizes reverse pointer creation and commits one record edit on pointerup", () => {
   const { annotation, changed } = mount();
   const timeline = screen.getByRole("group", { name: /Segment timeline/ });
+  const strip = screen.getByText("Drag here to add a segment");
+  expect(timeline.firstElementChild).toBe(strip);
   vi.spyOn(timeline, "getBoundingClientRect").mockReturnValue({
     left: 0,
     width: 1000,
@@ -168,7 +170,7 @@ it("normalizes reverse pointer creation and commits one record edit on pointerup
     toJSON: () => ({}),
   });
   fireEvent(
-    timeline,
+    strip,
     new MouseEvent("pointerdown", { clientX: 800, button: 0, bubbles: true }),
   );
   fireEvent(
@@ -210,6 +212,7 @@ it("does not create a zero-length pointer segment", () => {
 
 it("keeps review playback and seeking available but forbids edits", () => {
   const { changed } = mount({ readOnly: true });
+  expect(screen.queryByText("Drag here to add a segment")).toBeNull();
   const editor = screen.getByRole("region", { name: "Audio/video segments" });
   fireEvent.keyDown(editor, { key: "t" });
   fireEvent.keyDown(editor, { key: "." });

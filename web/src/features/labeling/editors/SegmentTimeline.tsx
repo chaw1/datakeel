@@ -223,7 +223,12 @@ export function SegmentTimeline({
         className="wb-segment-lanes"
         role="group"
         aria-label={t("wbSegmentTimeline")}
-        style={{ height: Math.max(72, Math.min(240, lanes * 34)) }}
+        style={{
+          height: Math.max(
+            72,
+            Math.min(240, (lanes + (readOnly ? 0 : 1)) * 34 + 2),
+          ),
+        }}
         onPointerDown={(event) => {
           startDrag(event, {
             mode: "create",
@@ -239,6 +244,9 @@ export function SegmentTimeline({
           finishDrag(false);
         }}
       >
+        {!readOnly && (
+          <div className="wb-segment-create">{t("wbSegmentDragCreate")}</div>
+        )}
         <div className="wb-segment-track" style={{ height: lanes * 34 }}>
           <SegmentBlocks
             positioned={positioned}

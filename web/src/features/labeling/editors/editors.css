@@ -242,6 +242,17 @@
   background: var(--paper);
   touch-action: none;
 }
+.wb-segment-create {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  border-bottom: 1px dashed var(--control-border);
+  font-size: var(--font-xs);
+  color: var(--pencil);
+  background: var(--pencil-wash);
+  cursor: crosshair;
+  user-select: none;
+}
 .wb-segment-track {
   position: relative;
   min-width: 100%;

@@ -82,6 +82,7 @@ export const wbEditorZh = {
   wbSegmentFit: "显示完整时间轴（0）",
   wbSegmentPlayhead: "播放头（毫秒）",
   wbSegmentPan: "可视时间窗起点（毫秒）",
+  wbSegmentDragCreate: "在这里拖动，新建时间段",
   wbSegmentTimeline: "段时间轴：拖动空白新建，拖动段体移动，拖动两端缩起止",
   wbSegmentResizeStart: "调整第 {index} 段起点",
   wbSegmentResizeEnd: "调整第 {index} 段终点",
