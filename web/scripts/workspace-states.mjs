@@ -21,13 +21,14 @@ async function approvalContrast(button) {
     const text = luminance(style.color),
       fill = luminance(style.backgroundColor);
     const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-    const token = (key) => luminance(style.getPropertyValue(key).trim());
-    const border = token("--control-border");
+    const tokenLuminance = (key) =>
+      luminance(style.getPropertyValue(key).trim());
+    const border = tokenLuminance("--control-border");
     return {
       ratio: ratio(text, fill),
       control: Math.min(
-        ratio(border, token("--sheet")),
-        ratio(border, token("--paper")),
+        ratio(border, tokenLuminance("--sheet")),
+        ratio(border, tokenLuminance("--paper")),
       ),
       focus: element.matches(":focus-visible") && style.outlineStyle !== "none",
       hover: element.matches(":hover"),
