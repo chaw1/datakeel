@@ -22,11 +22,13 @@ from datakeel.core.production_catalog_models import ProductionModel
 from datakeel.prelabel import (
     ParsedReply,
     audit_candidate_pool,
+    call_views,
     encode_tile_view,
     image_estimate,
     open_client,
     parse_reply,
     plan_tiles,
+    prepare_cloud_views,
     resolve_cloud_replies,
     run_estimate,
     select_candidates,
@@ -103,6 +105,42 @@ def test_unknown_size_prices_whole_views_at_the_image_limit(*, cross_check: bool
     assert unknown.calls_per_image == actual.calls_per_image == 36 + int(cross_check)
     assert unknown.total >= actual.total
     assert unknown.upper_bound >= actual.upper_bound
+
+
+def test_tiled_label_limit_only_applies_to_requested_boxes() -> None:
+    """Classification can accept long IDs even when a provider adds unsolicited boxes."""
+    model = ProductionModel(
+        id="vision",
+        name="vision",
+        version="1",
+        provider="cloud",
+        capabilities=("classification", "box"),
+        cloud=_cloud_config(tiling=TilingConfig(), cross_check=False),
+    )
+    kinds = frozenset({"box"})
+    identifier = "x" * 129
+    labels = {identifier: "Cat"}
+    cloud_request(model, kinds, {identifier[:128]: "Cat"}, "fixture")
+    plain = model.model_copy(update={"cloud": _cloud_config()})
+    cloud_request(plain, kinds, labels, "fixture")
+    with pytest.raises(ValidationError, match="128"):
+        cloud_request(model, kinds, labels, "fixture")
+    request = cloud_request(model, frozenset({"classification"}), labels, "fixture")
+    response = {"labels": ["Cat"], "objects": [{"label": "Cat", "box": [1, 1, 32, 32]}]}
+
+    def answer(_request: httpx.Request) -> httpx.Response:
+        choices = [{"message": {"content": json.dumps(response)}}]
+        return httpx.Response(200, json={"choices": choices})
+
+    with Image.new("RGB", (80, 80)) as image:
+        views, tiles = prepare_cloud_views(image, request.config)
+    with httpx.Client(transport=httpx.MockTransport(answer)) as client:
+        batch = call_views(request, "sample", views, tiles, client)
+    assert batch.primary is not None
+    assert batch.primary.labels == (identifier,)
+    assert not batch.primary.objects
+    assert batch.evidence is None
+    assert len(batch.calls) == len(views)
 
 
 def test_tiled_classification_needs_primary_whole_image_and_labels() -> None:

@@ -3,6 +3,7 @@
 
 """Cloud prelabel configuration, run accounting, IoU accuracy, confidence tiers and AI review."""
 
+from collections.abc import Iterable
 from datetime import datetime
 from typing import Literal
 from urllib.parse import urlsplit
@@ -11,7 +12,7 @@ from pydantic import Field, JsonValue, field_validator
 
 from datakeel.core.errors import ValidationError
 from datakeel.core.models import BoundaryModel
-from datakeel.core.prelabel_tiling_models import TilingConfig
+from datakeel.core.prelabel_tiling_models import MAX_CANDIDATE_LABEL_LENGTH, TilingConfig
 
 ConfidenceTier = Literal["high", "medium", "low"]
 ObjectKind = Literal["label_set", "box", "polygon", "span"]
@@ -48,11 +49,16 @@ class CloudModelConfig(BoundaryModel):
         default_factory=lambda: {"enable_thinking": False}
     )
 
-    def validate_kinds(self, kinds: frozenset[str]) -> None:
-        """Require a primary full-image view for the selected classification component."""
+    def validate_kinds(self, kinds: frozenset[str], *, label_ids: Iterable[str] = ()) -> None:
+        """Check the requested components against tile constraints before spending a call."""
         if "classification" in kinds and self.tiling and not self.tiling.include_full_image:
             message = "Tiled classification requires include_full_image=True"
             raise ValidationError(message)
+        if self.tiling and "box" in kinds:
+            limit = MAX_CANDIDATE_LABEL_LENGTH
+            if any(len(identifier) > limit for identifier in label_ids):
+                message = f"Tiled detection requires label IDs of at most {limit} characters"
+                raise ValidationError(message)
 
     @field_validator("base_url")
     @classmethod

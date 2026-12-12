@@ -173,6 +173,15 @@ def test_tile_only_classification_fails_while_pricing_the_plan(
         catalog_manifest(session, params)
 
 
+def test_tiled_box_label_limit_applies_before_pricing(db: Database, tmp_path: Path) -> None:
+    """Reject an ID that cannot enter a raw candidate, even with a short display name."""
+    project, _ = seed_cloud_project(db, tmp_path / "images", count=1, cat_id="x" * 129)
+    run_action(db, "register_model", {"model": cloud_model(tiling={})})
+    params = RunPrelabelParams(request_id="plan", project_id=project.id, model_id="vision")
+    with db.session() as session, pytest.raises(ValidationError, match="128"):
+        catalog_manifest(session, params)
+
+
 @pytest.mark.usefixtures("credential")
 @pytest.mark.parametrize(
     ("width_index", "failure", "code"),

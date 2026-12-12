@@ -9,6 +9,7 @@ from pydantic import Field, model_validator
 
 from datakeel.core.models import BoundaryModel
 
+MAX_CANDIDATE_LABEL_LENGTH = 128
 TileScale = Literal["whole", "tile"]
 SuppressionReason = Literal[
     "low_confidence",
@@ -59,7 +60,7 @@ class RawCandidate(BoundaryModel):
     """One unfiltered detection retained before downstream score, edge or duplicate gates."""
 
     candidate_id: str = Field(min_length=1, max_length=64)
-    label: str = Field(min_length=1, max_length=128)
+    label: str = Field(min_length=1, max_length=MAX_CANDIDATE_LABEL_LENGTH)
     box: tuple[float, float, float, float]
     confidence: float | None = Field(default=None, ge=0.0, le=1.0, allow_inf_nan=False)
     tile_id: str = Field(min_length=1, max_length=64)
@@ -73,7 +74,7 @@ class SuppressedCandidate(BoundaryModel):
     """Audit link explaining why a raw candidate was suppressed and what replaced it."""
 
     candidate_id: str = Field(min_length=1, max_length=64)
-    label: str = Field(min_length=1, max_length=128)
+    label: str = Field(min_length=1, max_length=MAX_CANDIDATE_LABEL_LENGTH)
     reason: SuppressionReason
     retained_id: str | None = None
     detail: str = Field(default="", max_length=200)
