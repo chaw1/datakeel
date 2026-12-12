@@ -134,10 +134,10 @@
   flex-wrap: wrap;
   gap: calc(var(--space) * 2);
 }
-.button.approval-destructive {
-  color: var(--sheet);
-  background: var(--red);
-  border-color: var(--red);
+.approval-controls .button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .approval-frozen-notice {
   margin-top: calc(var(--space) * 3);

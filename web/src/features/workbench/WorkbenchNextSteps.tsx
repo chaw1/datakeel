@@ -27,8 +27,8 @@ export function WorkbenchNextSteps({ datasetId }: { datasetId?: string }) {
     },
   ] as const;
   return (
-    <section className="workbench-next" aria-label={t("polishNextSteps")}>
-      <h2>{t("polishNextSteps")}</h2>
+    <section className="workbench-next" aria-label={t("studioShortcuts")}>
+      <h2>{t("studioShortcuts")}</h2>
       <div className="workbench-shortcuts">
         {items.map((item) => (
           <a key={item.title} href={item.href}>
@@ -37,7 +37,7 @@ export function WorkbenchNextSteps({ datasetId }: { datasetId?: string }) {
               <strong>{t(item.title)}</strong>
               <p>{t(item.hint)}</p>
             </div>
-            <span aria-hidden="true">↗</span>
+            <Icon name="arrow" size={15} />
           </a>
         ))}
       </div>

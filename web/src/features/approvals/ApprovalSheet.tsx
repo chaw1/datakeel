@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-import { actionDeclarations } from "../../api/actionDeclarations";
 import { Icon } from "../../components/Icon";
+import { Button } from "../../components/ui";
 import { useI18n } from "../../i18n/useI18n";
 import { bytes, date } from "../../lib/format";
 import { useClock } from "../../lib/useClock";
@@ -9,7 +9,7 @@ import { ActionReceipt } from "../actions/ActionReceipt";
 import { CustomCodeApproval } from "../custom-operators/CustomCodeApproval";
 import { KGApprovalEstimate } from "../kg/KGApprovalEstimate";
 
-import { approvalActions } from "./approvalActions";
+import { actionTitle } from "./approvalActions";
 import { ApprovalObjects } from "./ApprovalObjects";
 import { isMetricPlan } from "./metricObject";
 import { useApproval } from "./useApproval";
@@ -35,13 +35,7 @@ export function ApprovalSheet(props: ApprovalProps) {
   );
   const expired = seconds === 0;
   const [copy, setCopy] = useState<"ready" | "copied" | "error">("ready");
-  const titleKey = Object.entries(approvalActions).find(
-    ([name]) => name === plan.action_type,
-  )?.[1];
-  const action = titleKey
-    ? t(titleKey)
-    : (actionDeclarations[plan.action_type]?.phrases[locale][0] ??
-      plan.action_type);
+  const action = actionTitle(plan.action_type, t, locale);
   async function copyDigest() {
     try {
       await navigator.clipboard.writeText(plan.plan_digest);
@@ -240,9 +234,8 @@ export function ApprovalSheet(props: ApprovalProps) {
                 {t("approvalReturn")}
               </button>
             )}
-            <button
-              className={`button ${!plan.reversible ? "approval-destructive" : "primary"}`}
-              type="button"
+            <Button
+              variant={plan.reversible ? "primary" : "destructive"}
               disabled={approval.busy || expired}
               onKeyDown={(event) => {
                 if (approval.isComposing(event.nativeEvent))
@@ -261,7 +254,7 @@ export function ApprovalSheet(props: ApprovalProps) {
                     : "executeAction",
                 { action },
               )}
-            </button>
+            </Button>
           </div>
         )}
       </div>

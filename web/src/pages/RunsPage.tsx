@@ -1,4 +1,6 @@
 import { EmptyState, PageHeader, Select, Surface } from "../components/ui";
+import { actionSubject } from "../features/actions/actionSubject";
+import { actionTitle } from "../features/approvals/approvalActions";
 import { objectHref } from "../features/object/navigation";
 import { StateBadge } from "../features/tasks/StateBadge";
 import { TaskOutcome } from "../features/tasks/TaskOutcome";
@@ -14,13 +16,13 @@ export function RunsPage({
   data: DashboardSnapshot;
   params: URLSearchParams;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const type = params.get("type") ?? "all";
   const active = params.get("state") === "active";
   const rows = [
     ...data.tasks.map((task) => ({
       id: task.id,
-      kind: "pipeline",
+      kind: "pipeline" as const,
       name:
         data.datasets.find((dataset) => dataset.id === task.dataset_id)?.name ??
         t("datasetProcessing"),
@@ -32,7 +34,8 @@ export function RunsPage({
     })),
     ...data.actions.map((run) => ({
       id: run.id,
-      kind: "action",
+      kind: "action" as const,
+      subject: actionSubject(run, data.datasets),
       name: run.action_type,
       state: run.status,
       partial: false,
@@ -107,7 +110,19 @@ export function RunsPage({
                 <td>
                   {t(row.kind === "pipeline" ? "pipelineType" : "actionType")}
                 </td>
-                <td>{row.name}</td>
+                <td>
+                  {row.kind === "action" ? (
+                    <>
+                      <span>{actionTitle(row.name, t, locale)}</span>{" "}
+                      <code className="action-subject" title={row.id}>
+                        {row.subject}
+                      </code>
+                      <code className="run-code">{row.name}</code>
+                    </>
+                  ) : (
+                    row.name
+                  )}
+                </td>
                 <td>
                   <StateBadge state={row.state} />
                   {row.partial && (
@@ -117,7 +132,7 @@ export function RunsPage({
                     </span>
                   )}
                 </td>
-                <td>{date(row.created)}</td>
+                <td>{date(row.created, locale)}</td>
                 <td>
                   {row.completed !== null
                     ? t("seconds", {

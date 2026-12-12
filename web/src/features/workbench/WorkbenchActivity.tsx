@@ -2,7 +2,10 @@ import { Icon } from "../../components/Icon";
 import { Surface } from "../../components/ui";
 import { useI18n } from "../../i18n/useI18n";
 import { date, timestamp } from "../../lib/format";
+import { actionSubject } from "../actions/actionSubject";
+import { actionTitle } from "../approvals/approvalActions";
 import { objectHref } from "../object/navigation";
+import { StateBadge } from "../tasks/StateBadge";
 
 import type { ActionRun } from "../../api/types";
 import type { DatasetSummary } from "../../app/useDashboard";
@@ -30,13 +33,24 @@ export function WorkbenchActivity({
         <header>
           <Icon name="clock" />
           <h2>{t("recentActions")}</h2>
+          <a href="#/runs?type=action">
+            {t("studioActivity")}
+            <Icon name="arrow" size={14} />
+          </a>
         </header>
         <ul>
           {recent.slice(0, 5).map((run) => (
             <li key={run.id}>
-              <a href={objectHref({ kind: "action_run", id: run.id })}>
-                {run.action_type}
+              <a
+                title={run.action_type}
+                href={objectHref({ kind: "action_run", id: run.id })}
+              >
+                {actionTitle(run.action_type, t, locale)}{" "}
+                <code className="action-subject" title={run.id}>
+                  {actionSubject(run, datasets)}
+                </code>
               </a>
+              <StateBadge state={run.status} />
               <time>{date(run.created_at, locale)}</time>
             </li>
           ))}
@@ -50,7 +64,9 @@ export function WorkbenchActivity({
           <Icon name="check" />
           <h2>{t("polishReleases")}</h2>
         </header>
-        <p className="workbench-queue-hint">{t("polishReleaseHint")}</p>
+        {releases.length > 0 && (
+          <p className="workbench-queue-hint">{t("polishReleaseHint")}</p>
+        )}
         <ul>
           {releases.map((run) => (
             <li key={run.id}>

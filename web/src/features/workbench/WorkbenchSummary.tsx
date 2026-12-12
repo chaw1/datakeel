@@ -30,7 +30,7 @@ export function WorkbenchSummary({
           <dd>
             <a href={href} aria-label={`${t(label)}: ${String(value)}`}>
               {value}
-              <span aria-hidden="true">↗</span>
+              <Icon name="arrow" size={15} />
             </a>
           </dd>
         </div>

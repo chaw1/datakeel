@@ -52,3 +52,54 @@ it("shows a server failure without claiming empty results and retries successful
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   expect(fetch).toHaveBeenCalledTimes(2);
 });
+
+it.each([true, false])(
+  "opens a single plan without batch controls (pending=%s)",
+  async (pending) => {
+    const original = window.location.hash;
+    try {
+      window.location.hash =
+        "#/approvals?plan=" + (pending ? actionPlan.id : "missing");
+      vi.stubGlobal(
+        "fetch",
+        vi
+          .fn()
+          .mockResolvedValue(
+            new Response(
+              JSON.stringify([
+                actionPlan,
+                { ...actionPlan, id: "another-plan" },
+              ]),
+            ),
+          ),
+      );
+      render(<ApprovalsPage onDataChanged={vi.fn()} onOpenReceipt={vi.fn()} />);
+      expect(
+        screen.getByRole("link", { name: "All pending approvals" }),
+      ).toHaveAttribute("href", "#/approvals");
+      if (pending) {
+        expect(
+          await screen.findByRole("button", {
+            name: "Approve and delete files",
+          }),
+        ).toBeVisible();
+        expect(screen.queryByText("another-")).not.toBeInTheDocument();
+      } else {
+        expect(
+          await screen.findByText(
+            "This plan is no longer in the pending queue.",
+          ),
+        ).toBeVisible();
+        expect(
+          screen.queryByText("No actions are waiting for approval."),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole("button", { name: "Approve and delete files" }),
+        ).not.toBeInTheDocument();
+      }
+      expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    } finally {
+      window.location.hash = original;
+    }
+  },
+);

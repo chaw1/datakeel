@@ -1,8 +1,9 @@
 import { useState } from "react";
 
 import { ResourceState } from "../components/ResourceState";
-import { Button, PageHeader } from "../components/ui";
+import { Button, EmptyState, PageHeader } from "../components/ui";
 import { ActionReceipt } from "../features/actions/ActionReceipt";
+import { PlanCard } from "../features/actions/PlanCard";
 import { ApprovalList } from "../features/approvals/ApprovalList";
 import { useI18n } from "../i18n/useI18n";
 import { useResource } from "../lib/useResource";
@@ -22,6 +23,7 @@ export function ApprovalsPage({
   const workflowRun = params.get("workflow_run");
   const selectedPlan = params.get("plan");
   const resource = useResource<ActionPlan[]>("/api/approvals");
+  const plan = resource.value?.find((item) => item.id === selectedPlan);
   const [receipts, setReceipts] = useState<ActionRun[]>([]);
   function resolved(run: ActionRun | null) {
     if (run) setReceipts((current) => [run, ...current]);
@@ -31,10 +33,17 @@ export function ApprovalsPage({
   return (
     <>
       <PageHeader
-        title={t("pageCount", {
-          name: t("approvalsNav"),
-          count: resource.value?.length ?? 0,
-        })}
+        backAction={
+          selectedPlan && <a href="#/approvals">{t("allPendingApprovals")}</a>
+        }
+        title={
+          selectedPlan
+            ? t("reviewSingleApproval")
+            : t("pageCount", {
+                name: t("approvalsNav"),
+                count: resource.value?.length ?? 0,
+              })
+        }
         actions={
           <Button icon="refresh" iconSize={18} onClick={resource.reload}>
             {t("refresh")}
@@ -55,13 +64,19 @@ export function ApprovalsPage({
       {receipts.map((run) => (
         <ActionReceipt key={run.id} run={run} onOpenReceipt={onOpenReceipt} />
       ))}
-      {resource.value && (
+      {resource.value && selectedPlan && !plan && (
+        <EmptyState card title={t("notPendingApproval")} />
+      )}
+      {plan && (
+        <PlanCard
+          plan={plan}
+          onResolved={resolved}
+          onOpenReceipt={onOpenReceipt}
+        />
+      )}
+      {resource.value && !selectedPlan && (
         <ApprovalList
-          plans={
-            selectedPlan
-              ? resource.value.filter((plan) => plan.id === selectedPlan)
-              : resource.value
-          }
+          plans={resource.value}
           onResolved={resolved}
           onOpenReceipt={onOpenReceipt}
         />

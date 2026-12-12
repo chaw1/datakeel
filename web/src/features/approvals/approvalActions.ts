@@ -1,6 +1,7 @@
 import { actionDeclarations } from "../../api/actionDeclarations";
 
 import type { ActionPlan } from "../../api/types";
+import type { Locale, Translate } from "../../i18n/context";
 import type { MessageKey } from "../../i18n/en";
 
 export const approvalActions = {
@@ -73,3 +74,12 @@ export const approvalActions = {
   run_quality_rule: "dqRunAction",
   change_quality_issue: "dqIssueAction",
 } satisfies Partial<Record<ActionPlan["action_type"], MessageKey>>;
+
+const labels = new Map<string, MessageKey | `action.${string}`>(
+  Object.entries(approvalActions),
+);
+
+export function actionTitle(id: string, t: Translate, locale: Locale): string {
+  const key = labels.get(id);
+  return key ? t(key) : (actionDeclarations[id]?.phrases[locale][0] ?? id);
+}

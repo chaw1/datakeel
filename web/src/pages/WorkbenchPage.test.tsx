@@ -23,7 +23,18 @@ it("counts only datasets strictly below 60 and links to prefiltered queues", () 
   expect(
     screen.getByRole("link", { name: "Review quality alerts" }),
   ).toHaveAttribute("href", "#/quality?filter=alerts");
-  expect(screen.queryByText("Boundary dataset")).not.toBeInTheDocument();
+  expect(
+    document.querySelector('[data-workbench="quality"]'),
+  ).not.toHaveTextContent("Boundary dataset");
+  expect(
+    screen.getByRole("link", { name: "Boundary dataset" }),
+  ).toHaveAttribute("href", "#/object/dataset/boundary?tab=facts");
+  const plan = dashboard.approvals[0];
+  expect(screen.getByTitle(plan.id).closest("a")).toHaveAttribute(
+    "href",
+    "#/approvals?plan=" + plan.id,
+  );
+  expect(screen.getByText("Not measured")).toBeVisible();
   expect(
     screen.getByRole("heading", { name: "Workbench · 3 need attention" }),
   ).toBeVisible();
@@ -68,9 +79,20 @@ it("keeps the attention title meaningful when no queues need work", () => {
       }}
     />,
   );
+  expect(screen.getByRole("heading", { name: "Workbench" })).toBeVisible();
   expect(
-    screen.getByRole("heading", { name: "Workbench · 0 need attention" }),
-  ).toBeVisible();
+    screen.queryByRole("region", { name: "Review queues" }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByText(/Import a dataset to start/)).toBeVisible();
+});
+
+it("distinguishes loading and error from a clear queue", () => {
+  const { rerender } = render(<WorkbenchPage loading data={dashboard} />);
+  expect(screen.getByRole("status")).toHaveTextContent("Loading data");
+  expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  rerender(<WorkbenchPage error="offline" data={dashboard} />);
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  expect(screen.queryByText(/need attention/)).not.toBeInTheDocument();
 });
 
 it.each(["en", "zh"] as const)(
