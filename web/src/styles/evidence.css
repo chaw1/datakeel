@@ -181,7 +181,7 @@
   padding: calc(var(--space) * 0.25) calc(var(--space) * 0.75);
   font-size: var(--font-xs);
   font-family: var(--font-body);
-  line-height: 1.25;
+  line-height: var(--line-heading);
   background: var(--pencil);
   color: var(--sheet);
 }
