@@ -138,6 +138,7 @@ it("offers a copyable example when empty and refreshes to the new project", asyn
   render(<LabelingPage params={new URLSearchParams()} />);
   await user.click(await screen.findByRole("button", { name: "Copy command" }));
   expect(await navigator.clipboard.readText()).toBe("datakeel production demo");
+  expect(screen.getByText(/three street photos/)).toBeVisible();
   expect(screen.getByRole("status")).toHaveTextContent("Command copied");
   await user.click(screen.getByRole("button", { name: "Refresh projects" }));
   expect(await screen.findByRole("heading", { name: "My data" })).toBeVisible();

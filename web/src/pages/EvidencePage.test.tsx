@@ -72,3 +72,33 @@ it("shows query failures and retries without claiming an empty successful query"
     await screen.findByRole("checkbox", { name: `Select ${sample.filename}` }),
   ).toBeVisible();
 });
+
+it("starts an upgraded demo on street photos and keeps the previous dataset selectable", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() => Promise.resolve(new Response(JSON.stringify(evidenceResult)))),
+  );
+  const user = userEvent.setup();
+  const legacy = {
+    ...evidenceDataset,
+    id: "old",
+    name: "Paired scenes · evidence demo",
+  };
+  const photos = {
+    ...evidenceDataset,
+    id: "new",
+    name: "Street crossings · evidence demo",
+  };
+  render(
+    <EvidencePage
+      datasets={[legacy, photos]}
+      datasetId={legacy.id}
+      onDataChanged={vi.fn()}
+      onOpenReceipt={vi.fn()}
+    />,
+  );
+  const selector = screen.getByLabelText("Evidence dataset");
+  expect(selector).toHaveValue(photos.id);
+  await user.selectOptions(selector, legacy.id);
+  expect(selector).toHaveValue(legacy.id);
+});

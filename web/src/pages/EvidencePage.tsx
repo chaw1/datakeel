@@ -21,9 +21,15 @@ export function EvidencePage({
 }) {
   const { t } = useI18n();
   const [chosen, setChosen] = useState("");
-  const preferred = datasets.find(
+  const paired = datasets.filter(
     (item) => item.metadata.evidence_samples === true,
-  )?.id;
+  );
+  const first = paired.at(0);
+  const preferred =
+    first?.name === "Paired scenes · evidence demo"
+      ? (paired.find((item) => item.name === "Street crossings · evidence demo")
+          ?.id ?? first.id)
+      : first?.id;
   const active = activeDatasetId(datasets, chosen, preferred, datasetId);
   return (
     <div className="evidence-page">

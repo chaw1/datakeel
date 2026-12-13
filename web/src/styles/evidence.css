@@ -165,6 +165,7 @@
 }
 .annotation-box {
   position: absolute;
+  container: annotation / inline-size;
   border: 2px solid var(--pencil);
   box-shadow:
     0 0 0 1px var(--sheet),
@@ -174,15 +175,28 @@
 }
 .annotation-box > span {
   position: absolute;
-  top: 0;
+  bottom: 100%;
   left: 0;
-  max-width: 100%;
+  white-space: nowrap;
   padding: calc(var(--space) * 0.25) calc(var(--space) * 0.75);
-  overflow: hidden;
   font-size: var(--font-xs);
   font-family: var(--font-body);
-  background: var(--pencil-wash);
-  color: var(--pencil);
+  line-height: 1.25;
+  background: var(--pencil);
+  color: var(--sheet);
+}
+.annotation-box[data-label-side="inside"] > span {
+  top: 0;
+  bottom: auto;
+}
+.annotation-box[data-label-align="end"] > span {
+  right: 0;
+  left: auto;
+}
+@container annotation (width < 30px) {
+  .annotation-box > span {
+    display: none;
+  }
 }
 .image-unavailable {
   display: grid;

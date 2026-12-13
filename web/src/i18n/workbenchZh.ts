@@ -13,7 +13,7 @@ export const workbenchZh = {
   wbNoProjects: "暂无生产项目",
   wbDemoGuide: "创建本地示例",
   wbDemoDescription:
-    "在启动本工作区的 DataKeel 环境中运行下方命令，生成三张样例图、一个矩形框项目和离线预测。",
+    "在启动本工作区的 DataKeel 环境中运行下方命令，创建包含三张实拍街景的项目。每张照片上都有一个可离线复核的模拟行人框。",
   wbDemoNext:
     "刷新项目列表，选择 Personal box labeling，打开样本即可核对矩形框。",
   wbOwnGuide: "使用自己的数据",

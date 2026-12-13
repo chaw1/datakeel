@@ -41,6 +41,8 @@ export function SamplePreview({
         <span
           className={`annotation-box${activeId === box.concept ? " is-linked" : ""}`}
           data-anchor-id={box.concept}
+          data-label-side={box.bbox[1] < box.height * 0.12 ? "inside" : "above"}
+          data-label-align={box.bbox[2] > box.width * 0.85 ? "end" : "start"}
           data-anchor-number={
             numbers.includes(box.concept)
               ? numbers.indexOf(box.concept) + 1

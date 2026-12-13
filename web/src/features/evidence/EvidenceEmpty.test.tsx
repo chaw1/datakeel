@@ -71,6 +71,9 @@ it("explains unsupported ordinary files without offering a fake extraction draft
     screen.getByText(/from datakeel.storage.evidence_import/),
   ).toBeVisible();
   expect(screen.getByText(/DATAKEEL_HOME/)).toBeVisible();
+  expect(
+    screen.getByText(/from datakeel.storage.evidence_import/),
+  ).toHaveTextContent("write_street_evidence(Path(folder))");
   expect(fetch).toHaveBeenCalledExactlyOnceWith(
     `/api/datasets/${dataset.id}/versions`,
     expect.objectContaining({ method: "GET" }),

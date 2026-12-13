@@ -94,14 +94,15 @@ export function extractionInput(
   };
 }
 
-export const pairedImportCommand = `uv run python -m examples.generate --samples 1000 --output /tmp/datakeel-paired-input
-uv run python - <<'PY'
+export const pairedImportCommand = `uv run python - <<'PY'
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from datakeel.sample_evidence.streets import write_street_evidence
 from datakeel.storage.database import Database
 from datakeel.storage.evidence_import import import_evidence_samples
 
-dataset = import_evidence_samples(
-    Database(), "Paired input", Path("/tmp/datakeel-paired-input")
-)
+with TemporaryDirectory() as folder:
+    write_street_evidence(Path(folder))
+    dataset = import_evidence_samples(Database(), "Street photos", Path(folder))
 print(dataset.id)
 PY`;

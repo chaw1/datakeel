@@ -37,7 +37,7 @@ export const evidenceEn = {
   evPairedLayout:
     "Put each image under train/, val/ or test/, alongside caption.txt and annotations.json. A missing sidecar is allowed and produces unknown evidence. Use the paired importer to preserve these references; a regular upload does not create them.",
   evPairedEnvironment:
-    "Run from the project directory, using the same DATAKEEL_HOME and DATAKEEL_DATABASE_URL as this local service. These commands create a new paired dataset without running extraction. For your own samples, skip generation and change the importer directory.",
+    "Use the same DATAKEEL_HOME and DATAKEEL_DATABASE_URL as this local service. The example imports the bundled street photos without running extraction. To import your own folder, pass its path directly to import_evidence_samples and omit the temporary folder and write_street_evidence steps.",
   evPairedNext:
     "Refresh the data library, select the new dataset, and return to Evidence to prepare extraction.",
   evExtractionTask: "Open pipeline task",

@@ -14,7 +14,7 @@ export const workbenchEn = {
   wbNoProjects: "No production projects yet",
   wbDemoGuide: "Create a local example",
   wbDemoDescription:
-    "Run this command in the same DataKeel environment as this workspace. It creates three sample images, a box project and offline predictions.",
+    "Run this command in the same DataKeel environment as this workspace. The project includes three street photos, each with one simulated pedestrian box to review offline.",
   wbDemoNext:
     "Refresh this list, select Personal box labeling, then open a sample to review its boxes.",
   wbOwnGuide: "Use my own data",
