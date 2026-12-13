@@ -4,7 +4,7 @@
 
 Find duplicate images leaked between train and test folders locally, create a corrected version, and let recipients verify the signed archive offline.
 
-This 5-minute walkthrough uses a downloadable 3-image sample where one image intentionally appears in both `train/` and `test/`. Everything runs locally on SQLite with zero cloud API keys, no external database, and no uploads to third-party servers.
+This 5-minute walkthrough uses three image files. A photo of a forklift at Dover deliberately appears in both `train/` and `test/`. A second photo of a warehouse rack appears only in `test/`. Everything runs locally on SQLite with zero cloud API keys, no external database, and no uploads to third-party servers.
 
 ## Audit your own data in one command
 
@@ -59,38 +59,40 @@ recorded annotation coverage, not human agreement or label correctness.
 
 | Checkpoint | What Datakeel shows |
 | --- | --- |
-| 1. Where is the duplicate? | **Blocked by cross-split leakage** (`Train 1 · Validation 0 · Test 2`), flagging `train/loading-bay/image.png` and `test/loading-bay-copy/image.png` with `Identical Content · Distance 0` and `Similar Images · Distance 0`. |
-| 2. How many images remain after fixing? | **2 files** (`Train 1 · Validation 0 · Test 1`) in a new immutable version after excluding `test/loading-bay-copy/image.png`. The original 3-file version stays intact as the baseline, and re-checking shows `0` leakage pairs. |
+| 1. Where is the duplicate? | **Blocked by cross-split leakage** (`Train 1 · Validation 0 · Test 2`), flagging `train/loading-bay/image.jpg` and `test/loading-bay-copy/image.jpg` with `Identical content · Distance 0` and `Similar images · Distance 0`. |
+| 2. How many images remain after fixing? | **2 files** (`Train 1 · Validation 0 · Test 1`) in a new immutable version after excluding `test/loading-bay-copy/image.jpg`. The original 3-file version stays intact as the baseline, and re-checking shows `0` leakage pairs. |
 | 3. What does the recipient see offline? | `uvx datakeel reconcile v1.0.0.tar.gz` exits `0`, prints `PASS` across all 6 categories, and verifies `Delivery review: directory-leakage-v1 (train=1, test=1; signals=exact, image, text, group; leakage=0)` without a server or database. |
 
 ## 1. Download the 3-image sample and start Datakeel
 
-Download and unzip the deterministic 3-image fixture:
+[Download `warehouse-leakage-sample.zip` (506 KiB)](samples/warehouse-leakage-sample.zip)
 
-- [Download `warehouse-leakage-sample.zip` (5 KB)](samples/warehouse-leakage-sample.zip)
+Extract into an empty directory to keep any older samples out of this import.
 
 ```bash
 unzip warehouse-leakage-sample.zip
 ```
 
-The unzipped folder contains three annotated warehouse images across `train/` and `test/`. `train/loading-bay/image.png` and `test/loading-bay-copy/image.png` are byte-identical duplicates, and `test/entrance/` intentionally omits `caption.txt` so you can see missing-sidecar detection in the import preview:
+The unzipped folder contains three annotated image files across `train/` and `test/`. The two copies of the forklift photo are byte-identical. The `test/entrance/` directory intentionally omits `caption.txt` so you can see a missing caption in the import preview.
 
 ```text
 warehouse-leakage-sample/
   train/
     loading-bay/
-      image.png
+      image.jpg
       caption.txt
       annotations.json
   test/
     loading-bay-copy/
-      image.png
+      image.jpg
       caption.txt
       annotations.json
     entrance/
-      image.png
+      image.jpg
       annotations.json
 ```
+
+The sample uses the 960-pixel-wide Wikimedia Commons previews of [AlfvanBeem’s forklift at Dover](https://commons.wikimedia.org/wiki/File:BOSS_SISU_forklift_at_Dover_pic4.JPG) and [ProjectManhattan’s warehouse racks](https://commons.wikimedia.org/wiki/File:Warehouse_goods.jpg), both dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Each `annotations.json` records the photographer, source, license, photo SHA-256 and one example box. The rack photo marks a single loaded pallet.
 
 Start Datakeel locally in one command (install [uv](https://docs.astral.sh/uv/getting-started/installation/) first if needed):
 
@@ -107,9 +109,9 @@ Open `http://127.0.0.1:8765`, go to **Data library → Import images**, click **
 
 - Supported formats: PNG, JPEG, and WebP (up to 2,000 images and sidecar files per batch, 256 MiB total).
 - Relative paths supply sample names and partition names (`train/`, `val/`, `test/`). Caption and annotation files are optional; unreadable images are skipped by default when detected.
-- In **Folder preview**, confirm you see **3 Images**, **2 With Captions**, and **3 With Annotations** (`test/entrance/image.png` shows `Caption · missing`).
+- In **Folder preview**, confirm you see **3 images**, **2 with captions**, and **3 with annotations** (`test/entrance/image.jpg` shows `Caption · missing`).
 
-![Folder preview with three generated images, their matched annotations, and a missing caption](images/dataset-import-en.png)
+![Folder preview with three image files, their matched annotations, and a missing caption](images/dataset-import-en.png)
 
 Enter a dataset name such as `Warehouse images` and click **Import dataset**. Datakeel imports the files into an immutable version and opens the **Versions** tab.
 
@@ -119,18 +121,18 @@ In **Dataset delivery review**, click **Check imported splits**.
 
 Datakeel marks the 3-file candidate **Blocked by cross-split leakage** (`Train 1  Validation 0  Test 2`) and displays **2 measured signals across partitions** side by side:
 
-- **Matched pair**: `train/loading-bay/image.png` (`Train`, `pallet`) and `test/loading-bay-copy/image.png` (`Test`, `pallet`).
-- **Signals**: `Identical Content · Distance 0` (exact SHA-256) and `Similar Images · Distance 0` (64-bit perceptual dHash).
+- **Matched pair**: `train/loading-bay/image.jpg` (`Train`, `forklift`) and `test/loading-bay-copy/image.jpg` (`Test`, `forklift`).
+- **Signals**: `Identical content · Distance 0` (exact SHA-256) and `Similar images · Distance 0` (64-bit perceptual dHash).
 
-![Dataset delivery review comparing train/loading-bay/image.png and test/loading-bay-copy/image.png side by side with cross-split leakage blocked](images/dataset-delivery-en.png)
+![Dataset delivery review comparing train/loading-bay/image.jpg and test/loading-bay-copy/image.jpg side by side with cross-split leakage blocked](images/dataset-delivery-en.png)
 
 ## 3. Exclude the leaked copy and verify the corrected version
 
-Check **Exclude `test/loading-bay-copy/image.png` from the corrected version**, then click **Review corrected version** and **Execute action**.
+Check **Exclude `test/loading-bay-copy/image.jpg` from the corrected version**, then click **Review corrected version** and **Execute action**.
 
 ### Result 2: How many images remain after fixing?
 
-- Datakeel creates a new immutable version containing **2 files** (`train/loading-bay/image.png` and `test/entrance/image.png`).
+- Datakeel creates a new immutable version containing **2 files** (`train/loading-bay/image.jpg` and `test/entrance/image.jpg`).
 - The original **3-file** version remains unchanged and selectable as the **Baseline version** for audit comparison.
 - With the new 2-file version selected as **Candidate version**, click **Check imported splits** again. The status switches to **Ready for release review** with `Train 1  Validation 0  Test 1` and **0 leakage pairs**.
 
@@ -146,7 +148,7 @@ Open the published release `v1.0.0`, click **Export delivery package**, and send
 
 ### Result 3: What the recipient sees when verifying offline
 
-The recipient needs no Datakeel server, database, object store, or network access. With `uvx` installed (or `uv run datakeel reconcile ...` in a source checkout), they run:
+With Datakeel installed or cached by `uvx`, the recipient can verify the package offline without a server, database or object store.
 
 ```bash
 uvx datakeel reconcile v1.0.0.tar.gz
@@ -170,7 +172,7 @@ For CI pipelines or automated acceptance gates, pass `--json`:
 uvx datakeel reconcile v1.0.0.tar.gz --manifest MANIFEST.json --json
 ```
 
-Verified `--json` output (UUIDs, `split_id`, and `created_at` vary per run):
+Selected fields from the verified `--json` output. Version identifiers and `split_id` vary by run.
 
 ```json
 {
@@ -186,9 +188,9 @@ Verified `--json` output (UUIDs, `split_id`, and `created_at` vary per run):
     "baseline_version_id": "<original-3-file-version-id>",
     "checked_signals": ["exact", "image", "text", "group"],
     "distributions": [
-      { "count": 1, "labels": [], "split": "train" },
-      { "count": 0, "labels": [], "split": "val" },
-      { "count": 1, "labels": [], "split": "test" }
+      {"count": 1, "labels": [{"count": 1, "label": "forklift"}, {"count": 0, "label": "pallet"}], "split": "train"},
+      {"count": 0, "labels": [{"count": 0, "label": "forklift"}, {"count": 0, "label": "pallet"}], "split": "val"},
+      {"count": 1, "labels": [{"count": 0, "label": "forklift"}, {"count": 1, "label": "pallet"}], "split": "test"}
     ],
     "image_threshold": 8,
     "leakage_pairs": 0,

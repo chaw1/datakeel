@@ -4,44 +4,46 @@
 
 在本地检查标注图片是否同时混入训练集和测试集，排除重复样本生成不可变修正版本，并让接收方无需数据库或联网，一条命令离线验包确认交付的就是审核过的那一版。
 
-这份 5 分钟可验证案例提供了一份可下载的 3 张图样例，其中故意把同一张仓库图片同时放进了 `train/` 和 `test/`。全程在本地 SQLite 运行，不需要云端模型 API Key、外部数据库或上传数据到第三方服务。
+这份 5 分钟案例提供了 3 个图片文件。多佛港的同一张叉车照片被故意放进 `train/` 和 `test/`，另一张货架照片只出现在 `test/`。全程在本地 SQLite 运行，不需要云端模型 API Key、外部数据库或上传数据到第三方服务。
 
 ## 5 分钟内你会亲眼确认的三个结果
 
 | 验收点 | 你应该看到的结果 |
 | --- | --- |
-| 1. 哪里重复？ | 状态显示**跨集合泄漏阻断交付**（`训练集 1 · 验证集 0 · 测试集 2`），并排展示 `train/loading-bay/image.png` 与 `test/loading-bay-copy/image.png`，命中`内容完全相同 · 距离 0`和`图片近重复 · 距离 0`。 |
-| 2. 修完剩几张？ | 勾选排除 `test/loading-bay-copy/image.png` 后生成新的不可变修正版本，仅剩 **2 个文件**（`训练集 1 · 验证集 0 · 测试集 1`）；原始 3 张图版本保留作为对比基线，重新检查泄漏数为 **0**。 |
+| 1. 哪里重复？ | 状态显示**跨集合泄漏阻断交付**（`训练集 1 · 验证集 0 · 测试集 2`），并排展示 `train/loading-bay/image.jpg` 与 `test/loading-bay-copy/image.jpg`，命中`内容完全相同 · 距离 0`和`图片近重复 · 距离 0`。 |
+| 2. 修完剩几张？ | 勾选排除 `test/loading-bay-copy/image.jpg` 后生成新的不可变修正版本，仅剩 **2 个文件**（`训练集 1 · 验证集 0 · 测试集 1`）；原始 3 张图版本保留作为对比基线，重新检查泄漏数为 **0**。 |
 | 3. 接收方离线验包终端显示什么？ | 接收方运行 `uvx datakeel reconcile v1.0.0.tar.gz`，退出码为 `0`，六类校验全部显示`通过 / PASS`，并输出 `交付审查证明 / Delivery review: directory-leakage-v1 (train=1, test=1; signals=exact, image, text, group; leakage=0)`。 |
 
 ## 1. 下载 3 张图样例并本地启动 Datakeel
 
-下载并解压确定性的 3 张图样例包：
+[下载 `warehouse-leakage-sample.zip`（506 KiB）](samples/warehouse-leakage-sample.zip)
 
-- [下载 `warehouse-leakage-sample.zip`（5 KB）](samples/warehouse-leakage-sample.zip)
+在空目录中解压，避免混入旧样例文件。
 
 ```bash
 unzip warehouse-leakage-sample.zip
 ```
 
-解压后包含 3 张带标注的仓库图片，其中 `train/loading-bay/image.png` 与 `test/loading-bay-copy/image.png` 字节完全相同，`test/entrance/` 故意缺少 `caption.txt`，便于在导入预览里顺带观察缺失配套文件的提示：
+解压后有 3 张带标注的图片。`train/loading-bay/image.jpg` 与 `test/loading-bay-copy/image.jpg` 字节完全相同。`test/entrance/` 故意缺少 `caption.txt`，可在导入预览中看到缺失提示。
 
 ```text
 warehouse-leakage-sample/
   train/
     loading-bay/
-      image.png
+      image.jpg
       caption.txt
       annotations.json
   test/
     loading-bay-copy/
-      image.png
+      image.jpg
       caption.txt
       annotations.json
     entrance/
-      image.png
+      image.jpg
       annotations.json
 ```
+
+两张实拍原图均来自 Wikimedia Commons，作者分别为 [AlfvanBeem（多佛港叉车）](https://commons.wikimedia.org/wiki/File:BOSS_SISU_forklift_at_Dover_pic4.JPG) 和 [ProjectManhattan（仓库货架）](https://commons.wikimedia.org/wiki/File:Warehouse_goods.jpg)。样例采用两张照片的 960 像素宽预览图，均按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 发布。每个 `annotations.json` 记录作者、来源、许可、照片的 SHA-256 及一个示例框。货架图仅标出一个装有货物的托盘。
 
 安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 后，一条命令在本机启动 Datakeel：
 
@@ -54,13 +56,13 @@ uvx datakeel demo
 
 ## 2. 导入目录并查出跨划分重复图片
 
-打开 `http://127.0.0.1:8765`，进入「资料库 → 导入图片」，选择刚解压的 `warehouse-leakage-sample` 根目录。
+打开 `http://127.0.0.1:8765`，进入「数据库 → 导入图片」，选择刚解压的 `warehouse-leakage-sample` 根目录。
 
 - 支持 PNG、JPEG 和 WebP，单批最多 2,000 个图片与配套文件，总大小上限 256 MiB。
 - 系统根据相对路径自动识别样本名与划分（`train/`、`val/`、`test/`）。描述和标注文件均可选；检测到无法解码的图片时界面默认选中跳过。
-- 在「文件夹预览」里确认看到 **3 张图片**、**2 张已配对描述**、**3 张已配对标注**（`test/entrance/image.png` 显示`描述 · 缺失`）。
+- 在「文件夹预览」里确认看到 **3 张图片**、**2 张已配对描述**、**3 张已配对标注**（`test/entrance/image.jpg` 显示`描述 · 缺失`）。
 
-![导入预览显示三张生成图片、已配对标注，以及一处缺失描述](images/dataset-import-zh.png)
+![导入预览显示三张实拍样本、已配对标注，以及一处缺失描述](images/dataset-import-zh.png)
 
 填写数据集名称（例如 `Warehouse images`）并确认导入，完成后会自动打开版本页。
 
@@ -70,18 +72,18 @@ uvx datakeel demo
 
 系统会把 3 个文件的候选版本标记为**跨集合泄漏阻断交付**（`训练集 1  验证集 0  测试集 2`），并排展示**跨集合共命中 2 条检测信号**：
 
-- **重复样本对**：`train/loading-bay/image.png`（训练集，`pallet`）与 `test/loading-bay-copy/image.png`（测试集，`pallet`）。
+- **重复样本对**：`train/loading-bay/image.jpg`（训练集，`forklift`）与 `test/loading-bay-copy/image.jpg`（测试集，`forklift`）。
 - **命中信号**：`内容完全相同 · 距离 0`（精确 SHA-256）与 `图片近重复 · 距离 0`（64 位感知哈希 dHash）。
 
-![数据集交付审查并排对比 train/loading-bay/image.png 与 test/loading-bay-copy/image.png，跨集合泄漏阻断交付](images/dataset-delivery-zh.png)
+![数据集交付审查并排对比 train/loading-bay/image.jpg 与 test/loading-bay-copy/image.jpg，跨集合泄漏阻断交付](images/dataset-delivery-zh.png)
 
 ## 3. 排除重复样本并生成修正版本
 
-勾选**从修正版本排除 `test/loading-bay-copy/image.png`**，依次点击**审阅修正版本**并执行动作。
+勾选**从修正版本排除 `test/loading-bay-copy/image.jpg`**，依次点击**审阅修正版本**并执行动作。
 
 ### 结果 2：修完剩几张？
 
-- 系统生成一个新的不可变版本，包含 **2 个文件**（`train/loading-bay/image.png` 和 `test/entrance/image.png`）。
+- 系统生成一个新的不可变版本，包含 **2 个文件**（`train/loading-bay/image.jpg` 和 `test/entrance/image.jpg`）。
 - 原始的 **3 个文件**版本保持不可变，仍可作为「对比基线版本」随时核对差异。
 - 确认「交付候选版本」已切换到新的 2 文件版本后，再次点击**检查导入的划分**，状态会变为**可以审阅发布计划**（`训练集 1  验证集 0  测试集 1`，跨划分泄漏对数为 **0**）。
 
@@ -97,7 +99,7 @@ uvx datakeel demo
 
 ### 结果 3：接收方离线验包时终端显示什么？
 
-接收方不需要部署 Datakeel 服务端、数据库、对象存储或联网，只要本机有 `uvx`（或在源码目录用 `uv run datakeel reconcile ...`），执行：
+接收方预先安装 Datakeel 或用 `uvx` 缓存所需版本后，即可离线验包，无需部署服务端、数据库或对象存储。
 
 ```bash
 uvx datakeel reconcile v1.0.0.tar.gz
@@ -121,7 +123,7 @@ uvx datakeel reconcile v1.0.0.tar.gz
 uvx datakeel reconcile v1.0.0.tar.gz --manifest MANIFEST.json --json
 ```
 
-实测 `--json` 输出结构（各 UUID、`split_id` 与 `created_at` 随每次运行生成）：
+以下是实测 `--json` 输出节选，版本标识和 `split_id` 会随运行变化。
 
 ```json
 {
@@ -137,9 +139,9 @@ uvx datakeel reconcile v1.0.0.tar.gz --manifest MANIFEST.json --json
     "baseline_version_id": "<原始-3-文件版本-ID>",
     "checked_signals": ["exact", "image", "text", "group"],
     "distributions": [
-      { "count": 1, "labels": [], "split": "train" },
-      { "count": 0, "labels": [], "split": "val" },
-      { "count": 1, "labels": [], "split": "test" }
+      {"count": 1, "labels": [{"count": 1, "label": "forklift"}, {"count": 0, "label": "pallet"}], "split": "train"},
+      {"count": 0, "labels": [{"count": 0, "label": "forklift"}, {"count": 0, "label": "pallet"}], "split": "val"},
+      {"count": 1, "labels": [{"count": 0, "label": "forklift"}, {"count": 1, "label": "pallet"}], "split": "test"}
     ],
     "image_threshold": 8,
     "leakage_pairs": 0,

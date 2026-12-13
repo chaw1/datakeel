@@ -215,9 +215,9 @@ def _llms_walkthrough_section(config: SiteConfig) -> list[str]:
         (
             "- Import the folder (`train/loading-bay`, `test/loading-bay-copy`, "
             "`test/entrance`), run Directory split check: Datakeel blocks delivery and flags "
-            "exact SHA-256 and perceptual dHash leakage (`Identical Content · Distance 0`, "
-            "`Similar Images · Distance 0`) between `train/loading-bay/image.png` and "
-            "`test/loading-bay-copy/image.png`."
+            "exact SHA-256 and perceptual dHash leakage (`Identical content · Distance 0`, "
+            "`Similar images · Distance 0`) between `train/loading-bay/image.jpg` and "
+            "`test/loading-bay-copy/image.jpg`."
         ),
         (
             "- Exclude the leaked test copy to create a new immutable 2-file version "

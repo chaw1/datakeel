@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import re
@@ -12,10 +13,11 @@ import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
+import pytest
 import yaml
 from PIL import Image
 
-from scripts.docs_site import SiteConfig, build_site
+from scripts.docs_site import SiteConfig, build_site, samples
 from scripts.docs_site.build import read_package_version
 from scripts.docs_site.samples import (
     SAMPLE_ARCHIVE_REL,
@@ -141,48 +143,71 @@ def test_warehouse_sample_archive_is_deterministic_and_has_intentional_leakage()
     generated = build_warehouse_sample_zip_bytes()
     assert generated == build_warehouse_sample_zip_bytes()
 
-    with (
-        zipfile.ZipFile(archive_path, "r") as archive,
-        zipfile.ZipFile(io.BytesIO(generated), "r") as rebuilt,
-    ):
+    assert archive_path.read_bytes() == generated
+    with zipfile.ZipFile(archive_path, "r") as archive:
         names = sorted(archive.namelist())
-        assert names == sorted(rebuilt.namelist())
         expected = sorted(
             f"{SAMPLE_ROOT_NAME}/{rel}"
             for rel in (
-                "train/loading-bay/image.png",
+                "train/loading-bay/image.jpg",
                 "train/loading-bay/caption.txt",
                 "train/loading-bay/annotations.json",
-                "test/loading-bay-copy/image.png",
+                "test/loading-bay-copy/image.jpg",
                 "test/loading-bay-copy/caption.txt",
                 "test/loading-bay-copy/annotations.json",
-                "test/entrance/image.png",
+                "test/entrance/image.jpg",
                 "test/entrance/annotations.json",
             )
         )
         assert names == expected
-        for entry in names:
-            tracked_info = archive.getinfo(entry)
-            rebuilt_info = rebuilt.getinfo(entry)
-            assert tracked_info.date_time == rebuilt_info.date_time
-            assert tracked_info.external_attr == rebuilt_info.external_attr
-            tracked_data = archive.read(entry)
-            rebuilt_data = rebuilt.read(entry)
-            if entry.endswith(".png"):
-                with (
-                    Image.open(io.BytesIO(tracked_data)) as tracked_img,
-                    Image.open(io.BytesIO(rebuilt_data)) as rebuilt_img,
-                ):
-                    assert tracked_img.size == rebuilt_img.size
-                    assert tracked_img.mode == rebuilt_img.mode
-                    assert tracked_img.tobytes() == rebuilt_img.tobytes()
-            else:
-                assert tracked_data == rebuilt_data
-        train_img = archive.read(f"{SAMPLE_ROOT_NAME}/train/loading-bay/image.png")
-        copy_img = archive.read(f"{SAMPLE_ROOT_NAME}/test/loading-bay-copy/image.png")
-        entrance_img = archive.read(f"{SAMPLE_ROOT_NAME}/test/entrance/image.png")
+        train_img = archive.read(f"{SAMPLE_ROOT_NAME}/train/loading-bay/image.jpg")
+        copy_img = archive.read(f"{SAMPLE_ROOT_NAME}/test/loading-bay-copy/image.jpg")
+        entrance_img = archive.read(f"{SAMPLE_ROOT_NAME}/test/entrance/image.jpg")
         assert train_img == copy_img
         assert train_img != entrance_img
+
+
+@pytest.mark.parametrize(
+    ("folder", "label", "author", "size"),
+    [
+        ("train/loading-bay", "forklift", "AlfvanBeem", (960, 722)),
+        ("test/loading-bay-copy", "forklift", "AlfvanBeem", (960, 722)),
+        ("test/entrance", "pallet", "ProjectManhattan", (960, 540)),
+    ],
+)
+def test_warehouse_photo_and_box_match_the_sidecar(
+    folder: str, label: str, author: str, size: tuple[int, int]
+) -> None:
+    """Every shipped JPEG is intact, attributed, and paired with an in-bounds example."""
+    prefix = f"{SAMPLE_ROOT_NAME}/{folder}"
+    with zipfile.ZipFile(ROOT / SAMPLE_ARCHIVE_REL) as archive:
+        payload = archive.read(f"{prefix}/image.jpg")
+        sidecar = json.loads(archive.read(f"{prefix}/annotations.json"))
+    source = sidecar["photo"]
+    assert source["author"] == author
+    assert source["source"].startswith("https://commons.wikimedia.org/wiki/File:")
+    assert source["license"] == "https://creativecommons.org/publicdomain/zero/1.0/"
+    assert source["sha256"] == hashlib.sha256(payload).hexdigest()
+    assert payload == (ROOT / "docs/samples/warehouse" / f"{label}.jpg").read_bytes()
+    with Image.open(io.BytesIO(payload)) as image:
+        image.load()
+        assert image.format == "JPEG"
+        assert image.size == size == (sidecar["width"], sidecar["height"])
+    (annotation,) = sidecar["annotations"]
+    assert annotation["category"] == label
+    x, y, width, height = annotation["bbox"]
+    assert 0 <= x < x + width <= size[0]
+    assert 0 <= y < y + height <= size[1]
+
+
+def test_warehouse_sample_rejects_unverified_photo(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Do not ship stale coordinates or credits if a source photo changes."""
+    (tmp_path / "forklift.jpg").write_bytes(b"replaced photo")
+    monkeypatch.setattr(samples, "_PHOTOS", tmp_path)
+    with pytest.raises(ValueError, match="Unexpected photo contents for forklift"):
+        build_warehouse_sample_zip_bytes()
 
 
 def test_build_site_publishes_sample_archive_lastmod_and_case_study_links(tmp_path: Path) -> None:
@@ -204,6 +229,9 @@ def test_build_site_publishes_sample_archive_lastmod_and_case_study_links(tmp_pa
         assert f'src="/datakeel/assets/images/dataset-import-{img_suffix}.png"' in page
         assert f'src="/datakeel/assets/images/dataset-delivery-{img_suffix}.png"' in page
         assert "directory-leakage-v1" in page
+        assert "train/loading-bay/image.jpg" in page
+        assert "test/loading-bay-copy/image.jpg" in page
+        assert "train/loading-bay/image.png" not in page
 
     article_ld = next(
         item for item in _extract_json_ld(en_delivery) if item.get("@type") == "TechArticle"
@@ -224,6 +252,8 @@ def test_build_site_publishes_sample_archive_lastmod_and_case_study_links(tmp_pa
     assert f"{base_url}zh/docs/dataset-delivery/" in llms_txt
     assert sample_url in llms_full
     assert "directory-leakage-v1" in llms_full
+    assert "train/loading-bay/image.jpg" in llms_full
+    assert "test/loading-bay-copy/image.jpg" in llms_full
 
 
 def test_mcp_server_manifest_matches_readme_verification_marker() -> None:
