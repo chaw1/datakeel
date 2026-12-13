@@ -32,7 +32,7 @@ def seeded(db: Database, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tup
     """Provide the seeded test fixture."""
     source = tmp_path / "generated.txt"
     source.write_text("Generated example with sample@example.org contact.", encoding="utf-8")
-    monkeypatch.setattr(module, "generate_samples", lambda _directory: [source])
+    monkeypatch.setattr(module, "write_field_notes", lambda _directory: [source])
     return module.seed_demo(db)
 
 

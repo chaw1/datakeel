@@ -20,15 +20,16 @@ Datakeel 可离线评估分类标签、二维目标框与文本片段。导入�
       {
         "sample_id": "file-id",
         "annotator_id": "reviewer-amber",
-        "labels": ["clear"],
-        "boxes": [{"category": "beacon", "x1": 20, "y1": 20, "x2": 40, "y2": 40}],
-        "spans": [{"category": "beacon_name", "start": 7, "end": 12}],
-        "image_width": 128,
-        "image_height": 96,
-        "text_length": 29
+        "labels": ["bow_up"],
+        "boxes": [{"category": "boat", "x1": 140, "y1": 83, "x2": 180, "y2": 158}],
+        "spans": [{"category": "marina_name", "start": 7, "end": 12}],
+        "attributes": {"note": "Marina Aster, berth 00.", "crop_x": 293, "crop_y": 43},
+        "image_width": 320,
+        "image_height": 240,
+        "text_length": 23
       }
     ],
-    "exclusive_label_groups": [["clear", "restricted"]],
+    "exclusive_label_groups": [["bow_up", "bow_down"]],
     "near_duplicates": [{"sample_id": "file-id", "other_sample_id": "other-file-id"}],
     "iou_threshold": 0.5,
     "label_mode": "auto",
@@ -109,9 +110,13 @@ Export rework lists as CSV or JSON. Import the repaired panel with `rework_of` p
 
 ## Offline demonstration / 离线演示
 
-The normal `uv run datakeel demo` includes **Aster harbor · annotation quality demo**: 24 fictional harbor images with generated notes, three reviewers, classification/boxes/spans and planted errors that produce ten finding types (19 findings). An AQL 6.5 plan (lot 24, letter C, arrow to D: n=8, Ac=1, Re=2) samples two flagged units, which the generated reviewer confirms, so the approved inspection rejects the batch. Because file identities are generated at import, the demo uses the first seed from 26 whose sample shows exactly two flagged units that the rework revision changes (a near-duplicate conflict flags both samples, but the rework edits only one). The rework revision corrects all 19 findings, changes both rejected units and deliberately introduces one new invalid span. No model is initialized.
+Run `uv run datakeel demo` and open **Aster harbor · aerial annotation quality demo**. The 24 samples come from [one marina photograph by Enrapture Media](https://commons.wikimedia.org/wiki/File:Aerial_view_of_a_marina_%28Unsplash%29.jpg) ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)). Each 320 × 240 tile focuses on one boat. The 23 distinct views overlap. The demo repeats `harbor-06.png` as `harbor-07.png` with a conflicting bow direction.
 
-普通演示包含 **Aster harbor · annotation quality demo**：24 张虚构港口图及生成文字，三名标注员，分类、框和片段，埋入的错误产生十类共 19 条疑似。按 AQL 6.5 抽检（批量 24，字码 C 按箭头取 D：n=8，Ac=1，Re=2），抽中两件有疑似的样本并确认不合格，签批后判定拒收。文件身份在导入时生成，演示取从 26 起第一个恰好抽中两件疑似样本、且这两件都在返工中被改动的种子（近重复冲突会标出两边样本，返工只改其中一边）。返工修正全部 19 条疑似、改动了两件不合格样本，并故意引入一条新的片段错误，全程不初始化模型。
+Three simulated reviewers classify the central boat’s bow as pointing up or down, draw a box around that boat and mark the fictional marina name in `attributes.note`. Add `attributes.crop_x` and `attributes.crop_y` to the box coordinates to locate the boat in the bundled 1920 × 1253 photograph. The planted errors produce ten finding types (19 findings). An AQL 6.5 plan (lot 24, letter C, arrow to D: n=8, Ac=1, Re=2) samples two flagged units, which the generated reviewer confirms, so the approved inspection rejects the batch. Because file identities are generated at import, the demo uses the first seed from 26 whose sample shows exactly two flagged units that the rework revision changes (a near-duplicate conflict flags both samples, but the rework edits only one). The rework revision corrects all 19 findings, changes both rejected units and deliberately introduces one new invalid span. No model is initialized.
+
+启动 `uv run datakeel demo` 后打开 **Aster harbor · aerial annotation quality demo**。24 个样本均来自 [Enrapture Media 拍摄的一张码头航拍照片](https://commons.wikimedia.org/wiki/File:Aerial_view_of_a_marina_%28Unsplash%29.jpg)（[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)）。23 张不同的 320 × 240 切片可以重叠，每张以一艘船为中心。演示把 `harbor-06.png` 复制为 `harbor-07.png` 并故意标上相反的船头朝向。
+
+三名模拟标注员判断中央船只的船头朝上还是朝下，框出这艘船，并在 `attributes.note` 的文字中标记虚构的码头名称。把 `attributes.crop_x` 和 `attributes.crop_y` 分别加到框的横纵坐标上，即可定位到随包附带的 1920 × 1253 航拍图。预置的错误产生十类共 19 条疑似。按 AQL 6.5 抽检（批量 24，字码 C 按箭头取 D：n=8，Ac=1，Re=2），抽中两件有疑似的样本并确认不合格，签批后判定拒收。文件身份在导入时生成，演示取从 26 起第一个恰好抽中两件疑似样本、且这两件都在返工中被改动的种子（近重复冲突会标出两边样本，返工只改其中一边）。返工修正全部 19 条疑似、改动了两件不合格样本，并故意引入一条新的片段错误，全程不初始化模型。
 
 Generate portable panels only:
 

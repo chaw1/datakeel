@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
 
 // Optional independent paired fixture, imported without scheduling extraction.
-// Keep it separate from the canonical 1,000-sample demo and its three review runs.
+// Keep it separate from the street photography demo and its three review runs.
 export async function extractionSmoke({
   page,
   json,

@@ -45,7 +45,7 @@ export async function refinementSmoke({ page, json, screenshot, checks }) {
   assert.ok(paired);
   const files = await json(`/api/datasets/${paired.id}/files`);
   const file = files.find(
-    (item) => item.filename === "val/scene-0817/image.png",
+    (item) => item.filename === "val/quebec-winter/image.jpg",
   );
   assert.ok(file);
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -124,7 +124,7 @@ export async function refinementSmoke({ page, json, screenshot, checks }) {
           ),
         );
         assert.ok(
-          neighbors.some((card) => card.name === "scene-0817/image.png"),
+          neighbors.some((card) => card.name === "quebec-winter/image.jpg"),
         );
         assert.ok(neighbors.every((card) => !card.name.startsWith("val/")));
       }

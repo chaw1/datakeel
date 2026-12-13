@@ -48,10 +48,9 @@ def _publish(db: Database, definition: DataAssetDefinition) -> DataAsset:
     return get_asset(db, asset_id)
 
 
-def seed_asset_demo(db: Database, dataset_id: str) -> tuple[DataAsset, ...]:
-    """Keep six idempotent cards across all classifications without issuing hidden grants."""
-    definitions: tuple[tuple[AssetRef, str, str, AssetClassification], ...] = (
-        (AssetRef(asset_id=dataset_id), "生成样本数据集", "Generated sample dataset", "public"),
+def _demo_cards(dataset_id: str) -> tuple[tuple[AssetRef, str, str, AssetClassification], ...]:
+    return (
+        (AssetRef(asset_id=dataset_id), "街景照片与笔记", "Street photos and notes", "public"),
         (
             AssetRef(asset_type="table", asset_id="ecommerce/main/orders"),
             "终端订单表",
@@ -83,6 +82,10 @@ def seed_asset_demo(db: Database, dataset_id: str) -> tuple[DataAsset, ...]:
             "public",
         ),
     )
+
+
+def seed_asset_demo(db: Database, dataset_id: str) -> tuple[DataAsset, ...]:
+    """Keep six idempotent cards across all classifications without issuing hidden grants."""
     return tuple(
         _publish(
             db,
@@ -94,14 +97,24 @@ def seed_asset_demo(db: Database, dataset_id: str) -> tuple[DataAsset, ...]:
                 classification=classification,
                 tags=("asset-demo", "enterprise"),
                 synonyms=(name_en, f"企业{name}"),
-                description="完全生成的企业样例; 口径来自登记指标, 卡片不包含真实业务数据。",
-                scenarios=("经营分析", "授权流程演示"),
+                description=(
+                    "八张 CC0 街景照片与随附笔记。两份空白记录供质检。"
+                    if target.asset_type == "dataset"
+                    else "完全生成的企业样例; 口径来自登记指标, 卡片不包含真实业务数据。"
+                ),
+                scenarios=("图片质检",)
+                if target.asset_type == "dataset"
+                else ("经营分析", "授权流程演示"),
                 instructions=(
                     "申请使用时填写操作人和用途, 选择查询/导出/下载范围及期限; "
                     "获批后以同一操作人使用。"
                 ),
-                sample="区域: 示例区域; 金额: 100(合成、脱敏样例)。",
+                sample=(
+                    "quebec-winter.jpg"
+                    if target.asset_type == "dataset"
+                    else "区域: 示例区域; 金额: 100(合成、脱敏样例)。"
+                ),
             ),
         )
-        for target, name, name_en, classification in definitions
+        for target, name, name_en, classification in _demo_cards(dataset_id)
     )

@@ -1,7 +1,7 @@
 # Copyright 2026 Datakeel contributors
 # SPDX-License-Identifier: Apache-2.0
 
-"""Seed a generated demo and supervise the local API/worker processes."""
+"""Seed the offline demo and supervise the local API/worker processes."""
 
 import argparse
 import json
@@ -10,6 +10,8 @@ import subprocess
 import sys
 import time
 from contextlib import suppress
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import FrameType
 
 import httpx
@@ -35,14 +37,14 @@ from datakeel.harness.standard_cases import seed_standard_demo
 from datakeel.http import Client
 from datakeel.persistence import migrate
 from datakeel.persistence.task_queries import query_task
-from datakeel.sample import generate_samples
+from datakeel.sample_evidence.streets import write_field_notes
 from datakeel.storage.database import Database, data_dir
 from datakeel.storage.evidence_runs import extraction_report
 from datakeel.worker.queue import DatabaseQueue
 from datakeel.worker.runner import run_worker
 
 STARTUP_TIMEOUT = 60
-DEMO_NAME = "Field notes · generated demo"
+DEMO_NAME = "Field notes · street photography"
 console = Console(highlight=False)
 
 
@@ -50,16 +52,17 @@ def seed_demo(db: Database) -> tuple[str, str]:
     """Reuse or generate the fixture dataset and its idempotent pipeline task."""
     dataset = next((value for value in list_datasets(db) if value.name == DEMO_NAME), None)
     if dataset is None:
-        dataset = import_paths(
-            db,
-            DEMO_NAME,
-            generate_samples(data_dir() / "sample-data"),
-            {
-                "description": "200 generated images and 200 generated text observations.",
-                "license": "https://spdx.org/licenses/Apache-2.0.html",
-                "creator": "Datakeel sample generator",
-            },
-        )
+        with TemporaryDirectory(prefix="field-notes-", dir=data_dir()) as folder:
+            dataset = import_paths(
+                db,
+                DEMO_NAME,
+                write_field_notes(Path(folder)),
+                {
+                    "description": "Eight street photographs with field notes, two left blank.",
+                    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+                    "creator": "Photo credits in datakeel/assets/streets/catalog.json",
+                },
+            )
     return dataset.id, DatabaseQueue(db).submit(dataset.id, f"demo:{dataset.id}:v1")
 
 
@@ -147,7 +150,7 @@ def _serve(
         console.print(f"API: {base}/api/docs\nPage: {base}/", markup=False)
         _wait_ready(db, task_id, base, children, time.monotonic(), evidence_task_id)
         elapsed = time.monotonic() - started
-        console.print(f"Demo COMPLETED: 400 source files in {elapsed:.2f}s. Press Ctrl+C to stop.")
+        console.print(f"Demo COMPLETED in {elapsed:.2f}s. Press Ctrl+C to stop.")
         if evidence_task_id is not None:
             console.print(extraction_report(db, evidence_task_id).model_dump_json(), markup=False)
         while all(child.poll() is None for child in children):
@@ -181,7 +184,7 @@ def _enterprise_documents(db: Database) -> CaseFixture:
 def _annotation_demo(db: Database, args: argparse.Namespace) -> AnnotationDemoSummary | None:
     if getattr(args, "legacy_only", False):
         return None
-    return seed_annotation_qa_demo(db, data_dir() / "annotation-qa-samples")
+    return seed_annotation_qa_demo(db, data_dir() / "aerial-annotation-qa-samples")
 
 
 def demo(args: argparse.Namespace) -> None:

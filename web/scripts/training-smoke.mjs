@@ -10,8 +10,10 @@ import {
 export async function trainingSmoke({ page, json, screenshot, checks }) {
   const origin = new URL(page.url()).origin;
   const datasets = await json("/api/datasets");
-  const dataset = datasets.find((item) => item.metadata.annotation_qa_demo);
-  assert.ok(dataset, "The generated annotation dataset exists");
+  const dataset = datasets.find(
+    (item) => item.name === "Aster harbor · aerial annotation quality demo",
+  );
+  assert.ok(dataset, "The aerial boat annotation dataset exists");
   const versions = await json(`/api/datasets/${dataset.id}/versions`);
   const version = versions[0];
   assert.ok(version);

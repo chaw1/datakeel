@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 export async function annotationTour({ page, base, api, capture, report }) {
   const datasets = await api("/api/datasets");
   const dataset = datasets.find(
-    (item) => item.metadata.annotation_qa_demo === true,
+    (item) =>
+      item.name === "Aster harbor · aerial annotation quality demo" &&
+      item.metadata.annotation_qa_demo === true,
   );
-  assert.ok(dataset, "The generated annotation dataset must exist");
+  assert.ok(dataset, "The aerial boat annotation dataset must exist");
   await page.goto(
     `${base.origin}/#/object/dataset/${encodeURIComponent(dataset.id)}?tab=annotation-quality`,
   );
@@ -27,7 +29,7 @@ export async function annotationTour({ page, base, api, capture, report }) {
   assert.match(text, /新引入问题\s*1\s/);
   await capture(
     "21-annotation-quality",
-    "打开虚构港口数据集的标注质量，核对三人一致性、抽检历史与返工对比",
+    "打开港口航拍切片的标注质量，核对三人一致性、抽检历史与返工对比",
     { datasetId: dataset.id },
     panel,
   );

@@ -1,4 +1,4 @@
-// Exercise the documented tour against a fresh, generated loopback demo.
+// Exercise the documented tour against a fresh, offline loopback demo.
 // npm run smoke:tour -- http://127.0.0.1:8773 [images-directory] [report-directory]
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -122,7 +122,7 @@ async function capture(name, action, evidence = {}, focus) {
   assert.doesNotMatch(
     text,
     privateText,
-    "Screenshots contain only public generated data",
+    "Screenshots contain only public demo data",
   );
   assert.doesNotMatch(text, /\bP[1-6]\b/, "No internal phase labels in the UI");
   const filename = `${name}.jpg`;
@@ -164,7 +164,7 @@ async function ready() {
       return tasks;
     await delay(500);
   }
-  throw new Error("The fresh generated demo did not finish initializing");
+  throw new Error("The fresh offline demo did not finish initializing");
 }
 try {
   const tasks = await ready();
@@ -184,7 +184,9 @@ try {
     "The metric must start with its generated definition",
   );
   const dataset = datasets.find(
-    (item) => item.metadata.evidence_samples === true,
+    (item) =>
+      item.name === "Street crossings · evidence demo" &&
+      item.metadata.evidence_samples === true,
   );
   assert.ok(dataset);
   report.fixture = {

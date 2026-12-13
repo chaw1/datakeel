@@ -252,7 +252,7 @@ export async function datasheetSmoke({ page, json, screenshot, checks }) {
   const origin = new URL(page.url()).origin;
   const datasets = await json("/api/datasets");
   const paired = datasets.find(
-    (item) => item.name === "Paired scenes · evidence demo",
+    (item) => item.name === "Street crossings · evidence demo",
   );
   const image = datasets.find((item) => item.metadata.image_kg_samples);
   assert.ok(paired && image, "Evidence and image graph demos must exist");

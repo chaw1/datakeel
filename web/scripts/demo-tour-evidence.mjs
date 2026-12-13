@@ -27,7 +27,7 @@ export async function evidenceTour({
   let result = await queryAfter(() =>
     page.getByRole("button", { name: "查找行人标注缺口", exact: true }).click(),
   );
-  const filename = "val/scene-0817/image.png";
+  const filename = "val/quebec-winter/image.jpg";
   let sample = result.items.find((item) => item.filename === filename);
   let pageNumber = 1;
   while (!sample && result.next_cursor) {
@@ -37,7 +37,7 @@ export async function evidenceTour({
     pageNumber++;
     sample = result.items.find((item) => item.filename === filename);
   }
-  assert.ok(sample, "The canonical generated sample must be present");
+  assert.ok(sample, "The winter street photograph must be present");
   await page
     .getByRole("button", { name: `查看 ${filename}`, exact: true })
     .click();
@@ -56,7 +56,7 @@ export async function evidenceTour({
   await dialog.locator(".assertion-review-card").first().waitFor();
   await capture(
     "02a-evidence-overview",
-    "打开 scene-0817，查看标注图、caption、审核断言与来源事件",
+    "打开 quebec-winter，查看标注图、caption、审核断言与来源事件",
     { filename, pageNumber },
   );
   const card = dialog.getByRole("article", {
@@ -85,7 +85,7 @@ export async function evidenceTour({
   );
   await capture(
     "02-evidence-review",
-    "查找行人标注缺口，打开 scene-0817，定位并接受 mentions 断言",
+    "查找行人标注缺口，打开 quebec-winter，定位并接受 mentions 断言",
     { filename, pageNumber, assertionId: assertion.id, runId: reviewRun.id },
   );
   await dialog.press("Escape");

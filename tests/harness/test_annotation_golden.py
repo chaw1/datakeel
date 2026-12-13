@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from datakeel.dataset_store.dataset_service import get_dataset, import_paths, resolve_download
 from datakeel.harness.annotation_cases import seed_annotation_qa_demo
 from datakeel.harness.cases import load_cases
 from datakeel.harness.execution import run_case
@@ -54,6 +55,28 @@ def test_demo_import_reuses_saved_revisions_and_signed_inspection(
     comparison = overview.batches[0].comparison
     assert comparison is not None
     assert (comparison.inspection_defects, comparison.inspection_defects_changed) == (2, 2)
+
+
+def test_aerial_demo_preserves_legacy_data_and_binds_findings_to_tiles(
+    db: Database, tmp_path: Path
+) -> None:
+    """Upgrading a workspace must not bind new annotation coordinates to old placeholders."""
+    old = tmp_path / "legacy.txt"
+    old.write_text("Legacy demo")
+    legacy = import_paths(db, "Aster harbor · annotation quality demo", [old])
+    summary = seed_annotation_qa_demo(db, tmp_path / "aerial")
+    assert summary.dataset_id != legacy.id
+    assert get_dataset(db, legacy.id).file_count == 1
+    dataset = get_dataset(db, summary.dataset_id)
+    assert dataset.name == "Aster harbor · aerial annotation quality demo"
+    assert dataset.file_count == 24
+    overview = get_annotation_quality(db, summary.dataset_id, summary.version_id)
+    reworked, initial = overview.batches
+    assert len(initial.result.findings) == 19
+    (regression,) = reworked.result.findings
+    tile = resolve_download(db, dataset.id, regression.sample_id, summary.version_id)
+    assert tile.filename == "harbor-12.png"
+    assert tile.path.read_bytes() == (tmp_path / "aerial" / tile.filename).read_bytes()
 
 
 def test_generator_cli_imports_only_explicit_local_database(

@@ -63,10 +63,12 @@ datakeel/
     harness/                # 二期：trace、成本、golden runner
     mcp/                    # 二期：FastMCP server
     cli.py                  # `datakeel demo | api | worker | migrate`
+    assets/streets/         # 随包街景照片及来源、许可、标注清单
+    assets/harbor/          # 随包码头航拍照片与来源、许可说明
     web_dist/               # web/ 的构建产物（提交入库，含 .source-hash）
   web/                      # React 前端（Vite 源码）
   contracts/                # semantic/*.yaml、operator manifest、golden 语料
-  examples/sample-data/     # 200 图 + 200 文本样例（可再生成，不进 LFS）
+  examples/sample-data/     # examples.generate 默认生成 1,000 个合成评测样本及 gold.json
   tests/
   docs/
 ```

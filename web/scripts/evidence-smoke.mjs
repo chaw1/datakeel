@@ -36,7 +36,7 @@ export async function evidenceSmoke({ page, json, post, screenshot, checks }) {
       .getByRole("link", { name: "Evidence", exact: true })
       .click(),
   );
-  assert.equal(initial.total, 1000);
+  assert.equal(initial.total, 22);
   assert.equal(lastQuery.sort, "review");
   await page.evaluate(() => globalThis.document.fonts.ready);
   async function measureSamples() {
@@ -96,8 +96,31 @@ export async function evidenceSmoke({ page, json, post, screenshot, checks }) {
     ),
   );
   await setSmokeViewport(page, originalViewport);
+  // Only the unfiltered collection crosses a page boundary in the photo demo.
+  const checked = page
+    .locator(".evidence-sample-row")
+    .first()
+    .getByRole("checkbox");
+  await checked.check();
+  await page
+    .getByRole("button", { name: "Create version", exact: true })
+    .waitFor();
   const secondReviewPage = await queryAfter(() =>
     page.getByRole("button", { name: "Next page", exact: true }).click(),
+  );
+  assert.equal(
+    await page
+      .getByRole("button", { name: "Create version", exact: true })
+      .count(),
+    0,
+  );
+  const restoredPage = await queryAfter(() =>
+    page.getByRole("button", { name: "Previous page", exact: true }).click(),
+  );
+  assert.equal(await checked.isChecked(), false);
+  assert.deepEqual(
+    restoredPage.items.map((item) => item.filename),
+    initial.items.map((item) => item.filename),
   );
   const reviewRanks = [...initial.items, ...secondReviewPage.items].map(
     (item) => [
@@ -145,14 +168,14 @@ export async function evidenceSmoke({ page, json, post, screenshot, checks }) {
       .getByRole("button", { name: "Find pedestrian annotation gaps" })
       .click(),
   );
-  assert.equal(example.total, 47);
+  assert.equal(example.total, 5);
   assert.ok(
     example.items.every(
       (item) => item.split === "val" && item.near_duplicates.length,
     ),
   );
   const table = page.getByRole("table", { name: "Evidence results" });
-  const fixedFilename = "val/scene-0817/image.png";
+  const fixedFilename = "val/quebec-winter/image.jpg";
   let selectedPage = example;
   let first = selectedPage.items.find(
     (item) => item.filename === fixedFilename,
@@ -167,7 +190,7 @@ export async function evidenceSmoke({ page, json, post, screenshot, checks }) {
   }
   assert.ok(
     first,
-    "The fixed scene-0817 sample must belong to the 47 canonical annotation gaps",
+    "The fixed quebec-winter sample must belong to the five canonical annotation gaps",
   );
   const firstRow = table.locator("tbody tr").filter({
     has: page.getByRole("button", {
@@ -272,28 +295,9 @@ export async function evidenceSmoke({ page, json, post, screenshot, checks }) {
   await screenshot("evidence-filtered");
   await screenshot("evidence-page-viewport", false);
   checks.push(
-    "47-item canonical val/person/annotation-gap/train-neighbor filter, versioned image, NFC highlights, nonzero overlay, sources, quality and three actions",
+    "five-item canonical val/person/annotation-gap/train-neighbor filter, versioned image, NFC highlights, nonzero overlay, sources, quality and three actions",
   );
 
-  await firstRow.getByRole("checkbox").check();
-  const nextAvailable = await page
-    .getByRole("button", { name: "Next page", exact: true })
-    .isEnabled();
-  const away = nextAvailable ? "Next page" : "Previous page";
-  const back = nextAvailable ? "Previous page" : "Next page";
-  await queryAfter(() =>
-    page.getByRole("button", { name: away, exact: true }).click(),
-  );
-  assert.equal(
-    await page
-      .getByRole("button", { name: "Create version", exact: true })
-      .count(),
-    0,
-  );
-  await queryAfter(() =>
-    page.getByRole("button", { name: back, exact: true }).click(),
-  );
-  await firstRow.waitFor();
   const detailResponse = page.waitForResponse((response) =>
     response
       .url()
@@ -625,7 +629,7 @@ export async function evidenceSmoke({ page, json, post, screenshot, checks }) {
       .getByRole("button", { name: "Remove Maximum quality", exact: true })
       .click(),
   );
-  assert.equal(recovered.total, 47);
+  assert.equal(recovered.total, 5);
   assert.equal(
     await page
       .getByRole("combobox", { name: "Caption concept", exact: true })
@@ -646,13 +650,13 @@ export async function evidenceSmoke({ page, json, post, screenshot, checks }) {
       .getByRole("spinbutton", { name: "Maximum quality", exact: true })
       .fill("0"),
   );
-  assert.equal(corrupt.total, 10);
+  assert.equal(corrupt.total, 1);
   assert.equal(await table.locator(".evidence-image > img").count(), 0);
   assert.equal(
     await table
       .getByRole("img", { name: "Image unavailable", exact: true })
       .count(),
-    10,
+    1,
   );
   await screenshot("evidence-corrupt-placeholders");
   await page
@@ -660,7 +664,7 @@ export async function evidenceSmoke({ page, json, post, screenshot, checks }) {
     .selectOption("zh");
   await screenshot("evidence-zh");
   checks.push(
-    "unknown remains visibly distinct; ten corrupt images use honest placeholders without failed requests; evidence labels translate to Chinese",
+    "unknown remains visibly distinct; one interrupted upload uses an honest placeholder without failed requests; evidence labels translate to Chinese",
   );
   await page
     .getByRole("combobox", { name: /^(Language|语言)$/ })
@@ -719,7 +723,7 @@ export async function evidenceSmoke({ page, json, post, screenshot, checks }) {
   );
   await screenshot("evidence-empty-data");
   checks.push(
-    "Three genuine empty states have actionable entries: impossible filters remove one condition and recover 47 samples; unpaired legacy data explains required inputs and provides the real local paired importer; an API-created empty dataset links to the data library",
+    "Three genuine empty states have actionable entries: impossible filters remove one condition and recover five samples; unpaired legacy data explains required inputs and provides the real local paired importer; an API-created empty dataset links to the data library",
   );
   return {
     density,

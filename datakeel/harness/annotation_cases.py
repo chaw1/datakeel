@@ -33,7 +33,7 @@ from datakeel.storage.annotation_sampling import create_sampling_plan, select_sa
 from datakeel.storage.annotation_store import get_annotation_quality, import_annotations
 from datakeel.storage.database import Database
 
-ANNOTATION_DEMO_NAME = "Aster harbor · annotation quality demo"
+ANNOTATION_DEMO_NAME = "Aster harbor · aerial annotation quality demo"
 DEMO_AQL = 6.5
 DEMO_DEFECTS = 2
 
@@ -140,7 +140,12 @@ def _demo_dataset(db: Database, samples: AnnotationQASamples) -> DatasetView:
         list(samples.paths),
         {
             "annotation_qa_demo": True,
-            "description": "Fictional harbor images with generated notes and three reviewers.",
+            "creator": "Enrapture Media",
+            "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+            "description": (
+                "Aerial boat tiles with simulated notes and three reviewers. "
+                "Photograph by Enrapture Media (CC0)."
+            ),
         },
     )
 

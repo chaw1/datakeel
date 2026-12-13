@@ -108,9 +108,11 @@ export async function prepareFixture(api) {
   }
   const datasets = await api.json("/api/datasets");
   const dataset = datasets.find(
-    (item) => item.metadata.evidence_samples === true,
+    (item) =>
+      item.name === "Street crossings · evidence demo" &&
+      item.metadata.evidence_samples === true,
   );
-  assert.ok(dataset, "The generated evidence demo is required");
+  assert.ok(dataset, "The street photography demo is required");
   const [files, pending, table, metric] = await Promise.all([
     api.json(`/api/datasets/${dataset.id}/files`),
     api.json("/api/approvals"),
@@ -124,7 +126,7 @@ export async function prepareFixture(api) {
   const reusedPlan = Boolean(plan);
   if (!plan) {
     const file =
-      files.find((item) => item.filename === "val/scene-0817/image.png") ??
+      files.find((item) => item.filename === "val/quebec-winter/image.jpg") ??
       files[0];
     assert.ok(file, "Prepare needs one genuine demo file");
     plan = await api.prepare({

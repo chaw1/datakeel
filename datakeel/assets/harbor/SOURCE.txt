@@ -1,0 +1,15 @@
+Aerial view of a marina — Enrapture Media, 24 May 2017
+https://commons.wikimedia.org/wiki/File:Aerial_view_of_a_marina_(Unsplash).jpg
+https://unsplash.com/photos/PR_LKkOiaUQ
+
+Wikimedia Commons records this photograph under CC0 1.0 Universal.
+The original was published before Unsplash changed its license on 5 June 2017.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+marina.jpg is the unmodified 1920 × 1253 JPEG preview supplied by Wikimedia.
+https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Aerial_view_of_a_marina_%28Unsplash%29.jpg/1920px-Aerial_view_of_a_marina_%28Unsplash%29.jpg
+SHA-256 4314a508ba1d76c7febe274e68eb5a9d5a98b0dfbe9a9969ad200c381ea0589a
+
+The offline demonstration extracts 23 overlapping views of individual boats.
+It intentionally repeats one view for a label conflict. Aster is a fictional
+marina name. The notes, reviewer identities and quality issues are simulated.

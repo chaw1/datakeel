@@ -61,7 +61,7 @@ def supervised(db: Database, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     """Provide the supervised test fixture."""
     source = tmp_path / "generated.txt"
     source.write_text("Generated observation", encoding="utf-8")
-    monkeypatch.setattr(module, "generate_samples", lambda _directory: [source])
+    monkeypatch.setattr(module, "write_field_notes", lambda _directory: [source])
     monkeypatch.setattr(module, "Database", lambda: db)
     previous_handlers = []
     monkeypatch.setattr(module.signal, "signal", lambda *_args: previous_handlers.append(_args))

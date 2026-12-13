@@ -21,8 +21,10 @@ export async function labelingSmoke({ page, json, post, screenshot, checks }) {
     return run.receipt.quality.details;
   }
   const datasets = await json("/api/datasets");
-  const source = datasets.find((item) => /^Aster harbor/.test(item.name));
-  assert.ok(source, "The demo must include the generated harbor images");
+  const source = datasets.find(
+    (item) => item.name === "Aster harbor · aerial annotation quality demo",
+  );
+  assert.ok(source, "The demo must include the aerial boat images");
   const [version] = await json(`/api/datasets/${source.id}/versions`);
   const labels = await action("create_label_set", {
     name: "Smoke harbor labels",

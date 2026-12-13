@@ -17,7 +17,6 @@ from rich.console import Console
 
 from datakeel.core.errors import ExecutionError
 from datakeel.dataset_store.dataset_service import list_datasets
-from datakeel.sample_evidence import generate_samples
 from datakeel.storage.evidence_projection import projection_hash
 from datakeel.storage.evidence_store import record_extraction
 from tests.evidence.helpers import extraction_event
@@ -29,7 +28,6 @@ if TYPE_CHECKING:
     from tests.cli.conftest import Invoke
 
 demo_module = importlib.import_module("datakeel.cli.demo")
-evidence_module = importlib.import_module("datakeel.cli.evidence")
 
 
 def test_demo_with_evidence_reuses_sources_and_reports_complete_second_run_cache(
@@ -41,12 +39,7 @@ def test_demo_with_evidence_reuses_sources_and_reports_complete_second_run_cache
     output = StringIO()
     monkeypatch.setattr(demo_module, "Database", lambda: db)
     monkeypatch.setattr(demo_module, "console", Console(file=output, highlight=False))
-    monkeypatch.setattr(demo_module, "generate_samples", lambda _directory: [source])
-    monkeypatch.setattr(
-        evidence_module,
-        "generate_samples",
-        lambda directory, **_kwargs: generate_samples(directory, 20),
-    )
+    monkeypatch.setattr(demo_module, "write_field_notes", lambda _directory: [source])
     demo_module.demo(argparse.Namespace(once=True, legacy_only=False))
     first = json.loads(output.getvalue())
     output.seek(0)
@@ -66,9 +59,13 @@ def test_demo_with_evidence_reuses_sources_and_reports_complete_second_run_cache
         if item.id == second["enterprise_documents"]["dataset_id"]
     )
     assert documents.file_count == 6
-    assert first["evidence"]["inputs"] == 100
-    assert first["evidence"]["extracted"] == 100
-    assert second["evidence"]["skipped_cached"] == 100
+    assert first["evidence"]["inputs"] == 110
+    assert first["evidence"]["extracted"] == 109
+    assert first["evidence"]["failed"] == 1
+    assert [op["operator"] for op in first["evidence"]["operators"] if op["failed"]] == [
+        "evidence.image_phash"
+    ]
+    assert second["evidence"]["skipped_cached"] == 110
     assert second["evidence"]["extracted"] == 0
     assert {run["dataset_id"] for run in first["knowledge_graph"]} == {
         run["dataset_id"] for run in second["knowledge_graph"]

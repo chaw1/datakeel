@@ -11,7 +11,7 @@ const kinds = [
   "metric",
   "term",
 ];
-const fixedScene = "val/scene-0817/image.png";
+const fixedScene = "val/quebec-winter/image.jpg";
 
 function objectHash(kind, id, params = {}) {
   return `#/object/${kind}/${encodeURIComponent(id)}?${new URLSearchParams({ tab: "relations", ...params })}`;
@@ -140,7 +140,7 @@ export async function workspaceSmoke({ page, json, post, screenshot, checks }) {
 
   const datasets = await json("/api/datasets?include=quality");
   const paired = datasets.find(
-    (item) => item.name === "Paired scenes · evidence demo",
+    (item) => item.name === "Street crossings · evidence demo",
   );
   assert.ok(paired, "The isolated paired-scenes demo must be seeded");
   const [files, versions, quality, discovered, metric] = await Promise.all([
@@ -223,7 +223,7 @@ export async function workspaceSmoke({ page, json, post, screenshot, checks }) {
   await preview.waitFor();
   for (const run of reviewRuns)
     assert.ok((await preview.textContent()).includes(run.id));
-  await screenshot("workspace-scene-0817-three-runs-hover", false);
+  await screenshot("workspace-quebec-winter-three-runs-hover", false);
   await group.click();
   const members = page.getByRole("region", {
     name: "decide_assertions · 3 runs",
@@ -243,9 +243,9 @@ export async function workspaceSmoke({ page, json, post, screenshot, checks }) {
     ).sort(),
     reviewRuns.map((run) => run.id).sort(),
   );
-  await screenshot("workspace-scene-0817-three-runs-expanded");
+  await screenshot("workspace-quebec-winter-three-runs-expanded");
   checks.push(
-    "fixed Paired scenes val/scene-0817/image.png has exactly three genuine decide_assertions receipts; ×3 hover exposes every full ID and click expands all three members without changing evidence facts",
+    "fixed Street crossings val/quebec-winter/image.jpg has exactly three genuine decide_assertions receipts; ×3 hover exposes every full ID and click expands all three members without changing evidence facts",
   );
 
   const snapshot = await workbenchChecks({

@@ -45,7 +45,7 @@ export async function workflowJourney({
         };
   const existing = await json("/api/datasets");
   const original = existing.find(
-    (item) => item.name === "Field notes · generated demo",
+    (item) => item.name === "Field notes · street photography",
   );
   assert.ok(original);
   const originalCount = original.file_count;

@@ -86,7 +86,7 @@ export async function j2({ page, baseURL, profile }) {
   await page.goto(baseURL + "/#/evidence");
   const dataset = page.getByRole("combobox", { name: "Evidence dataset" });
   const [datasetId] = await dataset.selectOption({
-    label: "Paired scenes · evidence demo",
+    label: "Street crossings · evidence demo",
   });
   const initialResults = page
     .locator(".evidence-results-heading")
@@ -101,7 +101,7 @@ export async function j2({ page, baseURL, profile }) {
     datasetId,
   );
   await page
-    .getByRole("button", { name: /^Inspect .*\.png$/ })
+    .getByRole("button", { name: /^Inspect val\/quebec-winter\/image\.jpg$/ })
     .first()
     .click();
   const detail = page.getByRole("dialog", { name: "Sample evidence details" });
@@ -117,7 +117,7 @@ export async function j2({ page, baseURL, profile }) {
   await panel.getByText("Slice saved.", { exact: true }).waitFor();
 
   await page.reload();
-  await dataset.selectOption({ label: "Paired scenes · evidence demo" });
+  await dataset.selectOption({ label: "Street crossings · evidence demo" });
   await initialResults.waitFor({ timeout: 90000 });
   await openEvidenceFilters(filters, profile);
   assert.equal(
@@ -152,7 +152,7 @@ export async function j2({ page, baseURL, profile }) {
 export async function j3({ page, baseURL }) {
   await page.goto(baseURL + "/#/quality");
   const row = page.getByRole("row", {
-    name: /Aster harbor · annotation quality demo/,
+    name: /Aster harbor · aerial annotation quality demo/,
   });
   const open = row.getByRole("link", { name: "Details", exact: true });
   const qualityURL = new URL(await open.getAttribute("href"), page.url());

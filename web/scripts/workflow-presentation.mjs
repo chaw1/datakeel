@@ -1,4 +1,4 @@
-// Verify bilingual workflow summaries against a fresh, generated loopback demo.
+// Verify bilingual workflow summaries against a fresh, offline loopback demo.
 // node scripts/workflow-presentation.mjs http://127.0.0.1:8773 output-directory
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";

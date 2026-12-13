@@ -1,0 +1,451 @@
+[
+  {
+    "name": "barcelona",
+    "author": "Levi Meir Clancy",
+    "source": "https://commons.wikimedia.org/wiki/File:Pedestrians_crossing_the_street_in_Barcelona_DSF0993.jpg",
+    "license": "CC0-1.0",
+    "thumbnail": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Pedestrians_crossing_the_street_in_Barcelona_DSF0993.jpg/{width}px-Pedestrians_crossing_the_street_in_Barcelona_DSF0993.jpg",
+    "files": [
+      {
+        "width": 960,
+        "height": 640,
+        "sha256": "2c04886c568382cb264bc26db3596ba6b9ec4acafe3ad2c6dc42d60b43a2fa93"
+      },
+      {
+        "width": 330,
+        "height": 220,
+        "sha256": "6f39cbe019d348046529527ac5ba477fa936b707c3f9a0918515bfa0215093e3"
+      },
+      {
+        "width": 500,
+        "height": 333,
+        "sha256": "d7f4934c13e605bbb88906638c40c3a55481e81fe90ea9e47d95f34bb12b3933"
+      }
+    ],
+    "caption": "Pedestrians cast long shadows on the crossing in Barcelona.",
+    "cars": [],
+    "persons": [
+      [
+        202,
+        207,
+        46,
+        97
+      ],
+      [
+        403,
+        235,
+        32,
+        83
+      ],
+      [
+        487,
+        316,
+        40,
+        104
+      ],
+      [
+        367,
+        422,
+        51,
+        95
+      ],
+      [
+        445,
+        415,
+        49,
+        98
+      ],
+      [
+        698,
+        332,
+        47,
+        91
+      ]
+    ],
+    "validation": "missing-sidecar"
+  },
+  {
+    "name": "bus-stop",
+    "author": "Junoyun",
+    "source": "https://commons.wikimedia.org/wiki/File:Faixa_de_Pedestres.jpg",
+    "license": "CC0-1.0",
+    "thumbnail": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/Faixa_de_Pedestres.jpg/{width}px-Faixa_de_Pedestres.jpg",
+    "files": [
+      {
+        "width": 960,
+        "height": 720,
+        "sha256": "f2a0047ab0061b928261767db6a45e55c7eac87025b28ce0cbf4cb3c5b82bc1b"
+      },
+      {
+        "width": 330,
+        "height": 247,
+        "sha256": "265c4ee4200a7dbbdd5900bfaf205e5bedee899bc11a2359f50e6b287a6a9665"
+      },
+      {
+        "width": 500,
+        "height": 375,
+        "sha256": "3b7e7678620a8897dc15d84b893948f725399722b89192ceb99b2c0d921b295b"
+      }
+    ],
+    "caption": "Pedestrians wait at the curb as buses pass the crosswalk.",
+    "cars": [],
+    "persons": [
+      [
+        313,
+        413,
+        55,
+        150
+      ],
+      [
+        365,
+        419,
+        52,
+        147
+      ],
+      [
+        408,
+        407,
+        47,
+        164
+      ],
+      [
+        645,
+        421,
+        61,
+        152
+      ],
+      [
+        696,
+        433,
+        55,
+        134
+      ]
+    ],
+    "validation": "annotated"
+  },
+  {
+    "name": "crosswalk",
+    "author": "Peter Miranda",
+    "source": "https://commons.wikimedia.org/wiki/File:Pedestrians_using_crosswalk_(Unsplash).jpg",
+    "license": "CC0-1.0",
+    "thumbnail": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Pedestrians_using_crosswalk_%28Unsplash%29.jpg/{width}px-Pedestrians_using_crosswalk_%28Unsplash%29.jpg",
+    "files": [
+      {
+        "width": 960,
+        "height": 640,
+        "sha256": "d9403236b5a19257f9c1c36f44d5a8f90de3c3f2491b8fafefebb6317da0df63"
+      },
+      {
+        "width": 330,
+        "height": 220,
+        "sha256": "4a593f2c4b538634b3b5a2cd27f90debb5547f93ee5aebe97ad76b698eaed706"
+      }
+    ],
+    "caption": "A pedestrian in a tan coat crosses the street with a car in the distance.",
+    "cars": [
+      [
+        326,
+        64,
+        62,
+        48
+      ]
+    ],
+    "persons": [
+      [
+        461,
+        10,
+        137,
+        387
+      ],
+      [
+        399,
+        19,
+        96,
+        263
+      ],
+      [
+        707,
+        46,
+        38,
+        100
+      ]
+    ],
+    "validation": "omit-person"
+  },
+  {
+    "name": "kamiyacho",
+    "author": "Syced",
+    "source": "https://commons.wikimedia.org/wiki/File:Kamiya-ch%C5%8D_intersection.jpg",
+    "license": "CC0-1.0",
+    "thumbnail": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Kamiya-ch%C5%8D_intersection.jpg/{width}px-Kamiya-ch%C5%8D_intersection.jpg",
+    "files": [
+      {
+        "width": 960,
+        "height": 723,
+        "sha256": "5922a4b1604594b741f39e4c4b0391e0c0ff5fe59fc7d1a78d487e09763c1811"
+      },
+      {
+        "width": 330,
+        "height": 248,
+        "sha256": "d6197fab8b9f37f82a79c04bdb4f6a777b0a24f2d6e9c79c84dec5c0867a04f5"
+      },
+      {
+        "width": 500,
+        "height": 376,
+        "sha256": "e9f6b170ef4300b8f4341e1a1fb7fc143a6132c62cc11b381167cf92f1fce1c6"
+      }
+    ],
+    "caption": "A pedestrian waits at the intersection as cars pass the office towers.",
+    "cars": [
+      [
+        692,
+        471,
+        36,
+        22
+      ],
+      [
+        741,
+        470,
+        34,
+        26
+      ]
+    ],
+    "persons": [
+      [
+        460,
+        468,
+        11,
+        23
+      ],
+      [
+        481,
+        468,
+        11,
+        25
+      ]
+    ],
+    "validation": "omit-person"
+  },
+  {
+    "name": "quebec-autumn",
+    "author": "Wilfredor",
+    "source": "https://commons.wikimedia.org/wiki/File:Pedestrians_in_a_street%2C_Quebec_City.jpg",
+    "license": "CC0-1.0",
+    "thumbnail": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dc/Pedestrians_in_a_street%2C_Quebec_City.jpg/{width}px-Pedestrians_in_a_street%2C_Quebec_City.jpg",
+    "files": [
+      {
+        "width": 960,
+        "height": 640,
+        "sha256": "7e23ab834fa8b8de5e0b4355122522e5050c296599afb41f79047988274d48ca"
+      },
+      {
+        "width": 330,
+        "height": 220,
+        "sha256": "d1d89df4485345806b8dcb6610947d2406c39bbfbd9d7fcf8866c0452e5be697"
+      },
+      {
+        "width": 500,
+        "height": 333,
+        "sha256": "bec4239da3781e1fe880b72582c9f830caa8adac2a99ee8997595883b10993f6"
+      }
+    ],
+    "caption": "Pedestrians walk away from the camera on a sunny street.",
+    "cars": [],
+    "persons": [
+      [
+        172,
+        82,
+        197,
+        531
+      ],
+      [
+        383,
+        55,
+        187,
+        547
+      ],
+      [
+        655,
+        50,
+        139,
+        383
+      ],
+      [
+        515,
+        82,
+        93,
+        342
+      ]
+    ],
+    "validation": "annotated"
+  },
+  {
+    "name": "quebec-winter",
+    "author": "Wilfredor",
+    "source": "https://commons.wikimedia.org/wiki/File:Rue_Saint-Jean_seen_from_above_in_winter%2C_Quebec_City.jpg",
+    "license": "CC0-1.0",
+    "thumbnail": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/88/Rue_Saint-Jean_seen_from_above_in_winter%2C_Quebec_City.jpg/{width}px-Rue_Saint-Jean_seen_from_above_in_winter%2C_Quebec_City.jpg",
+    "files": [
+      {
+        "width": 960,
+        "height": 640,
+        "sha256": "f1366da24d8c396bc40af13a148beda7788ecb3a8dcd49eca79cd83ef50ddab6"
+      },
+      {
+        "width": 330,
+        "height": 220,
+        "sha256": "6512916bf816bcaee4d038ced85a220c8a318e48d3e1885f447e083543ab22a2"
+      }
+    ],
+    "caption": "A pedestrian walks on the left past cars parked along Rue Saint-Jean.",
+    "cars": [
+      [
+        312,
+        521,
+        85,
+        77
+      ],
+      [
+        353,
+        428,
+        74,
+        63
+      ],
+      [
+        460,
+        469,
+        72,
+        65
+      ]
+    ],
+    "persons": [
+      [
+        201,
+        492,
+        30,
+        65
+      ],
+      [
+        237,
+        491,
+        28,
+        67
+      ],
+      [
+        321,
+        398,
+        16,
+        52
+      ]
+    ],
+    "validation": "omit-person"
+  },
+  {
+    "name": "shibuya",
+    "author": "Asanagi",
+    "source": "https://commons.wikimedia.org/wiki/File:Shibuya_Crossing_2020-05-10.jpg",
+    "license": "CC0-1.0",
+    "thumbnail": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/Shibuya_Crossing_2020-05-10.jpg/{width}px-Shibuya_Crossing_2020-05-10.jpg",
+    "files": [
+      {
+        "width": 960,
+        "height": 720,
+        "sha256": "5164f760304a0fa779702c9faa69bf4187514d0af14a510425ce3b89c6341160"
+      },
+      {
+        "width": 330,
+        "height": 247,
+        "sha256": "acdff0bc15f549c556fc3c4cb83e406f06b603e8be9c57fdd2637eef5946be1b"
+      },
+      {
+        "width": 500,
+        "height": 375,
+        "sha256": "d6a4fe422334c5128f7f89ff3136e99024e021cf21b8114e21e991e70ae917ee"
+      }
+    ],
+    "caption": "A pedestrian steps onto the plaza as a white car waits across the junction.",
+    "cars": [
+      [
+        784,
+        477,
+        39,
+        19
+      ]
+    ],
+    "persons": [
+      [
+        643,
+        481,
+        33,
+        78
+      ],
+      [
+        762,
+        489,
+        37,
+        66
+      ],
+      [
+        699,
+        486,
+        21,
+        43
+      ],
+      [
+        246,
+        490,
+        23,
+        41
+      ]
+    ],
+    "validation": "omit-person"
+  },
+  {
+    "name": "tokyo-night",
+    "author": "Syced",
+    "source": "https://commons.wikimedia.org/wiki/File:Shibuya_Scramble_crossing.jpg",
+    "license": "CC0-1.0",
+    "thumbnail": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Shibuya_Scramble_crossing.jpg/{width}px-Shibuya_Scramble_crossing.jpg",
+    "files": [
+      {
+        "width": 960,
+        "height": 723,
+        "sha256": "733adf56c8d585cfba7c4a699d6f99c21ce1fd9efdd0b597d5877a601ae52b70"
+      },
+      {
+        "width": 330,
+        "height": 248,
+        "sha256": "4d1a14ab2c181052914ff89c4a098f4f2c2c760f557ec619b1e31dc103d9fc2a"
+      }
+    ],
+    "caption": "Pedestrians gather under the lights of Shibuya at night.",
+    "cars": [],
+    "persons": [
+      [
+        120,
+        607,
+        69,
+        115
+      ],
+      [
+        194,
+        607,
+        43,
+        98
+      ],
+      [
+        248,
+        605,
+        42,
+        81
+      ],
+      [
+        624,
+        613,
+        87,
+        109
+      ]
+    ],
+    "validation": "annotated"
+  }
+]
