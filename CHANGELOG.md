@@ -20,10 +20,12 @@ All notable changes are documented here using the Keep a Changelog format.
 
 ### Changed
 
+- The offline demos use bundled [CC0 street and marina photographs](docs/DEMO_PHOTOS.md). The bilingual tour, README and website now show the running workbench. The three-file delivery sample repeats a forklift photograph across training and test.
 - Reworked the bilingual workbench, evidence review and labeling editor around active tasks. The library supports list and card views, graph relations are paginated, and the narrow layout keeps tools in contextual drawers. The documentation site uses the workspace palette and updated delivery screenshots.
 
 ### Fixed
 
+- Evidence thumbnails preserve the photo aspect ratio. Small objects stay visible under box overlays. Upgrading a demo keeps the previous datasets available.
 - Offline browser tests now open the mobile navigation drawer and collapsed controls, follow the quality details link, and verify workbench and model call counts against API responses.
 - Dataset archives and datasheets open while the candidate count loads independently. Pending, unavailable and truncated counts are distinguished from zero.
 - Contain the native palette, theme and language selectors so their hidden option text cannot widen the mobile header in WebKit.

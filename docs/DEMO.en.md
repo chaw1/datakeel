@@ -2,7 +2,7 @@
 
 [中文](DEMO.md) · [Back to the README](../README.md)
 
-`uv run datakeel demo` generates local samples, evidence, and business data, then starts the API and worker. This tour uses a fresh `DATAKEEL_HOME`, an isolated port, and the fake model. It needs no database server, object store, or model credentials.
+`uv run datakeel demo` loads the bundled street and marina photographs, creates local evidence and simulated business data, and starts the API and worker. The photos work offline. See [Demo photos](DEMO_PHOTOS.md) for sources and licenses. This tour uses a fresh `DATAKEEL_HOME`, an isolated port and the local fake model. It needs no database server, object store or model credentials.
 
 On first use, run `uv sync --locked` from the repository root to install dependencies, then copy this one-line launcher. Port `8773` must be available; if it is occupied, choose a free port and update the URLs below.
 
@@ -10,7 +10,9 @@ On first use, run `uv sync --locked` from the repository root to install depende
 DATAKEEL_HOME=$(mktemp -d) uv run datakeel demo --port 8773
 ```
 
-Open <http://127.0.0.1:8773/> and wait for the initialization tasks to finish. The screenshots use **Chinese UI text and the Light theme**; choose 中文 to match them. English labels are included below. All data is generated, and IDs and timestamps vary between runs. The tour changes this temporary workspace. Press Ctrl+C in the launch terminal when finished; use the launcher again for a fresh replay.
+Open <http://127.0.0.1:8773/> and wait for initialization to finish. Choose 中文 and the Light theme to match the screenshots. English labels are included below. IDs and timestamps vary between runs. The tour changes this temporary workspace. Press Ctrl+C in the launch terminal when finished. Run the launcher again for a fresh replay.
+
+**If you reuse an older workspace**, the demo keeps your existing datasets. If you still see colored textures, select `Street crossings · evidence demo` under **Evidence dataset**. Steps 3 and 8 delete files, so use the temporary workspace above for those exercises.
 
 The sidebar starts in **Focused view**. Click **Focused view** to switch to **All modules** for Data catalog, Annotation workbench, Memory and other tools. You can also press ⌘K (macOS) or Ctrl+K and search for a module by name. On a phone, open the navigation menu first to see the sidebar.
 
@@ -49,21 +51,25 @@ Open Workbench (工作台) and wait for active pipelines to reach zero. Check th
 
 ## 2. Review a sample and create a version (2 minutes)
 
-Open Evidence (证据) and select `Paired scenes · evidence demo`. On a narrow screen, expand Filters and sorting (筛选与排序). Click Find pedestrian annotation gaps (查找行人标注缺口). The matrix in the results distinguishes confirmed absence from unknown evidence. Page through the results to find `scene-0817/image.png` in the `val` split. Open it and check the full path `val/scene-0817/image.png`. Switch between the annotated and original images in the drawer and check the assertions against the caption.
+Open Evidence (证据) and select `Street crossings · evidence demo`. Eight CC0 street photographs from Wikimedia Commons appear at multiple resolutions across 21 JPEG files. The training and validation splits each have eight JPEGs and the test split has five. An intentionally unreadable file in the test split simulates an interrupted upload, bringing the total to 22 files.
 
-![Annotated image, caption and assertions awaiting review in the sample drawer](images/demo/02a-evidence-overview.jpg)
+Click **Find pedestrian annotation gaps** (查找行人标注缺口). On a narrow screen, expand **Filters and sorting** (筛选与排序) first. The first search returns five validation samples. Each caption mentions a pedestrian and each image has a near duplicate in training. Four images have annotations that deliberately omit pedestrians. The fifth, `val/barcelona/image.jpg`, has no annotation file at all. The evidence matrix distinguishes confirmed absence from unknown evidence.
 
-On the `mentions` assertion for a person, click Locate evidence (定位证据) to highlight its caption anchor, then Accept assertion (接受断言). The decision is recorded separately, preserving the extracted evidence.
+Open `val/quebec-winter/image.jpg` and switch between the annotated image and the original in the drawer. Find the pedestrian on the left mentioned in the caption. All three cars in the foreground have boxes. The pedestrian has none.
+
+![Winter street in Quebec with boxes on three cars, an unmarked pedestrian on the left and assertions awaiting review](images/demo/02a-evidence-overview.jpg)
+
+On the `mentions` assertion for a person, click **Locate evidence** (定位证据) to highlight `pedestrian` in the caption, then **Accept assertion** (接受断言). This records a separate decision confirming what the caption says. The pedestrian still needs a box.
 
 ![Accepted mentions assertion with its evidence anchors](images/demo/02-evidence-review.jpg)
 
-Press Esc to close the drawer, select this sample, then click Create version (生成版本). Open the dataset from Data library (数据库) and choose Versions (版本). The header counts all 1,000 files in the dataset. The Candidate version (交付候选版本) lists the single selected file. The Baseline version (对比基线版本) lists 1,000 files. The 999 removals count entries omitted from the new manifest. The source files and previous manifests remain available.
+Press Esc to close the drawer, select this sample and click **Create version** (生成版本). Open the dataset from **Data library** (数据库) and choose **Versions** (版本). The header and the **Baseline version** (对比基线版本) both show 22 files. The **Candidate version** (交付候选版本) lists the single selected file. The 21 removals count entries omitted from the new manifest. The source files and previous manifests remain available.
 
 ![Dataset versions including the new single-file selection](images/demo/03-created-version.jpg)
 
 ## 3. Let the Agent propose deletion, then approve it (2 minutes)
 
-Open Agent (智能体对话). Select `Paired scenes · evidence demo` for the new conversation, expand the conversation budget (会话预算), set its limit to `1000000`, and create the conversation (新建会话). The local `fake-demo` provider uses no paid model; the budget is an execution limit.
+Open Agent (智能体对话). Select `Street crossings · evidence demo` for the new conversation, expand the conversation budget (会话预算), set its limit to `1000000`, and create the conversation (新建会话). The local `fake-demo` provider uses no paid model; the budget is an execution limit.
 
 Send these two messages in order. Keep the example questions in Chinese even if you choose the English UI:
 
@@ -75,7 +81,7 @@ Send these two messages in order. Keep the example questions in Chinese even if 
 删除这些样本
 ```
 
-The first finds validation samples whose captions mention a pedestrian, lack a matching annotation, and have a near duplicate in training. The second requests deletion. The fake conversation selects at most two query matches; this is a different selection from the reviewed `scene-0817`. Check the plan's actual object list. No deletion has executed yet.
+The first message queries the validation samples again. The second prepares a deletion plan for the first page of that query, which contains at most two matches. Check the plan’s object list to see which files it covers. No files have been deleted yet.
 
 ![Agent proposes a deletion plan that awaits approval](images/demo/04-agent-proposal.jpg)
 
@@ -133,7 +139,7 @@ Press ⌘K on macOS or Ctrl+K elsewhere, type `retail_revenue` in **Object name,
 
 ## 8. Run a cleanup workflow and approve it (1 minute)
 
-In a second terminal, import an independent `Workflow cleanup demo` with two empty texts and one useful text. The original 400-file dataset stays separate, and the cleanup selects only this new dataset.
+In a second terminal, create a separate `Workflow cleanup demo` with two empty text files and one useful observation. Select only this new dataset for cleanup. `Field notes · street photography` also contains two blank notes. Leave all 16 files in that collection intact, including eight photos and eight notes.
 
 ```bash
 curl --fail http://127.0.0.1:8773/api/datasets \
@@ -203,15 +209,15 @@ Add a comment to the source and submit it again. Check that the new sheet has an
 
 ## 12. Compare, release and verify a delivery (2 minutes)
 
-Return to **Evidence** and select the same generated paired dataset used in step 2. Find the pedestrian annotation gaps again, select a sample and click **Create version**. Clear the selection, select that same sample plus one additional sample and create another version. These are two independent frozen selections; use their actual IDs in **Data library → dataset → Versions**.
+Return to **Evidence** and select `Street crossings · evidence demo` as in step 2. Find the pedestrian annotation gaps again, select a sample and click **Create version**. Clear the selection, select that same sample plus one additional sample and create another version. These are two independent frozen selections; use their actual IDs in **Data library → dataset → Versions**.
 
 Scroll past **Dataset delivery review** to the **Compare versions** section. Select the single-file version as **Before version** and the two-file version as **After version**, then click **Compare versions**. Inspect **Added**, **Removed**, **Content changed**, **Metadata only** and **Unchanged**, along with annotation, quality and evidence decision summaries. The two selections naturally demonstrate added and unchanged files; the other categories may have zero counts.
 
-Expand **Publish a release**, select the two-file version, use tag `v1.0.0` and enter `Reviewed generated samples` as the release notes. Click **Review release plan**, inspect the source version and frozen file impact, then **Approve and publish release**. Expand `v1.0.0` in **Releases** and click **Export delivery package**. Save the download as `delivery.tar.gz`.
+Expand **Publish a release**, select the two-file version, use tag `v1.0.0` and enter `Reviewed street photographs` as the release notes. Click **Review release plan**, inspect the source version and frozen file impact, then **Approve and publish release**. Expand `v1.0.0` in **Releases** and click **Export delivery package**. Save the download as `delivery.tar.gz`.
 
 In a terminal with Datakeel installed, run `datakeel reconcile delivery.tar.gz --manifest MANIFEST.json`. All six categories pass without contacting the demo. Follow the byte-change snippet in the [delivery guide](RELEASES.md#export-and-verify-independently) to extract a copy and alter one payload byte, then run `datakeel reconcile received --manifest MANIFEST.json`. The report names the corrupted file in **Content hashes** and exits unsuccessfully. Return to release details, click **Reconcile stored objects** and reload: the platform's intact objects still pass, and the archived six-category report remains visible.
 
-The release portion is a separate optional walkthrough after the screenshot replay below. It changes only the generated workspace and local downloaded copies. The [delivery guide](RELEASES.md) documents the manifest, receipt records, APIs and CLI commands.
+The release portion is a separate optional walkthrough after the screenshot replay below. It changes only the temporary workspace and local downloaded copies. The [delivery guide](RELEASES.md) documents the manifest, receipt records, APIs and CLI commands.
 
 ## 13. Confirm field standards and inspect conformance (1 minute)
 
@@ -235,7 +241,11 @@ See the [quality-rule reference](QUALITY_RULES.md) for YAML, UTC cron, timeouts 
 
 ## 15. Review annotation agreement and sampling acceptance (1 minute)
 
-Open the dataset **Aster harbor · annotation quality demo** and choose **Review → Annotation quality**. The top card compares three fictional reviewers: Fleiss' κ, Krippendorff's α, pairwise Cohen's κ with raw agreement, and an expandable K×K confusion matrix, followed by box match rate, mean IoU and span F1. Select **Initial harbor annotations** in the batch list: **Sampling acceptance** shows the approved AQL 6.5 rejection (sample 8, Ac 1, 2 defective), and **Suspected annotation errors** lists 19 review items with reasons and evidence, exportable as rework JSON or CSV. Switch back to **Reworked harbor annotations**: the rework comparison shows 19 corrected findings, 1 new finding, and both rejected units changed.
+Open **Aster harbor · aerial annotation quality demo** and choose **Review → Annotation quality**. Aster is a fictional marina name. All 24 samples come from a single aerial photograph. The demo uses 23 distinct crops, each centered on a boat. It repeats `harbor-06.png` as `harbor-07.png` with the opposite bow direction marked.
+
+Three simulated reviewers label bow direction, draw boat boxes and mark text spans. The top card shows Fleiss’ κ, Krippendorff’s α, pairwise Cohen’s κ, raw agreement and an expandable confusion matrix. Below it, check the box match rate, mean IoU and span F1.
+
+Select **Initial harbor annotations**. **Sampling acceptance** shows the approved AQL 6.5 rejection. Of eight inspected samples, two were defective, exceeding the acceptance limit of one. **Suspected annotation errors** lists 19 items with reasons and evidence, exportable as rework JSON or CSV. Switch to **Reworked harbor annotations** and confirm 19 corrected findings, one new finding and changes to both rejected units.
 
 ![Annotation agreement, inspection history and rework comparison](images/demo/21-annotation-quality.jpg)
 
@@ -243,7 +253,7 @@ See the [annotation quality reference](ANNOTATION_QA.md) for metric definitions,
 
 ## 16. Generate a cited dataset datasheet (2 minutes)
 
-Open **Data library**, choose **Paired scenes · evidence demo**, and select **Delivery → Datasheet**. Under **Dataset version**, choose **Version 1**, the imported version that carries the evidence assertions. Keep English and **Offline template**, click **Generate draft**, review the reversible plan, then choose **Execute action**. The document has all seven chapters; Motivation, Uses and Distribution say that the platform has no record. Hover over a sentence to see its source fact, then click it to expand the fact ID, source object, field, value and recording time. Expand **Removed sentences**: the template keeps every sentence. Download the Markdown and HTML files; the HTML keeps a citation on every sentence.
+Open **Data library**, choose **Street crossings · evidence demo**, and select **Delivery → Datasheet**. Under **Dataset version**, choose **Version 1**, the imported version that carries the evidence assertions. Keep English and **Offline template**, click **Generate draft**, review the reversible plan, then choose **Execute action**. The document has all seven chapters; Motivation, Uses and Distribution say that the platform has no record. Hover over a sentence to see its source fact, then click it to expand the fact ID, source object, field, value and recording time. Expand **Removed sentences**: the template keeps every sentence. Download the Markdown and HTML files; the HTML keeps a citation on every sentence.
 
 Because the demo pipeline already created Version 2, this datasheet shows **Out of date**. Choose **Publish datasheet**: it prepares an approval sheet and publishes only after you approve. Then choose **Regenerate for latest version**, execute the plan, and pick the Version 1 document under **Compare with a saved datasheet**. **Changes between the two datasheets** lists the changed chapters and facts above the two documents shown side by side. To try the model path without credentials, select **Configured model** with **Offline fake**; the plan is queued under **Runs** and the result appears after **Refresh datasheets**. Finally switch the interface to Chinese, open **Images and diagrams · knowledge graph demo**, and generate a Chinese datasheet that cites the graph entities. See the [datasheet reference](DATASHEETS.md) for citation and model boundaries. This section is a manual walkthrough; the screenshot replay below covers the earlier sections, and `npm run smoke:ui` exercises this one.
 
@@ -276,7 +286,17 @@ npm --prefix web exec -- playwright install chromium
 npm --prefix web run smoke:tour -- http://127.0.0.1:8773
 ```
 
-The script writes 25 JPEG screenshots at `1440 × 900` to `docs/images/demo/`, each at most 400,000 bytes, directly from the browser without image post-processing. `artifacts/demo-tour/tour.json` records the actions, response status codes, objects and versions, screenshot dimensions and sizes, browser errors, and blocked external requests. Page text is saved beside it. The script also checks consistent impact counts in Chinese and English for both metric plans, the answer sequence `4,979,475 → 5,255,975 → 4,979,475`, and metric versions `1 → 2 → 3`. The cleanup step also checks two quarantined files, explicit continuation after approval, one deletion record, one remaining file, and the unchanged original 400-file dataset. The graph step checks missing-tail evidence and the persisted rejection style; the annotation step checks that the reworked batch and Fleiss' κ are shown. Success requires zero console or page errors and zero external requests. Start another fresh temporary workspace for every replay.
+The script writes 25 JPEG screenshots at `1440 × 900` to `docs/images/demo/`, each at most 400,000 bytes, directly from the browser without image post-processing. `artifacts/demo-tour/tour.json` records the actions, response status codes, objects and versions, screenshot dimensions and sizes, browser errors, and blocked external requests. Page text is saved beside it. The script also checks consistent impact counts in Chinese and English for both metric plans, the answer sequence `4,979,475 → 5,255,975 → 4,979,475`, and metric versions `1 → 2 → 3`. The cleanup step also checks two quarantined files, explicit continuation after approval, one deletion record, one remaining file, and the unchanged count of 16 files in `Field notes · street photography`. The graph step checks missing-tail evidence and the persisted rejection style; the annotation step checks that the reworked batch and Fleiss' κ are shown. Success requires zero console or page errors and zero external requests. Start another fresh temporary workspace for every replay.
+
+### Rebuild the README and homepage walkthroughs
+
+Use a separate, fresh demo on port 8773. With the browser installed as above and FFmpeg on your path, run the following from the repository root. The script captures six browser frames in each language and writes two 18-second GIFs. It prepares a deletion request for the approval screen and leaves it unapproved.
+
+```bash
+node web/scripts/photo-walkthrough.mjs http://127.0.0.1:8773 artifacts/walkthrough
+```
+
+Review `demo-walkthrough.gif` and `demo-walkthrough-zh.gif` before copying them into `docs/images/`. Use the second frame in each language (`en/2.png`, `zh/2.png`) for `ui-evidence-en.png` and `ui-evidence-zh.png`.
 
 ## Knowledge questions / 知识问数
 
@@ -286,7 +306,7 @@ After demo initialization, open Ask data and select the owner, upstream or downs
 
 ## Data assets: discover, apply, use and audit
 
-The default demo publishes six fictional enterprise assets through controlled actions, covering datasets, tables, metrics and all four classifications. It does not issue hidden grants.
+A fresh demo publishes six assets through controlled actions. The street photography dataset, simulated orders table and four business metrics cover all four classifications. The demo grants no access in advance.
 
 1. Open **Asset market**, search `Shipment`, filter **Request access** and the `enterprise` tag, and open the shipment amount card. Inspect its definition, sanitized sample, quality evidence, lineage and related metrics.
 2. Apply as operator `analyst`, enter a purpose such as quarterly analysis, select query scope and a future expiry. The request shows **Pending**.

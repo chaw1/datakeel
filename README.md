@@ -23,22 +23,26 @@
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-![Datakeel 18-second walkthrough: visual QA evidence review, traceable metric SQL, and human-approved agent actions](docs/images/demo-walkthrough.gif)
+![Review street photos, spot a missing pedestrian label, check a sales figure and inspect an approval request](docs/images/demo-walkthrough.gif)
 
-*18-second live demo walkthrough: visual QA & evidence anchors, traceable metric SQL, and digest-bound human approval. Want a 5-minute hands-on test? Try [Detect train/test duplicate images & verify delivery offline](docs/DATASET_DELIVERY.md) with the downloadable 3-image sample.*
+*In 18 seconds, follow a street photo from the [review queue](docs/images/ui-evidence-en.png) to its annotations, then check a metric and an approval request. [Photo credits](docs/DEMO_PHOTOS.md)*
+
+Try it yourself in five minutes. [Find the same forklift photo in training and test, then verify the corrected delivery offline](docs/DATASET_DELIVERY.md).
 
 ## Quick start
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and launch the offline demo in one command (or run `uv sync --locked && uv run datakeel demo` from a source checkout). The demo starts the API and worker, serves the bundled web UI, and seeds generated samples in local SQLite. Model calls use the bundled offline provider.
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/). To reproduce the photos above, run this from the repository root. The demo starts the API, worker and web UI with local SQLite and an offline model provider.
 
 ```bash
-uvx datakeel demo
+uv sync --locked && uv run datakeel demo
 # Web UI:   http://127.0.0.1:8765
 # API docs: http://127.0.0.1:8765/api/docs
 # Ctrl+C stops both processes.
 ```
 
-Start with **Evidence** to inspect an image alongside its caption and annotations. In **Ask data**, try “What was retail revenue in East China last quarter?” with the demo reference date `2026-10-01`. The guided tour uses the same generated samples. [Guided tour](docs/DEMO.en.md)
+In **Evidence**, click **Find pedestrian annotation gaps** and open `val/quebec-winter/image.jpg`. Three cars have boxes. Can you spot the pedestrian on the left? [Guided tour](docs/DEMO.en.md)
+
+For the latest published version, run `uvx datakeel demo`. Its samples may differ from this checkout.
 
 <details>
 <summary>Run the demo and queries from the command line</summary>
@@ -52,7 +56,7 @@ uv run datakeel export --format openlineage --output events.json
 uv run datakeel export --format croissant --output croissant.json
 ```
 
-The demo includes four generated collections for file processing, paired image evidence, enterprise metrics, and knowledge graphs. The evidence collection has 1,000 sample images with known annotation conflicts, missing sidecars, and corrupted files.
+Eight street photographs appear at different resolutions in 21 JPEGs. A 22nd file simulates an interrupted upload. Four validation images deliberately omit pedestrian boxes and one lacks the entire annotation file. The marina review, business metrics and knowledge graph use simulated records.
 
 </details>
 
@@ -125,7 +129,7 @@ Datakeel complements data warehouses and training frameworks by uniting three wo
 <details>
 <summary>Frequently asked questions</summary>
 
-- **Do I need cloud API keys or a database server to try Datakeel?** No. `uv run datakeel demo` runs locally on SQLite with an offline deterministic provider and 1,000 generated image, metric, and knowledge-graph samples.
+- **Do I need cloud API keys or a database server to try Datakeel?** No. `uv run datakeel demo` reads the bundled photographs locally and uses SQLite and an offline model provider.
 - **How does Datakeel catch train/test split leakage?** It computes exact hashes, 64-bit perceptual dHash, SimHash text fingerprints, and group keys across partitions, shows side-by-side matches for review, and records the checked proof inside the signed release manifest.
 - **Can an MCP client delete data or change metrics autonomously?** No. Datakeel's MCP server never exposes approval or execution tools; humans review and sign the frozen plan digest in the Web UI or CLI.
 - **Can a small team share one installation?** Yes. Switch to PostgreSQL and S3-compatible object storage behind Caddy or nginx + oauth2-proxy using the [deployment guide](docs/DEPLOYMENT.md).

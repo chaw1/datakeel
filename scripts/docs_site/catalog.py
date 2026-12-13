@@ -50,6 +50,7 @@ _SECTIONS: dict[str, tuple[str, str, int]] = {
 _STEM_SECTION: dict[str, str] = {
     "readme": "start",
     "demo": "start",
+    "demo-photos": "start",
     "dataset-delivery": "datasets",
     "production": "datasets",
     "annotation-workbench": "datasets",

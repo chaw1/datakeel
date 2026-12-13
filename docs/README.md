@@ -25,7 +25,7 @@ Included in Datakeel **0.29.0** (PyPI `uvx datakeel`, GitHub Releases, GHCR and 
 
 ## Start here
 
-- **Try the workspace.** Run the offline demo, then inspect sample evidence and follow a change through review and approval. [Quick start](../README.md#quick-start) · [Guided tour](DEMO.en.md)
+- **Try the workspace.** Run the offline demo, then inspect sample evidence and follow a change through review and approval. [Quick start](../README.md#quick-start) · [Guided tour](DEMO.en.md) · [Photo credits](DEMO_PHOTOS.md)
 - **Detect train/test duplicate images and verify delivery offline (5 minutes).** Download the 3-image sample, inspect cross-split leakage, create a corrected 2-file version, and verify with `datakeel reconcile`. [5-minute walkthrough](DATASET_DELIVERY.md)
 - **Work with business data.** Import engineering metadata, query a registered metric, and trace the result to source fields. [Metadata imports](METADATA_IMPORTS.en.md) · [Ask data](ASK.md)
 - **Run a shared instance.** Set up an authenticating proxy and choose a storage backend. [Deployment](DEPLOYMENT.md) · [Database maintenance](DATABASE_MAINTENANCE.md)

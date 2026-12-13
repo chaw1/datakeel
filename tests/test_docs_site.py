@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from PIL import Image
+from PIL import GifImagePlugin, Image
 
 from scripts.docs_site import SiteConfig, build_site, samples
 from scripts.docs_site.build import read_package_version
@@ -85,6 +85,14 @@ def test_build_site_generates_bilingual_pages_seo_and_social_cards(tmp_path: Pat
     zh_home = (out / "zh/index.html").read_text(encoding="utf-8")
     assert '<link rel="canonical" href="https://datakeel.jiawis.com/zh/"' in zh_home
     assert 'hreflang="en" href="https://datakeel.jiawis.com/"' in zh_home
+    for page, suffix in ((en_home, ""), (zh_home, "-zh")):
+        walkthrough = f"assets/images/demo-walkthrough{suffix}.gif"
+        assert f'src="{config.href(walkthrough)}"' in page
+        assert f'href="{config.href(walkthrough)}"' in page
+        with Image.open(out / walkthrough) as animation:
+            assert isinstance(animation, GifImagePlugin.GifImageFile)
+            assert animation.n_frames == 6
+            assert animation.width >= 1000
 
 
 def test_build_site_rewrites_doc_links_and_validates_sitemap(tmp_path: Path) -> None:

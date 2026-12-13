@@ -22,22 +22,26 @@
   <a href="CHANGELOG.md">更新日志</a>
 </p>
 
-![Datakeel 18 秒实机演示：视觉证据校样、可追溯指标 SQL 与人工签批受控动作](docs/images/demo-walkthrough.gif)
+![在街景实拍中查找漏标行人，查看零售额和人工签批单](docs/images/demo-walkthrough-zh.gif)
 
-*18 秒本地离线演示录屏：样本证据校样、可追溯参数化 SQL 问数、智能体计划与人工签批单。想用 5 分钟亲手复现训练集/测试集查重与离线验包？见 [如何检查图片训练集和测试集是否重复，并让客户离线验收](docs/DATASET_DELIVERY.zh.md)（附 3 张图样例）。*
+*18 秒实机导览。从[待复核的街景](docs/images/ui-evidence-zh.png)中找出漏标行人，再查询上季度零售额、查看人工签批单。[照片来源](docs/DEMO_PHOTOS.md)*
+
+想亲手试试？用 5 分钟[找出训练集和测试集中重复的叉车照片，再离线验收修正后的交付包](docs/DATASET_DELIVERY.zh.md)。
 
 ## 快速上手
 
-安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 后一行命令即可启动离线演示（源码开发可在仓库根目录执行 `uv sync --locked && uv run datakeel demo`）。演示会启动本机 API 与 worker，提供内置 Web 界面，并向本地 SQLite 导入生成样例。模型调用使用内置的离线模型服务。
+安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 后，在仓库根目录运行下面的命令就能看到上图中的实拍样例。演示会在本机启动 API、worker 和 Web 界面，使用本地 SQLite 和离线演示模型。
 
 ```bash
-uvx datakeel demo
+uv sync --locked && uv run datakeel demo
 # Web 界面：http://127.0.0.1:8765
 # API 文档：http://127.0.0.1:8765/api/docs
 # Ctrl+C 同时停止 API 和 worker。
 ```
 
-先从「证据」页打开一张图片，查看它的描述与标注。也可以进入「问数」，将参考日期设为 `2026-10-01`，问「上个季度华东区零售额是多少」。导览使用同一份演示数据。 [演示导览](docs/DEMO.md)
+在「证据」页点击「查找行人标注缺口」，打开 `val/quebec-winter/image.jpg`。三辆车都有框，看看左侧的行人是不是漏标了。[演示导览](docs/DEMO.md)
+
+也可以用 `uvx datakeel demo` 运行已发布版本，样例可能与当前源码不同。
 
 <details>
 <summary>用命令行运行演示、问数与导出</summary>
@@ -51,7 +55,7 @@ uv run datakeel export --format openlineage --output events.json
 uv run datakeel export --format croissant --output croissant.json
 ```
 
-演示提供文件处理、配对图片证据、企业指标和知识图谱四组生成数据。图片证据包含 1,000 张样本，以及可在界面核对的标注冲突、缺失的配套文件和损坏文件。
+8 张街景照片以不同分辨率保存为 21 个 JPEG，另有 1 个文件模拟上传中断。验证集中有 4 张照片刻意漏标行人，另有 1 张缺少整个标注文件。港口复核记录、企业指标与知识图谱均为演示数据。
 
 </details>
 
@@ -124,7 +128,7 @@ Datakeel 不替代数仓或模型训练框架，而是把平时分散在多套�
 <details>
 <summary>常见问题（FAQ）</summary>
 
-- **试用需要外部数据库或模型 API Key 吗？** 不需要。`uv run datakeel demo` 直接在本地 SQLite 中运行，使用离线演示模型加载 1,000 张图片证据、企业指标与知识图谱样例。
+- **试用需要外部数据库或模型 API Key 吗？** 不需要。`uv run datakeel demo` 直接读取随包提供的照片，使用本地 SQLite 和离线演示模型。
 - **如何排查训练集与测试集的重复泄漏？** 支持精确哈希、64 位感知哈希 dHash、文本 SimHash 与组键泄漏检查，支持在浏览器中并排对比并将核查证明写入签批清单。
 - **接入 MCP 后智能体会不会误删或私自改口径？** 不会。MCP 服务不暴露任何审批或写操作执行工具，必须由人在 Web 界面或 CLI 签批冻结计划摘要后才执行。
 - **小团队如何共享部署？** 可切换到 PostgreSQL 和 S3 兼容对象存储，配合 Caddy 或 nginx + oauth2-proxy 反向代理运行，详见 [部署指南](docs/DEPLOYMENT.zh.md)。

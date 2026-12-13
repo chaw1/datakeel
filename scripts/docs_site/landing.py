@@ -76,7 +76,10 @@ def _render_hero_section(copy: LocalizedLanding, config: SiteConfig) -> str:
     hero_img = _esc(config.href(copy.hero_img))
     with Image.open(config.output_dir / copy.hero_img) as image:
         width, height = image.size
-    source = f"git clone {config.repo_url}.git && cd datakeel && uv sync --locked"
+    source = (
+        f"git clone {config.repo_url}.git && cd datakeel"
+        " && uv sync --locked && uv run datakeel demo"
+    )
     return f"""<section class="hero hero-demo">
     <div class="hero-intro">
       <h1>{_esc(copy.h1)}</h1>
@@ -130,7 +133,9 @@ def _render_visuals_and_compare(copy: LocalizedLanding, config: SiteConfig) -> s
     </div>
     <div class="visual-grid">
       <figure class="proof-frame">
-        <img src="{evidence_img}" alt="{_esc(copy.visual_cap1)}" loading="lazy" />
+        <a href="{evidence_img}">
+          <img src="{evidence_img}" alt="{_esc(copy.visual_cap1)}" loading="lazy" />
+        </a>
         <figcaption>{_esc(copy.visual_cap1)}</figcaption>
       </figure>
       <figure class="proof-frame">
