@@ -20,27 +20,98 @@ async function openWorkbench(page, baseURL) {
   await page.getByRole("link", { name: /^Datasets: [1-9]\d*$/ }).waitFor();
 }
 
-export async function j1({ page, baseURL }) {
-  await openWorkbench(page, baseURL);
-  const queues = page.getByRole("region", { name: "Review queues" });
-  for (const label of [
-    "Awaiting approval",
-    "Active pipelines",
-    "Quality alerts",
-  ]) {
-    await page
-      .getByRole("link", { name: new RegExp(`^${label}: \\d+$`) })
-      .waitFor();
+async function showNavigation(page, profile, name = "Main navigation") {
+  if (profile === "mobile") {
+    await page.getByRole("button", { name, exact: true }).click();
+    await page.getByRole("dialog", { name, exact: true }).waitFor();
   }
-  for (const name of [
-    /^Pending approval/,
-    /^Running pipelines/,
-    /^Quality alerts/,
-  ]) {
-    await queues.getByRole("heading", { name }).waitFor();
-  }
+  await page.getByRole("navigation", { name, exact: true }).waitFor();
+}
 
-  // On narrow screens the lane titles are visually collapsed, but the grouped links remain.
+async function verifyQueues(page, baseURL) {
+  async function snapshot(path) {
+    const response = await page.waitForResponse(
+      (item) => item.url() === baseURL + path,
+    );
+    assert.equal(response.status(), 200, path);
+    return response.json();
+  }
+  const [approvals, tasks, datasets] = await Promise.all([
+    snapshot("/api/approvals"),
+    snapshot("/api/tasks"),
+    snapshot("/api/datasets?include=quality"),
+    openWorkbench(page, baseURL),
+  ]);
+  const running = tasks.filter(({ state }) =>
+    ["RUNNING", "PENDING", "QUEUED"].includes(state),
+  ).length;
+  const alerts = datasets.filter(
+    ({ quality_score: score }) => score != null && score < 60,
+  ).length;
+  const total = approvals.length + running + alerts;
+  assert.ok(total > 0, "Expected pending work in the seeded workspace");
+  const library = page.getByRole("link", {
+    name: `Datasets: ${datasets.length}`,
+    exact: true,
+  });
+  assert.equal(await library.getAttribute("href"), "#/datasets");
+  await page
+    .getByRole("heading", {
+      level: 1,
+      name: `Workbench · ${total} need attention`,
+      exact: true,
+    })
+    .waitFor();
+  const queues = page.getByRole("region", { name: "Review queues" });
+  assert.equal(await queues.count(), 1);
+  for (const [key, label, count, title, href] of [
+    [
+      "approvals",
+      "Awaiting approval",
+      approvals.length,
+      `Pending approval · ${approvals.length}`,
+      "#/approvals?status=pending",
+    ],
+    [
+      "runs",
+      "Active pipelines",
+      running,
+      `Running pipelines · ${running}`,
+      "#/runs?type=pipeline&state=active",
+    ],
+    [
+      "quality",
+      "Quality alerts",
+      alerts,
+      `Quality alerts · ${alerts} ${alerts === 1 ? "dataset" : "datasets"}`,
+      "#/quality?filter=alerts",
+    ],
+  ]) {
+    const kpi = page.getByRole("link", {
+      name: `${label}: ${count}`,
+      exact: true,
+    });
+    assert.equal(await kpi.getAttribute("href"), href);
+    const section = queues.locator(`[data-workbench="${key}"]`);
+    if (count === 0) {
+      assert.equal(
+        await section.count(),
+        0,
+        `Empty ${label} queue should be omitted`,
+      );
+      continue;
+    }
+    await section.getByRole("heading", { name: title, exact: true }).waitFor();
+    assert.equal(
+      await section.locator(".workbench-queue-link").getAttribute("href"),
+      href,
+    );
+  }
+}
+
+export async function j1({ page, baseURL, profile }) {
+  await verifyQueues(page, baseURL);
+  await showNavigation(page, profile);
   assert.equal(await mainNav(page).locator("[data-nav-group]").count(), 3);
   for (const [group, label] of [
     ["dataGroup", "Workbench"],
@@ -66,10 +137,12 @@ export async function j1({ page, baseURL }) {
   await focused.click();
   await advancedLink(page).waitFor();
   await page.reload();
+  await showNavigation(page, profile);
   await all.waitFor();
   await advancedLink(page).waitFor();
   await all.click();
   await page.reload();
+  await showNavigation(page, profile);
   await focused.waitFor();
   assert.equal(
     await advancedLink(page).count(),
@@ -77,6 +150,10 @@ export async function j1({ page, baseURL }) {
     "Focused navigation survives refresh",
   );
 
+  if (profile === "mobile") {
+    await page.getByRole("button", { name: "Close navigation" }).click();
+    await mainNav(page).waitFor({ state: "hidden" });
+  }
   await page.keyboard.press("Meta+k");
   const palette = page.getByRole("dialog");
   await palette.getByRole("combobox").fill("Knowledge graph");
@@ -88,7 +165,7 @@ export async function j1({ page, baseURL }) {
   await palette.waitFor({ state: "hidden" });
 }
 
-export async function j8({ page, baseURL }) {
+export async function j8({ page, baseURL, profile }) {
   await page.goto(`${baseURL}/#/ask`);
   await page.getByRole("heading", { name: /^Ask data ·/ }).waitFor();
   const question = page.getByRole("textbox", { name: "Business question" });
@@ -99,6 +176,7 @@ export async function j8({ page, baseURL }) {
       .getByRole("button", { name: "Ask data", exact: true })
       .isEnabled(),
   );
+  await showNavigation(page, profile);
   await mainNav(page).getByRole("link", { name: "Knowledge graph" }).click();
   await page
     .getByRole("heading", { name: "Knowledge graph", level: 1 })
@@ -145,7 +223,7 @@ async function openWorkbenchWithReviewFixture(page, baseURL) {
   return fixture.id;
 }
 
-export async function j9({ page, baseURL }) {
+export async function j9({ page, baseURL, profile }) {
   const labelingChunk = (url) =>
     /\/assets\/LabelingPage-[\w-]+\.js$/.test(new URL(url).pathname);
   const requested = [];
@@ -156,6 +234,7 @@ export async function j9({ page, baseURL }) {
   let datasetId;
   try {
     datasetId = await openWorkbenchWithReviewFixture(page, baseURL);
+    await showNavigation(page, profile);
     await page.getByRole("button", { name: "Focused view" }).click();
     await page.waitForLoadState("networkidle");
     assert.deepEqual(
@@ -253,10 +332,8 @@ export async function j10({ page, baseURL, artifacts, profile }) {
   await page.getByRole("link", { name: /^数据集: [1-9]\d*$/ }).waitFor();
   const darkScreenshot = join(artifacts, `${profile}-J10-zh-dark.png`);
   await page.screenshot({ path: darkScreenshot, animations: "disabled" });
-  await page.getByRole("button", { name: "聚焦视图" }).click();
-
   const navigation = page.getByRole("navigation", { name: "主导航" });
-  for (const [name, heading] of [
+  const destinations = [
     ["数据库", /^数据库 ·/],
     ["数据目录", /^数据目录 ·/],
     ["资产市场", /^资产市场 ·/],
@@ -265,8 +342,13 @@ export async function j10({ page, baseURL, artifacts, profile }) {
     ["数据标准", "数据标准"],
     ["本体浏览", /^本体浏览 ·/],
     ["审批待办", /^审批待办 ·/],
-  ]) {
+  ];
+  for (const [index, [name, heading]] of destinations.entries()) {
+    await showNavigation(page, profile, "主导航");
+    if (index === 0)
+      await page.getByRole("button", { name: "聚焦视图" }).click();
     await navigation.getByRole("link", { name, exact: true }).click();
+    if (profile === "mobile") await navigation.waitFor({ state: "hidden" });
     await page.getByRole("heading", { level: 1, name: heading }).waitFor();
     await page.waitForLoadState("networkidle");
     assert.deepEqual(

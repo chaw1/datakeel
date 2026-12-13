@@ -59,27 +59,50 @@ export async function j5({ page, baseURL, profile }) {
 }
 
 export async function j6({ page, baseURL }) {
-  await page.goto(baseURL + "/#/traces");
+  const [response] = await Promise.all([
+    page.waitForResponse(
+      (item) => item.url() === baseURL + "/api/harness/traces",
+    ),
+    page.goto(baseURL + "/#/traces"),
+  ]);
+  assert.equal(response.status(), 200);
+  const traces = await response.json();
+  assert.ok(Array.isArray(traces) && traces.length > 0);
   const metrics = page.getByRole("region", { name: "Model call metrics" });
   await metrics.getByText("P50", { exact: true }).waitFor();
   await metrics.getByText("P95", { exact: true }).waitFor();
-  const overview = page.getByRole("region", { name: "Agent operations" });
-  await overview.getByText(/^All retained model calls: [1-9]\d*$/).waitFor();
-  await overview.getByText("Cache hit rate", { exact: true }).waitFor();
-  const values = await overview.locator("dd").allTextContents();
-  assert.equal(values.length, 6, "all six operations counters are present");
-  for (const value of values) assert.match(value, /^\d+(?:\.\d+)?%?$/);
 
-  const chain = page.locator(".harness-chain").first();
+  await page.getByRole("button", { name: "Jump to calls" }).click();
+  await page.locator("#model-calls:focus").waitFor();
+  const calls = page.getByRole("region", { name: "Model calls", exact: true });
+  assert.equal(await calls.locator("article").count(), traces.length);
+  const chain = calls.locator(".harness-chain").first();
   const call = chain.getByRole("article").first();
-  await call.waitFor();
   const toggle = chain.locator(":scope > summary");
+  if ((await chain.getAttribute("open")) === null) await toggle.click();
+  await call.waitFor();
   await toggle.click();
   await call.waitFor({ state: "hidden" });
   await toggle.click();
   await call.waitFor();
   await call.locator("summary").click();
   await call.getByText("Provider", { exact: true }).waitFor();
+
+  await page
+    .getByRole("button", { name: "Explore execution and evaluations" })
+    .click();
+  await page.locator("#execution:focus").waitFor();
+  await page
+    .getByText("Governance, reliability and evaluations", { exact: true })
+    .click();
+  const overview = page.getByRole("region", { name: "Agent operations" });
+  await overview
+    .getByText(`All retained model calls: ${traces.length}`, { exact: true })
+    .waitFor();
+  await overview.getByText("Cache hit rate", { exact: true }).waitFor();
+  const values = await overview.locator("dd").allTextContents();
+  assert.equal(values.length, 6, "all six operations counters are present");
+  for (const value of values) assert.match(value, /^\d+(?:\.\d+)?%?$/);
 
   const history = page.getByRole("region", {
     name: "Golden evaluation history",

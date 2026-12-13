@@ -24,6 +24,7 @@ All notable changes are documented here using the Keep a Changelog format.
 
 ### Fixed
 
+- Offline browser tests now open the mobile navigation drawer and collapsed controls, follow the quality details link, and verify workbench and model call counts against API responses.
 - Dataset archives and datasheets open while the candidate count loads independently. Pending, unavailable and truncated counts are distinguished from zero.
 - Contain the native palette, theme and language selectors so their hidden option text cannot widen the mobile header in WebKit.
 - Restoring an interrupted annotation save reuses the original request ID for the same edit. Conflicting revisions retain the local draft and keep both recovery actions visible on narrow screens.

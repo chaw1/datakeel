@@ -73,7 +73,16 @@ async function rejectMismatchedSlice(page, panel, recipe) {
   }
 }
 
-export async function j2({ page, baseURL }) {
+async function openEvidenceFilters(filters, profile) {
+  if (profile === "mobile") {
+    const tools = button(filters, "Filters and sorting");
+    await tools.click();
+    assert.equal(await tools.getAttribute("aria-expanded"), "true");
+  }
+  await filters.getByText("Evidence filters", { exact: true }).click();
+}
+
+export async function j2({ page, baseURL, profile }) {
   await page.goto(baseURL + "/#/evidence");
   const dataset = page.getByRole("combobox", { name: "Evidence dataset" });
   const [datasetId] = await dataset.selectOption({
@@ -84,7 +93,7 @@ export async function j2({ page, baseURL }) {
     .getByText(/matching samples/);
   await initialResults.waitFor({ timeout: 90000 });
   const filters = page.getByRole("region", { name: "Evidence filters" });
-  await filters.locator("summary").click();
+  await openEvidenceFilters(filters, profile);
   const split = filters.getByRole("combobox", { name: "Sample split" });
   const total = await applySplit(
     page,
@@ -110,7 +119,7 @@ export async function j2({ page, baseURL }) {
   await page.reload();
   await dataset.selectOption({ label: "Paired scenes · evidence demo" });
   await initialResults.waitFor({ timeout: 90000 });
-  await filters.locator("summary").click();
+  await openEvidenceFilters(filters, profile);
   assert.equal(
     await split.inputValue(),
     "",
@@ -145,8 +154,9 @@ export async function j3({ page, baseURL }) {
   const row = page.getByRole("row", {
     name: /Aster harbor · annotation quality demo/,
   });
-  const open = row.getByRole("link");
+  const open = row.getByRole("link", { name: "Details", exact: true });
   const qualityURL = new URL(await open.getAttribute("href"), page.url());
+  assert.match(qualityURL.hash, /[?&]tab=quality(?:&|$)/);
   await open.click();
   const dimensions = page.locator(".quality-dimensions");
   await dimensions.waitFor();
