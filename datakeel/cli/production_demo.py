@@ -4,16 +4,19 @@
 """Generate a small personal box-labeling project with imported offline model predictions."""
 
 import json
-
-from PIL import Image
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from datakeel.actions import service
 from datakeel.actions.models import ApprovalDecision, ExecuteRequest
 from datakeel.core.models import BoundaryModel, JsonDocument, new_id
-from datakeel.core.settings import get_settings
 from datakeel.dataset_store.dataset_service import import_paths, list_versions
-from datakeel.storage.database import Database
+from datakeel.sample_evidence.streets import Rendition, StreetScene, street_scenes
+from datakeel.storage.database import Database, data_dir
 from datakeel.storage.production_queries import list_tasks
+
+_SCENES = ("bus-stop", "crosswalk", "quebec-autumn")
+_REFERENCE_WIDTH = 960
 
 
 class ProductionDemoResult(BoundaryModel):
@@ -41,14 +44,22 @@ def _run(db: Database, name: str, values: JsonDocument) -> JsonDocument:
 
 
 def seed_production_demo(db: Database) -> ProductionDemoResult:
-    """Create generated images and use signed public actions to seed a resumable project."""
-    root = get_settings().home / "production-demo" / new_id()
-    root.mkdir(parents=True)
-    paths = [root / f"sample-{index}.png" for index in range(3)]
-    for index, path in enumerate(paths):
-        image = Image.new("RGB", (100, 100), (50 + index * 30, 120, 180))
-        image.save(path)
-    dataset = import_paths(db, "Production demo", paths)
+    """Import verified street photos and seed a project through signed public actions."""
+    catalog = {scene.name: scene for scene in street_scenes()}
+    photos = tuple(
+        (
+            catalog[name],
+            next(item for item in catalog[name].files if item.width == _REFERENCE_WIDTH),
+        )
+        for name in _SCENES
+    )
+    with TemporaryDirectory(prefix="production-demo-", dir=data_dir()) as folder:
+        paths: list[Path] = []
+        for scene, rendition in photos:
+            path = Path(folder) / f"{scene.name}.jpg"
+            path.write_bytes(scene.photo(rendition))
+            paths.append(path)
+        dataset = import_paths(db, "Production demo", paths)
     version_id = list_versions(db, dataset.id)[-1].id
     label_set_id, model_id = _demo_rules(db)
     project = _run(
@@ -72,12 +83,12 @@ def seed_production_demo(db: Database) -> ProductionDemoResult:
             {
                 "request_id": new_id(),
                 "project_id": project_id,
-                "package_size": 3,
+                "package_size": len(photos),
             }
         ),
     )
     tasks = list_tasks(db, project_id)
-    _import_demo_predictions(db, project_id, model_id, tuple(task.sample_id for task in tasks))
+    _import_demo_predictions(db, project_id, model_id, photos)
     return ProductionDemoResult(
         project_id=project_id,
         dataset_id=dataset.id,
@@ -132,12 +143,17 @@ def _demo_rules(db: Database) -> tuple[str, str]:
 
 
 def _import_demo_predictions(
-    db: Database, project_id: str, model_id: str, sample_ids: tuple[str, ...]
+    db: Database, project_id: str, model_id: str, photos: tuple[tuple[StreetScene, Rendition], ...]
 ) -> None:
     document = {
         "images": [
-            {"id": index, "file_name": sample_id, "width": 100, "height": 100}
-            for index, sample_id in enumerate(sample_ids)
+            {
+                "id": index,
+                "file_name": f"{scene.name}.jpg",
+                "width": rendition.width,
+                "height": rendition.height,
+            }
+            for index, (scene, rendition) in enumerate(photos)
         ],
         "categories": [{"id": 1, "name": "object"}],
         "annotations": [
@@ -145,10 +161,10 @@ def _import_demo_predictions(
                 "id": index,
                 "image_id": index,
                 "category_id": 1,
-                "bbox": [10, 10, 40, 30],
+                "bbox": scene.persons[0],
                 "score": 0.8,
             }
-            for index in range(len(sample_ids))
+            for index, (scene, _) in enumerate(photos)
         ],
     }
     _run(

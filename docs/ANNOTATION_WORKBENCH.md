@@ -1,6 +1,6 @@
 # Annotation workbench
 
-In **All modules**, open **Annotation workbench** (`#/labeling`). The original Workbench overview remains available. Choose a production project and task package. Personal projects have **My data**; group and team projects expose **My tasks**, **Review queue**, and **Project cockpit** according to the effective server scopes. Create projects, published label sets, and packages with the existing production CLI; `datakeel production demo` creates a personal box project with generated predictions.
+In **All modules**, open **Annotation workbench** (`#/labeling`). The original Workbench overview remains available. Choose a production project and task package. Personal projects have **My data**; group and team projects expose **My tasks**, **Review queue**, and **Project cockpit** according to the effective server scopes. Create projects, published label sets, and packages with the existing production CLI; `datakeel production demo` creates a personal box project with three [street photographs](DEMO_PHOTOS.md) and one simulated pedestrian box per photo.
 
 **Continue annotating** opens the first in-progress task on the current page. If there is none, **Start annotating** opens the first pending task. Changing a file search, task package or page temporarily disables the previous results. If loading fails, choose **Retry** to reload the same view.
 
@@ -101,7 +101,7 @@ print(json.dumps({"plan_id": plan["id"], "status": run["status"]}))
 PY
 ```
 
-A worker must be running (`uv run datakeel worker`) to process the queued task. The cache key includes each extractor's version, so only those two extractors read the images again while the other three come from the cache; every replaced assertion is invalidated with reason `extractor_version_changed`, so the audit keeps the old boxes and their review decisions. For the demo's paired dataset, running `uv run datakeel demo` again does the same.
+A worker must be running (`uv run datakeel worker`) to process the queued task. The cache key includes each extractor's version, so only those two extractors read the images again while the other three come from the cache; every replaced assertion is invalidated with reason `extractor_version_changed`, so the audit keeps the old boxes and their review decisions. Running `uv run datakeel demo` again queues extraction for `Street crossings · evidence demo`. It leaves earlier datasets such as `Paired scenes · evidence demo` intact. To refresh an older dataset, use the command above with its own dataset and source version IDs.
 
 ## Lossless training round trips
 

@@ -18,7 +18,7 @@ from scripts.demo_media import MediaDemoResult, generate_media, run_demo
 
 
 def test_generated_media_is_deterministic_and_contains_distinct_defects(tmp_path: Path) -> None:
-    """Keep fixtures synthetic, repeatable and representative of coordinate defects."""
+    """Preserve the bundled photo and keep all generated defects repeatable."""
     first = generate_media(tmp_path / "first")
     second = generate_media(tmp_path / "second")
     assert len(first) == 13
@@ -32,6 +32,9 @@ def test_generated_media_is_deterministic_and_contains_distinct_defects(tmp_path
     assert floating.sum() == 40
     assert np.count_nonzero(~np.isfinite(clouds["room-invalid"]).all(axis=1)) > 1000
     assert len(clouds["room-sparse"]) < len(normal) / 50
+    source = Path(__file__).resolve().parents[1] / "datakeel/assets/streets/bus-stop-960.jpg"
+    with Image.open(source) as photo, Image.open(tmp_path / "first" / "image-clear.png") as clear:
+        np.testing.assert_array_equal(np.asarray(clear), np.asarray(photo.convert("RGB")))
     with Image.open(tmp_path / "first" / "image-low-resolution.png") as small:
         assert small.size == (64, 48)
     with Image.open(tmp_path / "first" / "image-solid.png") as solid:
@@ -89,7 +92,7 @@ def test_media_cli_runs_the_full_offline_pipeline_despite_inherited_services(
         ("image-low-resolution.png", "image_resolution"),
         ("image-solid.png", "image_solid_color"),
     ):
-        assert code in issues[filename]
+        assert issues[filename] == [code]
     report = json.loads((output / "report.json").read_text())
     assert report["source"] == "baseline"
     assert report["llm_body"] is None

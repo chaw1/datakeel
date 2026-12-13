@@ -14,9 +14,13 @@ From the repository root, choose a new or empty local output directory:
 uv run python scripts/demo_media.py --output /tmp/datakeel-media-demo
 ```
 
-The command creates five indoor scans: a room in ordinary coordinate units, a millimeter-scaled copy, a scan with scattered strays and a floating cluster, a scan with NaN/Inf coordinates and a sparsely sampled room. Eight generated PNGs cover a clear image, two blur strengths, overexposure, underexposure, noise, low resolution and a solid color. The demo declares its scans as `terrestrial`, so sparse coverage is judged rather than only hinted.
+Open `samples/image-clear.png` to see [Junoyun’s bus stop photograph](DEMO_PHOTOS.md) (CC0). Compare the pedestrians and buses with six versions of the same scene showing mild blur, strong blur, overexposure, underexposure, noise and low resolution. The eighth PNG is a solid gray control for the single-color check.
 
-脚本生成五份室内扫描：普通坐标单位的房间、放大到毫米尺度的副本、含散布离群点和一团悬空点的扫描、含 NaN/Inf 坐标的扫描以及稀疏采样的房间；另生成八张 PNG，覆盖清晰、两档模糊、过曝、过暗、噪声、低分辨率和纯色。演示把扫描声明为 `terrestrial`（地面架站扫描），因此稀疏会被判定，而不只是提示。
+打开 `samples/image-clear.png` 查看 [Junoyun 拍摄的公交站街景](DEMO_PHOTOS.md)（CC0）。对照画面中的行人和公交车，可以比较同一张照片在轻度模糊、重度模糊、过曝、过暗、噪声和低分辨率下的细节变化。第八张 PNG 是用于验证纯色检测的灰色对照图。
+
+The command also generates five indoor scans of a room. They cover ordinary coordinates, a millimeter-scaled copy, scattered outliers with a floating cluster, NaN/Inf coordinates and sparse sampling. The `terrestrial` setting makes sparse coverage count toward the quality score.
+
+脚本还会生成同一房间的五份室内扫描，分别展示普通坐标、毫米尺度、散布离群点和一团悬空点、NaN/Inf 坐标以及稀疏采样。演示把扫描声明为 `terrestrial`（地面架站扫描），因此稀疏会影响质量评分。
 
 It imports the samples into a dedicated SQLite database, submits `image_pointcloud_pipeline()`, drains the local worker, then reads the actual quality, report, immutable versions and lineage. The CLI starts its worker process with only an explicit local home and SQLite URL in its environment. It does not inherit model credentials, report endpoints, object-storage configuration or other database connections. The default pipeline measures originals without cleaning away the defects.
 

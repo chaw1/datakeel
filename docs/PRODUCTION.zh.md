@@ -208,7 +208,9 @@ uv run datakeel production execute PLAN_ID --digest PLAN_DIGEST --actor local
 uv run datakeel production read project_progress project.json --actor local
 ```
 
-演示生成三张图片、已发布标签集、个人项目和导入的假预测。个人档顺序为：建标签集 → 发布 → 建项目 → 切包 → 登记模型 → 导入 COCO/YOLO 预测 → 改修订 → 提交 → 定稿。小组档先登记用户、绑定项目角色，新建时设 `workflow_tier: "group"`，然后派单/抢单 → 保存 → 提交 → 领取审核/审核；返工必须带 `issues`，回到原标注员再次保存提交后通过、定稿。仅对上表要求的步骤签批。
+演示导入三张随包提供的[实拍街景](DEMO_PHOTOS.md)，发布 `object` 标签并创建个人项目。每张照片都有一个按原图像素坐标圈出行人的模拟 COCO 预测框，可离线复核。
+
+个人档顺序为：建标签集 → 发布 → 建项目 → 切包 → 登记模型 → 导入 COCO/YOLO 预测 → 改修订 → 提交 → 定稿。小组档先登记用户、绑定项目角色，新建时设 `workflow_tier: "group"`，然后派单/抢单 → 保存 → 提交 → 领取审核/审核；返工必须带 `issues`，回到原标注员再次保存提交后通过、定稿。仅对上表要求的步骤签批。
 
 工作台还用几个 HTTP 只读接口读同一套事实，权限与项目、任务一致：`GET /api/production/workbench`；`GET /api/production/projects/{id}/workbench`（分页、`view` 取 `all`/`mine`/`review`、`package_id`，以及 `search`：按相对路径或文件名做不区分大小写的子串匹配，先过滤再分页；本页每条任务和每条返工多轮的任务都在 `task_samples` 里带文件名和相对路径，没记相对路径时相对路径就是文件名）；`GET /api/production/projects/{id}/task-samples?task_id=…`（一次最多 500 条，只返回属于该项目的任务，别的项目的 ID 忽略）；`GET /api/production/tasks/{id}/workbench`；`GET /api/production/tasks/{id}/status`——轻量轮询，返回任务、指派、每个计时中租约的实际生效 `expires_at`、`seconds_remaining`、`enforced`，以及最近 10 条租约释放记录，不读源文件。样本名取自钉住版本 manifest 的文件名，从不返回服务器路径或对象存储 key。团队档的 `review` 视图不列调用者标过的任务，口径与领取审核相同。`POST /api/production/projects/{id}/dispatch-preview` 不加锁、不写库，算出此刻 `assign_tasks`（`strategy: "skill"`）会怎么派：合格人员、每条任务派给谁、每人当前负载和新增条数、没派出去的任务及原因（`task_state_not_dispatchable`、`already_assigned`、`load_limit_reached`、`no_qualified_person`）。它和执行共用匹配代码；预览到执行之间负载变了，执行结果以回执为准。
 

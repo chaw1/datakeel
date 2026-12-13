@@ -8,11 +8,12 @@ import json
 import subprocess
 import sys
 import time
+from io import BytesIO
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageFilter
 from rich.console import Console
 
 from datakeel.core.errors import ExecutionError, ValidationError
@@ -26,6 +27,7 @@ from datakeel.operators.pointcloud.models import CloudField, PointCloud
 from datakeel.persistence import migrate
 from datakeel.persistence.task_queries import query_task
 from datakeel.pipeline.image_pointcloud import image_pointcloud_pipeline
+from datakeel.sample_evidence.streets import street_scenes
 from datakeel.storage.database import Database
 from datakeel.storage.governance_service import get_quality, get_report
 from datakeel.worker.queue import DatabaseQueue
@@ -107,23 +109,22 @@ def _pointclouds(directory: Path) -> list[Path]:
 
 
 def _images(directory: Path) -> list[Path]:
-    x, y = np.meshgrid(np.arange(640), np.arange(480))
-    tiles = (60 + 130 * ((x // 24 + y // 24) % 2)).astype(np.uint8)
-    clear = Image.fromarray(np.stack([tiles, np.roll(tiles, 12, axis=1), tiles], axis=-1))
-    draw = ImageDraw.Draw(clear)
-    draw.rectangle((120, 100, 400, 340), outline=(220, 190, 100), width=5)
-    draw.line((40, 430, 590, 50), fill=(30, 70, 140), width=3)
+    scene = next(scene for scene in street_scenes() if scene.name == "bus-stop")
+    original = max(scene.files, key=lambda item: item.width)
+    with Image.open(BytesIO(scene.photo(original))) as photo:
+        clear = photo.convert("RGB")
     pixels = np.asarray(clear).astype(np.float32)
     noise = np.random.default_rng(19).normal(0, 45, pixels.shape)
     cases = {
         "image-clear.png": clear,
         "image-blur-mild.png": clear.filter(ImageFilter.GaussianBlur(2)),
         "image-blur-strong.png": clear.filter(ImageFilter.GaussianBlur(6)),
-        "image-overexposed.png": Image.fromarray((250 + pixels / 64).astype(np.uint8)),
-        "image-underexposed.png": Image.fromarray((pixels / 64).astype(np.uint8)),
+        "image-overexposed.png": Image.fromarray(np.minimum(pixels + 195, 255).astype(np.uint8)),
+        "image-underexposed.png": Image.fromarray((pixels / 3).astype(np.uint8)),
         "image-noisy.png": Image.fromarray(np.clip(pixels + noise, 0, 255).astype(np.uint8)),
-        "image-low-resolution.png": clear.resize((64, 48)),
-        "image-solid.png": Image.new("RGB", (640, 480), (120, 120, 120)),
+        # Suppress isolated highlights after downsampling so this case tests resolution alone.
+        "image-low-resolution.png": clear.resize((64, 48)).filter(ImageFilter.GaussianBlur(0.6)),
+        "image-solid.png": Image.new("RGB", clear.size, (120, 120, 120)),
     }
     paths: list[Path] = []
     for filename, image in cases.items():
