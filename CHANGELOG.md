@@ -6,6 +6,7 @@ All notable changes are documented here using the Keep a Changelog format.
 
 ### Added
 
+- Read a version-bound dataset handoff from the local MCP resource `datakeel://datasets/{dataset_id}/context` or `datakeel context DATASET_ID` in English, Chinese or JSON. The current batch has its own inspection status, rework counts and evidence gaps.
 - Compare random, risk, similarity and diversity sampling with `datakeel hard-examples`. Freeze queues before review and measure time and cost per distinct error.
 - Add optional edge alignment to local region selection for small crop offsets. Candidate coordinates and review JPEGs remain unchanged.
 - Prepare 177-dimensional appearance vectors from authorized upright originals with `datakeel production regions` and export a standalone bilingual blind review form with `production review-pack`.

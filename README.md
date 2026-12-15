@@ -146,6 +146,8 @@ Datakeel runs an API and a fenced worker over SQLite or PostgreSQL and local or 
 
 Install the official **Agent Skill** in any Agent Skills client (`npx skills add chaw1/datakeel`) or as a Claude Code plugin (`/plugin install datakeel --marketplace chaw1/datakeel`) to expose audited offline `uvx datakeel` commands and human-approval guardrails automatically. [Agent Skill guide](docs/AGENT_SKILL.md)
 
+Read a [dataset handoff](docs/MCP.md) with `datakeel context DATASET_ID` or `datakeel://datasets/{dataset_id}/context`. Try `annotation_quality.dataset_id` from `datakeel demo --once`. The reworked harbor batch still needs its own inspection. Use `--json` for the same version, review evidence and gaps in a script.
+
 The MCP 2.0 gateway exposes audited reads and action-plan preparation over local stdio, loopback Streamable HTTP (`/mcp`) or legacy SSE. Use the same `DATAKEEL_HOME` as the Web UI to work on the same datasets. [Controlled actions](docs/ACTIONS.md)
 
 <details>

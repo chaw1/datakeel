@@ -15,6 +15,7 @@ from rich.console import Console
 from datakeel.cli import (
     agent,
     audit,
+    context,
     corpus_shift,
     custom_operators,
     data_assets,
@@ -74,6 +75,7 @@ __all__ = ["main", "seed_demo"]
 _PARSER_MODULES = (
     agent,
     audit,
+    context,
     memory,
     workflow,
     routing,
@@ -193,6 +195,7 @@ def main() -> None:
         database.dispatch(args)
     offline = {
         "audit": audit.dispatch,
+        "context": context.dispatch,
         "corpus-shift": corpus_shift.dispatch,
         "hard-examples": hard_examples.dispatch,
         "reconcile": delivery.offline_command,

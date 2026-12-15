@@ -152,6 +152,7 @@ def test_skill_cli_examples_parse_cleanly_against_live_cli_parser() -> None:
         "audit",
         "reconcile",
         "corpus-shift",
+        "context",
         "mcp",
         "demo",
         "eval-intents",

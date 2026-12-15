@@ -14,6 +14,7 @@ from pathlib import Path
 
 from fastmcp import Client
 from fastmcp.client.transports import ClientTransport, StdioTransport
+from mcp_types import TextResourceContents
 from pydantic import Field, HttpUrl
 from rich.console import Console
 
@@ -22,6 +23,8 @@ from datakeel.core.catalog_models import ImpactResult
 from datakeel.core.data_asset_models import SkippedEntries
 from datakeel.core.metric_models import MetricCard
 from datakeel.core.models import BoundaryModel, JsonDocument
+from datakeel.harness.annotation_cases import AnnotationDemoSummary
+from datakeel.mcp.context_models import DatasetContext
 from datakeel.ontology.models import FunctionResult
 from datakeel.ontology.tool_models import ToolOutcome
 
@@ -170,7 +173,9 @@ async def verify_enterprise_stdio[T: ClientTransport](client: Client[T]) -> None
         raise RuntimeError(msg)
 
 
-async def verify_stdio(config: CommandServer, environment: dict[str, str]) -> None:
+async def verify_stdio(
+    config: CommandServer, environment: dict[str, str], context: DatasetContext
+) -> None:
     """Launch the README command with resolved paths and verify a real MCP exchange."""
     executable = shutil.which("uv")
     if executable is None:
@@ -208,6 +213,14 @@ async def verify_stdio(config: CommandServer, environment: dict[str, str]) -> No
             raise RuntimeError(msg)
         await verified_read(client, "list_datasets", JsonDocument({}))
         await verify_enterprise_stdio(client)
+        contents = await client.read_resource(f"datakeel://datasets/{context.dataset_id}/context")
+        if (
+            len(contents) != 1
+            or not isinstance(contents[0], TextResourceContents)
+            or DatasetContext.model_validate_json(contents[0].text) != context
+        ):
+            msg = "MCP and CLI returned different dataset context for the same demo"
+            raise RuntimeError(msg)
     Console().print(f"README stdio handshake and audited read passed: {len(names)} tools.")
 
 
@@ -262,6 +275,24 @@ def verify_skipped_command(arguments: list[str], environment: dict[str, str], ou
     Console().print(f"README export skipped protected entries as expected: {arguments[0]}")
 
 
+def verify_context(demo: AnnotationDemoSummary, environment: dict[str, str]) -> DatasetContext:
+    """Check the actual local handoff against the independently generated revision IDs."""
+    result = run_command(["context", demo.dataset_id, "--json"], environment)
+    result.check_returncode()
+    context = DatasetContext.model_validate_json(result.stdout)
+    if (
+        context.dataset_id != demo.dataset_id
+        or context.version_id != demo.version_id
+        or context.review.batch_id != demo.reworked_batch_id
+        or context.review.status != "not_inspected"
+        or context.review.rework is None
+        or context.review.rework.previous_batch_id != demo.initial_batch_id
+    ):
+        msg = "The demo handoff lost the rework chain or inherited an old inspection"
+        raise RuntimeError(msg)
+    return context
+
+
 def main() -> None:
     """Validate install-independent demo, export and migration instructions."""
     config = validate_examples()
@@ -270,7 +301,11 @@ def main() -> None:
         run_command(["migrate"], environment).check_returncode()
         demo = run_command(["demo", "--once"], environment)
         demo.check_returncode()
-        dataset_id = JsonDocument.model_validate_json(demo.stdout).root.get("dataset_id")
+        data = JsonDocument.model_validate_json(demo.stdout).root
+        context = verify_context(
+            AnnotationDemoSummary.model_validate(data["annotation_quality"]), environment
+        )
+        dataset_id = data.get("dataset_id")
         if not isinstance(dataset_id, str) or not dataset_id:
             msg = "README demo did not identify its generated public dataset"
             raise RuntimeError(msg)
@@ -295,7 +330,7 @@ def main() -> None:
             ["mcp", "--help"],
         ):
             run_command(arguments, environment).check_returncode()
-        asyncio.run(asyncio.wait_for(verify_stdio(config, environment), timeout=30))
+        asyncio.run(asyncio.wait_for(verify_stdio(config, environment, context), timeout=30))
         Console().print("Quick start commands passed in a fresh local workspace.")
 
 

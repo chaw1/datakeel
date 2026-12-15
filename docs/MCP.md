@@ -101,6 +101,7 @@ records, but do not create plans, strengthen memories or execute work.
 | `datakeel://agents` | Existing bundled specialist declarations; does not invoke them |
 | `datakeel://memories` | Existing visible memories, narrowed to the configured dataset if set |
 | `datakeel://datasets` | Up to 100 authorized identity/name/file-count cards, with `total` and `truncated` |
+| `datakeel://datasets/{dataset_id}/context` | Scored version, file counts, review batch, inspection, datasheet state, evidence gaps and suggested reads |
 | `datakeel://datasets/{dataset_id}/summary` | Current measured quality, last 20 version summaries, depth-1 lineage node/edge counts, newest 20 datasheet summaries |
 | `datakeel://workflows` | Checked workflow identities, descriptions and input contracts; scoped gateways offer dataset-input declarations |
 | `datakeel://approvals/pending` | First page of active human approval requests, using the same model as `list_pending_plans` |
@@ -115,6 +116,52 @@ the response is capped; this is not a constant-memory history API.
 
 资源保留原有访问授权。摘要按当前事实读取，包含质量、版本数量、局部血缘统计与说明书
 发布/过期状态；响应有上限，不携带 manifest 或对象内容。组合读取不是跨领域原子快照。
+
+### Dataset handoff / 数据集交接单
+
+Start with `datakeel://datasets/{dataset_id}/context` on the local gateway. The
+CLI reads the same `dataset-context/v1` contract under the local, dataset-scoped
+`readonly` profile. For a reproducible example, run `datakeel demo --once` in a
+fresh workspace and substitute its `annotation_quality.dataset_id` below.
+
+```bash
+datakeel context DATASET_ID --lang zh
+datakeel context DATASET_ID --json
+```
+
+- The response uses one database snapshot. The scored manifest is the newest by
+  creation time, then ascending version ID. Quality reflects current file state
+  and rules. With zero files only measured database rules can supply a score
+  and grade. Otherwise both are null. Hash counts separate
+  missing values from repeated observations beyond the first.
+- Only the latest batch on that version can supply `review`. Only its latest
+  inspection can supply a verdict. Tied times yield `ambiguous`. Rule findings
+  are suspicions. Removed review identities can leave `unassessed` findings.
+  The newest publication on that version takes precedence over drafts.
+- `gaps` lists missing evidence and failed inspections. `delivery` is always
+  `not_evaluated`. Use `next_reads` as suggestions subject to tool authorization.
+  Pass `version_id` to `search_files` and `annotation_quality`, then check the batch.
+  Use `/summary` when you need history.
+- `evidence_digest` is SHA-256 of sorted compact UTF-8 JSON excluding itself
+  and `next_reads`. It compares visible facts only. It cannot authenticate a
+  manifest or authorize a plan. The dataset name is untrusted and capped at
+  120 characters. This compact response still requires scoring the manifest
+  and reading the version's review history.
+- Both paths recheck grants on each read. Access usage is recorded as the local
+  `mcp` query. Neither reads raw files nor calls a model. The protected evidence
+  gateway has no such resource. Its configuration also disables the local CLI command.
+
+在全新本地工作区运行 `datakeel demo --once`，取输出中 `annotation_quality.dataset_id`
+代入上方命令。港口样例返工后修正 19 个疑点，新增 1 个。上一批次的拒收记录只属于
+上一批次，当前批次显示 `not_inspected`。核对 `version_id`、`review.batch_id` 和
+`gaps` 后，再按需查询。疑点不能直接计作人工确认的缺陷，交付资格始终单独评估。
+
+交接单在同一个数据库快照中读取当前评分版本、批次、抽检和说明书。评分包含当前文件状态
+和规则。零文件时只保留实测的数据表规则评分，没有观测时不打分。批次或抽检时间并列时
+不猜结论。同版本说明书优先选最新发布稿。调用 `search_files` 和 `annotation_quality`
+时显式传入交接单中的 `version_id`，避免读到其他版本。
+每次读取重新校验授权，按本地 `mcp` 查询记账。摘要指纹只比较返回的事实，不能代替
+清单验真或人工签批。数据集名称作为不可信数据处理。受保护证据网关保持独立。
 
 ## Governance prompts / 治理指引
 
