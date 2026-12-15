@@ -196,6 +196,8 @@ def dataset_context(db: Database, dataset_id: str, options: GatewayOptions) -> D
     reads = ["get_quality"]
     if version and evidence.review.status != "no_batch":
         reads.insert(0, "annotation_quality")
+        if evidence.review.suspected_findings:
+            reads.insert(1, "annotation_precedents")
     if evidence.file_count:
         reads.append("search_files")
     return DatasetContext(

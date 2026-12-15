@@ -19,6 +19,7 @@ from datakeel.delegation.loader import delegate_tool_description
 from datakeel.delegation.models import DelegateParams
 from datakeel.delegation.policy import tool_allowed
 from datakeel.memory.tools import invoke_memory, memory_tool
+from datakeel.ontology.function_language import PRECEDENT_TOOL_DESCRIPTIONS
 from datakeel.ontology.functions import PARAMETER_MODELS, function_definitions
 from datakeel.ontology.standard_functions import STANDARD_TOOL_DESCRIPTIONS
 from datakeel.ontology.tool_history import DEFERRED_READ_FUNCTIONS
@@ -52,6 +53,7 @@ def resident_tools() -> list[ToolDefinition]:
 def deferred_tools() -> list[ToolDefinition]:
     """Never advertise approval or execution authority to the model."""
     descriptions = {
+        **PRECEDENT_TOOL_DESCRIPTIONS,
         **STANDARD_TOOL_DESCRIPTIONS,
         **TRAINING_TOOL_DESCRIPTIONS,
         "get_training_quality": TRAINING_QUALITY_DESCRIPTION,

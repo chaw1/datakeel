@@ -35,7 +35,7 @@ def _literal(annotation: object) -> list[object] | None:
 
 
 def signature(name: str) -> str:
-    """``name(field*, field=a|b, ...)`` from the action's or function's parameter model.
+    """``name(field*,field=a|b,...)`` from the action's or function's parameter model.
 
     Actions list every parameter. Reads list their required ones and those with a short
     choice of values; ``...`` marks that more optional filters exist.
@@ -55,7 +55,7 @@ def signature(name: str) -> str:
         values = _literal(info.annotation)
         shown = "=" + "|".join(map(str, values)) if values and len(values) <= ENUM_LIMIT else ""
         parts.append(f"{field}{'*' if info.is_required() else ''}{shown}")
-    return f"{name}({', '.join(parts)})"
+    return f"{name}({','.join(parts)})"
 
 
 @lru_cache(maxsize=1)

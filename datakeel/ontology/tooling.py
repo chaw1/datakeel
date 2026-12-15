@@ -16,7 +16,7 @@ from datakeel.actions.references import plan_refs
 from datakeel.core.ask_models import AskAnswer
 from datakeel.core.data_asset_models import AccessContext, AccessEntry
 from datakeel.core.errors import AuthorizationError, DatakeelError, NotFoundError
-from datakeel.core.models import JsonDocument
+from datakeel.core.models import AssetRef, JsonDocument
 from datakeel.ontology.functions import PARAMETER_MODELS, invoke_function
 from datakeel.ontology.tool_models import (
     ApproveToolParams,
@@ -91,6 +91,21 @@ def _control(
     raise NotFoundError(msg)
 
 
+_PRECEDENTS = frozenset({"annotation_precedents", "production_precedents"})
+
+
+def _scope_refs(refs: list[AssetRef]) -> list[AssetRef]:
+    """Examples already cite their own source IDs. Keep undisplayed evidence in the audit."""
+    return [ref for ref in refs if ref.asset_type in {"project", "dataset", "version"}]
+
+
+def _visible(outcome: ToolOutcome) -> ToolOutcome:
+    """Reduce model context only after full provenance was authorized and archived."""
+    if outcome.name not in _PRECEDENTS:
+        return outcome
+    return outcome.model_copy(update={"asset_refs": _scope_refs(outcome.asset_refs)})
+
+
 def _dispatch(
     db: Database, name: str, arguments: JsonDocument, context: ToolCallContext, entry: AccessEntry
 ) -> ToolOutcome:
@@ -101,13 +116,18 @@ def _dispatch(
             arguments,
             access=AccessContext(actor=context.actor, entry=entry, scope="query"),
         )
+        visible = (
+            result.model_copy(update={"asset_refs": _scope_refs(result.asset_refs)})
+            if name in _PRECEDENTS
+            else result
+        )
         return ToolOutcome(
             name=name,
             status="SUCCEEDED",
             asset_refs=result.asset_refs,
             images=result.images,
             content=JsonDocument.model_validate(
-                result.model_dump(
+                visible.model_dump(
                     mode="json", exclude={"skipped"} if result.skipped is None else None
                 )
             ),
@@ -196,7 +216,7 @@ def invoke_tool(
     identity = invocation_identity(context.session_id, call_id)
     previous = replay_invocation(db, identity, name, digest(arguments.root))
     if previous is not None:
-        return _replay_access(db, previous, context, entry)
+        return _visible(_replay_access(db, previous, context, entry))
     identifier = begin_invocation(
         db,
         ToolInvocationStart(
@@ -222,4 +242,4 @@ def invoke_tool(
             started,
         )
         raise
-    return _finish(db, outcome, arguments, identifier, started)
+    return _visible(_finish(db, outcome, arguments, identifier, started))

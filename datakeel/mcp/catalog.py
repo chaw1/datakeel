@@ -11,6 +11,7 @@ from datakeel.core.llm_data_governance import TRAINING_QUALITY_DESCRIPTION
 from datakeel.core.models import JsonDocument
 from datakeel.mcp.local_tools import local_tool_definitions
 from datakeel.mcp.options import GatewayOptions
+from datakeel.ontology.function_language import PRECEDENT_TOOL_DESCRIPTIONS
 from datakeel.ontology.functions import PARAMETER_MODELS
 from datakeel.ontology.standard_functions import STANDARD_TOOL_DESCRIPTIONS
 from datakeel.ontology.training_functions import TRAINING_TOOL_DESCRIPTIONS
@@ -33,6 +34,7 @@ def tool_definitions(options: GatewayOptions | None = None) -> list[ToolDefiniti
 
 def _description(name: str) -> str:
     descriptions = {
+        **PRECEDENT_TOOL_DESCRIPTIONS,
         **STANDARD_TOOL_DESCRIPTIONS,
         **TRAINING_TOOL_DESCRIPTIONS,
         "get_training_quality": TRAINING_QUALITY_DESCRIPTION,

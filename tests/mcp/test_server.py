@@ -58,7 +58,8 @@ def test_server_when_initialized_lists_registered_valid_model_generated_tools(db
             assert client.initialize_result.server_info.name == "Datakeel"
             listed = await client.list_tools()
         expected = {item.name: item for item in tool_definitions()}
-        assert len(listed) == len(expected) == 114
+        assert len(listed) == len(expected) == 116
+        assert {"annotation_precedents", "production_precedents"} <= set(expected)
         assert {"inspect_image_samples", "inspect_image_crops"} <= {tool.name for tool in listed}
         assert {"training_distribution", "training_leakage"} <= {tool.name for tool in listed}
         training = next(tool for tool in listed if tool.name == "get_training_quality")

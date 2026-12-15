@@ -13,24 +13,9 @@ from sqlalchemy.orm import Session
 from datakeel.annotation_qa import compare_records, record_objects
 from datakeel.core.production_catalog_models import ParsedPrediction
 from datakeel.core.production_models import AnnotationRevision
+from datakeel.core.production_precedents import preceding_model
 from datakeel.storage.annotation_frames import revision_view
 from datakeel.storage.production_rows import ProductionRevisionRow, ProductionTaskRow
-
-
-def _preceding_model(
-    revisions: dict[str, AnnotationRevision], approved: AnnotationRevision
-) -> AnnotationRevision | None:
-    identifier = approved.previous_revision_id
-    seen: set[str] = set()
-    while identifier is not None and identifier not in seen:
-        seen.add(identifier)
-        revision = revisions.get(identifier)
-        if revision is None or revision.task_id != approved.task_id:
-            return None
-        if revision.source == "model":
-            return revision
-        identifier = revision.previous_revision_id
-    return None
 
 
 def approved_references(
@@ -59,7 +44,7 @@ def approved_references(
         revisions[row.id] = revision
         if row.id == approved_id and revision.source == "human":
             heads.append(revision)
-    return [(model, head) for head in heads if (model := _preceding_model(revisions, head))]
+    return [(model, head) for head in heads if (model := preceding_model(revisions, head))]
 
 
 def object_confidences(revision: AnnotationRevision | ParsedPrediction) -> tuple[float, ...]:

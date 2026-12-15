@@ -72,11 +72,12 @@ def annotator_workload(
     """Count distinct handled tasks, approved tasks and rework decisions per original annotator."""
     with db.session() as session:
         require_project(session, project_id)
+        task, review = rows.ProductionTaskRow, rows.ProductionReviewRow
         handled, completed = Counter[str](), Counter[str]()
         task_q = (
-            select(rows.ProductionTaskRow.annotator_id, rows.ProductionTaskRow.state, func.count())
-            .where(rows.ProductionTaskRow.project_id == project_id)
-            .group_by(rows.ProductionTaskRow.annotator_id, rows.ProductionTaskRow.state)
+            select(task.annotator_id, task.state, func.count())
+            .where(task.project_id == project_id)
+            .group_by(task.annotator_id, task.state)
         )
         for actor, state, count in session.execute(task_q):
             if actor is not None:
@@ -85,23 +86,17 @@ def annotator_workload(
         reviews, reworks = Counter[str](), Counter[str]()
         if bounds is None or bounds[:2] == (None, None):
             rev_q = (
-                select(
-                    rows.ProductionReviewRow.annotator_id,
-                    rows.ProductionReviewRow.decision,
-                    func.count(),
-                )
-                .where(rows.ProductionReviewRow.project_id == project_id)
-                .group_by(rows.ProductionReviewRow.annotator_id, rows.ProductionReviewRow.decision)
+                select(review.annotator_id, review.decision, func.count())
+                .where(review.project_id == project_id)
+                .group_by(review.annotator_id, review.decision)
             )
             for actor, decision, count in session.execute(rev_q):
                 reviews[actor] += count
                 reworks[actor] += count if decision == "rework" else 0
         else:
-            raw_q = select(
-                rows.ProductionReviewRow.annotator_id,
-                rows.ProductionReviewRow.decision,
-                rows.ProductionReviewRow.payload,
-            ).where(rows.ProductionReviewRow.project_id == project_id)
+            raw_q = select(review.annotator_id, review.decision, review.payload).where(
+                review.project_id == project_id
+            )
             for actor, decision, payload in session.execute(raw_q):
                 if _in_window(payload, bounds):
                     reviews[actor] += 1

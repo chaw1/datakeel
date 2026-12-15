@@ -14,22 +14,32 @@ from pydantic import TypeAdapter, ValidationError
 
 from datakeel.actions.parameters import PARAMETER_TYPES
 from datakeel.core.agent_models import ToolDefinition
+from datakeel.core.annotation_precedents import AnnotationPrecedents
+from datakeel.core.data_asset_models import AssetUsageQuery
 from datakeel.core.memory_models import MemoryCreate
-from datakeel.core.models import JsonDocument
+from datakeel.core.models import AssetRef, JsonDocument
+from datakeel.core.production_precedents import ProductionPrecedents
 from datakeel.dataset_store.dataset_service import DatasetInput, create_dataset
 from datakeel.mcp import create_server
 from datakeel.mcp.catalog import tool_definitions
 from datakeel.mcp.options import GatewayOptions, Profile
 from datakeel.memory.service import create_memory
 from datakeel.ontology.tool_models import ToolOutcome
+from datakeel.storage.data_asset_access import list_usage
 from datakeel.storage.tool_invocations import list_invocations
+from tests.assets.entry_helpers import grant, publish, revoke
+from tests.production_helpers import production_fixture
 
 if TYPE_CHECKING:
+    from fastmcp.client.transports import FastMCPTransport
+
     from datakeel.datasets.views import DatasetView
     from datakeel.storage.database import Database
 
 
-async def _call(client: Client, name: str, arguments: JsonDocument) -> ToolOutcome:
+async def _call(
+    client: Client[FastMCPTransport], name: str, arguments: JsonDocument
+) -> ToolOutcome:
     response = await client.call_tool(name, arguments.root, raise_on_error=False)
     return ToolOutcome.model_validate(response.structured_content)
 
@@ -120,16 +130,71 @@ def test_dataset_scope_binds_omitted_reads_and_selections_and_rejects_cross_scop
             assert prepared.plan.manifest.query.dataset_id == dataset.id
             for name, arguments in (
                 ("get_quality", {"dataset_id": other.id}),
+                ("annotation_precedents", {"dataset_id": other.id}),
+                ("production_precedents", {"project_id": "project", "task_id": "task"}),
                 ("list_datasets", {"dataset_id": other.id}),
                 ("delete_files", {"selection": {"dataset_id": other.id}}),
                 ("get_task", {"task_id": "unknown"}),
             ):
-                refused = await _call(client, name, JsonDocument(arguments))
+                refused = await _call(client, name, JsonDocument.model_validate(arguments))
                 assert refused.status == "FAILED"
+                if name == "production_precedents":
+                    assert "unavailable" in (refused.error or "")
+                if name == "annotation_precedents":
+                    assert "outside" in (refused.error or "")
 
     asyncio.run(scenario())
-    assert len(list_invocations(db)) == 7
-    assert sum(item.status == "FAILED" for item in list_invocations(db)) == 4
+    assert len(list_invocations(db)) == 9
+    assert sum(item.status == "FAILED" for item in list_invocations(db)) == 6
+
+
+def test_both_precedent_reads_recheck_version_grants_on_every_call(db: Database) -> None:
+    """A project task and a bound dataset both require the current version's query grant."""
+    project, tasks = production_fixture(db, "group")
+    version = AssetRef(asset_id=project.dataset_id, version=project.version_id)
+    policy = publish(db, version)
+    query = AssetUsageQuery(asset_id=policy.id)
+    dataset = GatewayOptions(profile="readonly", dataset_id=project.dataset_id)
+    production = GatewayOptions(profile="production")
+    task = JsonDocument({"project_id": project.id, "task_id": tasks[0].id})
+
+    async def scenario() -> None:
+        async with (
+            Client(create_server(db, dataset), mode="legacy") as scoped,
+            Client(create_server(db, production), mode="legacy") as team,
+        ):
+
+            async def reads() -> tuple[ToolOutcome, ToolOutcome]:
+                return (
+                    await _call(scoped, "annotation_precedents", JsonDocument({})),
+                    await _call(team, "production_precedents", task),
+                )
+
+            for denied in await reads():
+                assert denied.status == "FAILED"
+                assert denied.content.root == {}
+            assert list_usage(db, query) == ()
+            grant_id = grant(db, policy, "valid", "query")
+            assert grant_id is not None
+            annotations, edits = await reads()
+            qa = AnnotationPrecedents.model_validate(annotations.content.root["data"])
+            draft = ProductionPrecedents.model_validate(edits.content.root["data"])
+            assert qa.version_id == draft.version_id == project.version_id
+            assert qa.dataset_id == draft.dataset_id == project.dataset_id
+            assert qa.status == "no_batch"
+            assert draft.status == "no_model_draft"
+            revoke(db, grant_id)
+            for denied in await reads():
+                assert denied.status == "FAILED"
+                assert denied.content.root == {}
+            usage = list_usage(db, query)
+            assert len(usage) == 2
+            assert all(item.grant_id == grant_id for item in usage)
+            assert {(item.actor, item.entry, item.scope) for item in usage} == {
+                ("local", "mcp", "query")
+            }
+
+    asyncio.run(scenario())
 
 
 def test_scoped_memories_exclude_global_and_other_dataset_entries(

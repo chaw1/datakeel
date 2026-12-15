@@ -46,9 +46,9 @@ SEGMENT_MUTATIONS = (
     ),
     Mutation(
         name="segment-native-import-skips-media-validation",
-        path="storage/annotation_store.py",
-        before="    _validate_segments(version, request.batch)",
-        after="    request.batch",
+        path="annotation_qa/batches.py",
+        before="            validate_segment_media(files[record.sample_id], record)",
+        after="            pass",
         case=_STORAGE + "test_native_import_rejects_bad_media_before_batch_insert",
         runner="pytest",
     ),

@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 def test_catalog_when_constructed_has_only_read_tools_and_deferred_actions() -> None:
     """Never expose approve_plan or execute_plan through either discovery list."""
     assert len(resident_tools()) == 10
-    assert len(deferred_tools()) == 92 + 2 + 1 + 2  # v0.19.0 +2, draft_label_set +1, vision +2
+    assert len(deferred_tools()) == 99
     assert {"inspect_image_samples", "inspect_image_crops"} <= {
         tool.name for tool in deferred_tools()
     }

@@ -17,6 +17,7 @@ _PRODUCTION_READS = frozenset(
         "annotation_consistency",
         "prelabel_confidence",
         "production_prelabel_accuracy",
+        "production_precedents",
         "label_set_diff",
         "next_task",
         "production_objects",

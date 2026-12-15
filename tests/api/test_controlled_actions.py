@@ -81,7 +81,10 @@ def test_ontology_endpoint_when_requested_exposes_valid_versioned_schemas(
     value = client.get("/api/ontology").json()
     assert len(value["object_types"]) == 28
     assert len(value["link_types"]) == 16
-    assert len(value["functions"]) == 36 + 1 + 2  # TAILS-4 T3: assignees; vision: samples & crops
+    assert len(value["functions"]) == 41
+    functions = {item["id"]: item["input_schema"] for item in value["functions"]}
+    assert functions["annotation_precedents"]["required"] == ["dataset_id"]
+    assert functions["production_precedents"]["required"] == ["project_id", "task_id"]
     assert {"inspect_image_samples", "inspect_image_crops"} <= {
         item["id"] for item in value["functions"]
     }

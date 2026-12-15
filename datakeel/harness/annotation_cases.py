@@ -70,13 +70,16 @@ def _bind(batch: AnnotationBatch, identifiers: dict[str, str]) -> AnnotationBatc
     )
 
 
-def _demo_seed(population: tuple[str, ...], flagged: set[str], repaired: frozenset[str]) -> int:
+def _demo_seed(
+    population: tuple[str, ...], flagged: set[str], repaired: frozenset[str], span: str
+) -> int:
     """Pick the first seed from 26 whose AQL sample holds exactly two flagged units, both repaired.
 
     File identities are generated at import, so a fixed seed would draw different
     units in every workspace; this keeps the demonstrated rejection reproducible. A
     near-duplicate conflict flags both sides but the rework edits only one, so the
     confirmed defects are drawn from units the rework revision actually changes.
+    Include the span sample so the next batch has a stable reviewed example.
     """
     plan = lookup_aql(len(population), DEMO_AQL)
 
@@ -86,7 +89,7 @@ def _demo_seed(population: tuple[str, ...], flagged: set[str], repaired: frozens
     return next(
         seed
         for seed in range(26, 10_026)
-        if len(hits(seed)) == DEMO_DEFECTS and hits(seed) <= repaired
+        if len(found := hits(seed)) == DEMO_DEFECTS and found <= repaired and span in found
     )
 
 
@@ -98,7 +101,8 @@ def _inspect(
 ) -> None:
     """Draw the AQL 6.5 sample and confirm every sampled unit that has a rule finding."""
     reasons = {item.sample_id: f"{item.code}: {item.reason}" for item in report.result.findings}
-    seed = _demo_seed(population, set(reasons), repaired)
+    span = next(item.sample_id for item in report.result.findings if item.code == "invalid_span")
+    seed = _demo_seed(population, set(reasons), repaired, span)
     sampling = create_sampling_plan(
         db, report.dataset_id, SamplingRequest(batch_id=report.id, aql=DEMO_AQL, seed=seed)
     )

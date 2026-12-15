@@ -317,7 +317,9 @@ def test_the_planner_sees_every_parameter_and_asks_for_steady_json(db: Database)
     _, sent = planned(db, "每包 3 张重新切包", [payload], PageContext(project_id=project.id))
     stable = sent[0].messages[0].content
     assert "status=active|disabled" in stable
-    assert "review_task(task_id*, revision_id*, decision*=approve|rework" in stable
+    assert "review_task(task_id*,revision_id*,decision*=approve|rework" in stable
+    assert "read annotation_precedents(dataset_id*,...,code,...)" in stable
+    assert "read production_precedents(project_id*,task_id*,...)" in stable
     assert sent[0].temperature == 0
     assert sent[0].json_output
     volatile = sent[0].messages[1].content

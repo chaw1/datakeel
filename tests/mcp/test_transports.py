@@ -28,22 +28,19 @@ async def _call(client: ProtocolClient, name: str, arguments: JsonDocument) -> T
     return result
 
 
-def _assert_training_quality_tool(tools: list[Tool]) -> None:
+def _assert_catalog(tools: list[Tool]) -> None:
     training = next(tool for tool in tools if tool.name == "get_training_quality")
     assert training.annotations is not None
     assert training.annotations.read_only_hint is True
     assert training.input_schema["required"] == ["dataset_id"]
     assert "version_id" in training.input_schema["properties"]
-
-
-async def _exercise(client: ProtocolClient, db: Database, dataset_id: str) -> None:
-    assert client.initialize_result is not None
-    assert client.initialize_result.protocol_version == "2025-11-25"
-    tools = await client.list_tools()
-    assert len(tools) == 114
-    assert {"inspect_image_samples", "inspect_image_crops"} <= {tool.name for tool in tools}
-    _assert_training_quality_tool(tools)
+    assert len(tools) == 116
+    assert {"approve_plan", "execute_plan"}.isdisjoint(tool.name for tool in tools)
     assert {
+        "annotation_precedents",
+        "production_precedents",
+        "inspect_image_samples",
+        "inspect_image_crops",
         "query_kg",
         "explain_relation",
         "run_kg_extraction",
@@ -52,11 +49,18 @@ async def _exercise(client: ProtocolClient, db: Database, dataset_id: str) -> No
         "training_distribution",
         "training_leakage",
         "clean_training_data",
+        "list_quality_rules",
+        "get_table_quality",
+        "create_quality_rule",
+        "annotation_quality",
+        "annotation_acceptance",
     } <= {tool.name for tool in tools}
-    assert {"list_quality_rules", "get_table_quality", "create_quality_rule"} <= {
-        tool.name for tool in tools
-    }
-    assert {"annotation_quality", "annotation_acceptance"} <= {tool.name for tool in tools}
+
+
+async def _exercise(client: ProtocolClient, db: Database, dataset_id: str) -> None:
+    assert client.initialize_result is not None
+    assert client.initialize_result.protocol_version == "2025-11-25"
+    _assert_catalog(await client.list_tools())
     read = await _call(client, "list_datasets", JsonDocument({}))
     assert dataset_id in {item.asset_id for item in read.asset_refs}
     selection = JsonDocument({"selection": {"dataset_id": dataset_id, "quality_max": 0}})
@@ -67,7 +71,6 @@ async def _exercise(client: ProtocolClient, db: Database, dataset_id: str) -> No
     query = JsonDocument({"dataset_id": dataset_id, "quality_max": 0})
     before = await _call(client, "search_files", query)
     assert sum(item.asset_type == "file" for item in before.asset_refs) == 1
-    assert {"approve_plan", "execute_plan"}.isdisjoint(tool.name for tool in tools)
     arguments = JsonDocument(
         {"plan_id": prepared.plan.id, "plan_digest": prepared.plan.plan_digest}
     )

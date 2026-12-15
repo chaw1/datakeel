@@ -7,6 +7,19 @@ Same format as action language: (Chinese phrase, English phrase, Chinese example
 English example). The one-sentence entry reads these only through the ontology registry.
 """
 
+PRECEDENT_TOOL_DESCRIPTIONS = {
+    "annotation_precedents": (
+        "Compare current rule findings with human inspections, rework and counterexamples "
+        "on the same dataset version. Cite past batches and inspection IDs. Check contrary "
+        "verdicts. An inspection applies only to its original sample."
+    ),
+    "production_precedents": (
+        "Look up independently reviewed human edits to model drafts in this task's project. "
+        "Cite review IDs. Report opposing edits and unchanged cases even with a short list. "
+        "Verify each new task independently."
+    ),
+}
+
 FUNCTION_LANGUAGE: dict[str, tuple[str, str, str, str]] = {
     "inspect_image_samples": (
         "视觉检查图片样本 模糊 过曝 近重复 标注不符",
@@ -61,6 +74,12 @@ FUNCTION_LANGUAGE: dict[str, tuple[str, str, str, str]] = {
         "prelabel accuracy",
         "模型预标注和人工通过的结果对上了多少",
         "How often do model prelabels match the approved human labels?",
+    ),
+    "production_precedents": (
+        "生产任务先例 模型草稿 人工修改 预标注纠错",
+        "production task precedents reviewed model drafts prelabel edits",
+        "给这条新任务找同项目经过独立审核的例子, 看看以前人工怎么改预标注",
+        "How did people fix model prelabels in independently reviewed tasks in this project?",
     ),
     "label_set_diff": (
         "标签集版本差异",
@@ -223,6 +242,12 @@ FUNCTION_LANGUAGE: dict[str, tuple[str, str, str, str]] = {
         "annotation quality",
         "这个版本的标注质量怎么样, 几个人标得一致吗",
         "How good are the annotations in this version, and do annotators agree?",
+    ),
+    "annotation_precedents": (
+        "同类标注先例 历史人工纠错 质检规则疑点 反例",
+        "annotation inspection precedents human correction history counterexamples",
+        "这个版本的旧批次里, 上次人工抽检发现的缺陷返工后还存在哪些",
+        "What did reviewers find in previous batches, and what changed after rework?",
     ),
     "training_distribution": (
         "训练集划分分布",

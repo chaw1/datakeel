@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from datakeel.core.data_asset_models import AccessContext
 from datakeel.core.models import AssetRef, BoundaryModel, JsonDocument, utcnow
 from datakeel.core.production_models import ReworkRateWorkload
+from datakeel.core.production_precedents import ProductionPrecedentsParams
 from datakeel.core.production_reads import (
     AssigneesParams,
     LabelSetDiffParams,
@@ -23,7 +24,12 @@ from datakeel.core.production_reads import (
 from datakeel.ontology.models import FunctionResult
 from datakeel.storage.database import Database
 from datakeel.storage.production_objects import label_set_difference, production_objects
-from datakeel.storage.production_queries import get_project, next_task, project_progress
+from datakeel.storage.production_queries import (
+    get_project,
+    next_task,
+    production_precedents,
+    project_progress,
+)
 from datakeel.storage.production_statistics import (
     annotator_workload,
     confidence_distribution,
@@ -49,6 +55,7 @@ PRODUCTION_READ_MODELS: dict[str, type[BoundaryModel]] = {
     "annotation_consistency": ProjectReadParams,
     "prelabel_confidence": ProjectReadParams,
     "production_prelabel_accuracy": ProjectReadParams,
+    "production_precedents": ProductionPrecedentsParams,
     "label_set_diff": LabelSetDiffParams,
     "next_task": NextTaskParams,
     "production_objects": ProductionObjectQuery,
@@ -105,6 +112,14 @@ def invoke_production(
     db: Database, name: str, arguments: JsonDocument, caller: AccessContext
 ) -> FunctionResult:
     """Read exact counters, current provenance, vocabularies or next eligible task."""
+    if name == "production_precedents":
+        request = ProductionPrecedentsParams.model_validate(arguments.root)
+        evidence = production_precedents(db, request)
+        return FunctionResult(
+            function=name,
+            asset_refs=list(evidence.asset_refs),
+            data=evidence.result.model_dump(mode="json"),
+        )
     if name == "production_objects":
         objects = production_objects(db, ProductionObjectQuery.model_validate(arguments.root))
         return FunctionResult(

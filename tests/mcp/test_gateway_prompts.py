@@ -15,7 +15,7 @@ from mcp_types import TextContent
 
 from datakeel.actions.service import list_approvals, list_runs
 from datakeel.mcp import create_server
-from datakeel.mcp.options import GatewayOptions
+from datakeel.mcp.options import GatewayOptions, Profile
 from datakeel.storage.tool_invocations import list_invocations
 
 if TYPE_CHECKING:
@@ -83,6 +83,42 @@ def test_prompt_rejects_wrong_scope_missing_and_unknown_arguments(
             ):
                 with pytest.raises(MCPError):
                     await client.get_prompt("triage-low-quality", arguments)
+
+    asyncio.run(scenario())
+    assert list_invocations(db) == []
+
+
+@pytest.mark.parametrize(
+    ("profile", "bound", "expected"),
+    [
+        ("all", False, {"annotation_precedents", "production_precedents"}),
+        ("readonly", False, {"annotation_precedents", "production_precedents"}),
+        ("production", False, {"production_precedents"}),
+        ("delivery", False, {"annotation_precedents"}),
+        ("governance", False, {"annotation_precedents"}),
+        ("all", True, {"annotation_precedents"}),
+        ("readonly", True, {"annotation_precedents"}),
+        ("production", True, set[str]()),
+    ],
+)
+def test_precedent_guidance_matches_the_actual_gateway_scope(
+    db: Database, dataset: DatasetView, profile: Profile, *, bound: bool, expected: set[str]
+) -> None:
+    """Both the handshake and the triage playbook suggest only callable review reads."""
+    names = {"annotation_precedents", "production_precedents"}
+    options = GatewayOptions(profile=profile, dataset_id=dataset.id if bound else None)
+
+    async def scenario() -> None:
+        async with Client(create_server(db, options), mode="legacy") as client:
+            assert client.initialize_result is not None
+            instructions = client.initialize_result.instructions or ""
+            assert {tool.name for tool in await client.list_tools()} & names == expected
+            prompt = await client.get_prompt("triage-low-quality", {"dataset_id": dataset.id})
+            content = prompt.messages[0].content
+            assert isinstance(content, TextContent)
+            for text in (instructions, content.text):
+                assert {name for name in names if name in text} == expected
+                assert ("Review each new case independently" in text) == bool(expected)
 
     asyncio.run(scenario())
     assert list_invocations(db) == []

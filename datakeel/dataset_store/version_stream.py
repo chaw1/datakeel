@@ -30,6 +30,19 @@ def require_version(
         raise NotFoundError(message)
 
 
+def resolve_version_id(session: Session, dataset_id: str, version_id: str | None) -> str | None:
+    """Select the scored version or validate an explicit pin without loading its files."""
+    if version_id is not None:
+        require_version(session, dataset_id, version_id)
+        return version_id
+    return session.scalar(
+        select(VersionRow.id)
+        .where(VersionRow.dataset_id == dataset_id)
+        .order_by(VersionRow.created_at.desc(), VersionRow.id)
+        .limit(1)
+    )
+
+
 def stream_manifest(session: Session, version_id: str) -> Iterator[FileItem]:
     """Stream file records in code-point identity order using database JSON expansion.
 

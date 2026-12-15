@@ -52,7 +52,10 @@ def test_registry_when_built_exposes_all_declared_asset_and_read_function_types(
         "model",
         "prelabel_run",
     }
-    assert len(value.functions) == 39
+    assert len(value.functions) == 41
+    assert {"annotation_precedents", "production_precedents"} <= {
+        item.id for item in value.functions
+    }
     assert {"assignees", "inspect_image_samples", "inspect_image_crops"} <= {
         item.id for item in value.functions
     }

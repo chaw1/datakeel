@@ -6,8 +6,18 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from datakeel.annotation_qa import changed_samples, compare_rework, evaluate_annotations
+from datakeel.annotation_qa import (
+    annotation_precedents,
+    compare_inspected,
+    evaluate_annotations,
+    validate_batch,
+)
 from datakeel.core.annotation_models import AnnotationBatch, ReworkComparison
+from datakeel.core.annotation_precedents import (
+    AnnotationPrecedents,
+    AnnotationPrecedentsParams,
+    ReviewWindow,
+)
 from datakeel.core.annotation_sampling import (
     AnnotationImportRequest,
     AnnotationQualityOverview,
@@ -17,10 +27,11 @@ from datakeel.core.annotation_sampling import (
 )
 from datakeel.core.errors import ConflictError, NotFoundError, ValidationError
 from datakeel.core.models import FileItem, new_id, utcnow
-from datakeel.core.production_segments import validate_segment_media
 from datakeel.dataset_store.dataset_service import require_dataset
+from datakeel.dataset_store.file_discovery import begin_file_read
 from datakeel.dataset_store.object_projection import content_digest
 from datakeel.dataset_store.rows import VersionRow
+from datakeel.dataset_store.version_stream import resolve_version_id
 from datakeel.storage.annotation_frames import DISPLAY_FRAME, batch_view
 from datakeel.storage.annotation_rows import (
     AnnotationBatchRow,
@@ -29,8 +40,7 @@ from datakeel.storage.annotation_rows import (
 )
 from datakeel.storage.database import Database
 
-MAX_BATCH_SAMPLES = 10000
-MAX_BATCH_ANNOTATIONS = 100000
+HISTORY_BATCHES = 20
 
 
 def require_annotation_version(session: Session, dataset_id: str, version_id: str) -> VersionRow:
@@ -56,34 +66,6 @@ def require_batch(session: Session, dataset_id: str, batch_id: str) -> Annotatio
     return row
 
 
-def _validate_membership(version: VersionRow, batch: AnnotationBatch) -> None:
-    samples = {item.sample_id for item in batch.annotations}
-    files = {str(item["id"]) for item in version.manifest}
-    if (
-        not samples
-        or len(samples) > MAX_BATCH_SAMPLES
-        or len(batch.annotations) > MAX_BATCH_ANNOTATIONS
-    ):
-        message = "Annotation batches require 1 to 10000 samples and at most 100000 annotations"
-        raise ValidationError(message)
-    if not samples <= files:
-        message = "Annotation samples must belong to the selected immutable version"
-        raise ValidationError(message)
-    if any(
-        pair.sample_id not in samples or pair.other_sample_id not in samples
-        for pair in batch.near_duplicates
-    ):
-        message = "Near-duplicate endpoints must belong to this annotation batch"
-        raise ValidationError(message)
-
-
-def _validate_segments(version: VersionRow, batch: AnnotationBatch) -> None:
-    files = {str(item["id"]): FileItem.model_validate(item) for item in version.manifest}
-    for record in batch.annotations:
-        if record.segments is not None:
-            validate_segment_media(files[record.sample_id], record)
-
-
 def _compare(
     session: Session, dataset_id: str, request: AnnotationImportRequest
 ) -> ReworkComparison | None:
@@ -94,20 +76,11 @@ def _compare(
         message = "Rework comparison requires the same dataset version"
         raise ValidationError(message)
     before = batch_view(session, previous)
-    comparison = compare_rework(before, request.batch)
-    defects = {
-        check.sample_id
-        for row in session.scalars(
-            select(AnnotationInspectionRow).where(AnnotationInspectionRow.batch_id == previous.id)
-        )
-        for check in SamplingInspection.model_validate(row.payload).checks
-        if check.defective
-    }
-    return comparison.model_copy(
-        update={
-            "inspection_defects": len(defects),
-            "inspection_defects_changed": len(defects & changed_samples(before, request.batch)),
-        }
+    rows = session.scalars(
+        select(AnnotationInspectionRow).where(AnnotationInspectionRow.batch_id == previous.id)
+    )
+    return compare_inspected(
+        before, request.batch, (SamplingInspection.model_validate(row.payload) for row in rows)
     )
 
 
@@ -147,8 +120,7 @@ def import_annotations_in_session(
     """Reuse the annotation importer inside a caller-owned atomic production transaction."""
     request_digest = content_digest(request.model_dump(mode="json"))
     version = require_annotation_version(session, dataset_id, request.version_id)
-    _validate_membership(version, request.batch)
-    _validate_segments(version, request.batch)
+    validate_batch((FileItem.model_validate(item) for item in version.manifest), request.batch)
     previous = session.scalar(
         select(AnnotationBatchRow).where(
             AnnotationBatchRow.dataset_id == dataset_id,
@@ -198,6 +170,12 @@ def read_annotation_quality(
     rows = list(
         session.scalars(query.order_by(AnnotationBatchRow.created_at.desc(), AnnotationBatchRow.id))
     )
+    return _overview(session, dataset_id, version_id, rows)
+
+
+def _overview(
+    session: Session, dataset_id: str, version_id: str | None, rows: list[AnnotationBatchRow]
+) -> AnnotationQualityOverview:
     batches = tuple(AnnotationQualityReport.model_validate(row.report) for row in rows)
     identifiers = [row.id for row in rows]
     inspections = session.scalars(
@@ -218,3 +196,41 @@ def read_annotation_quality(
         inspections=tuple(SamplingInspection.model_validate(row.payload) for row in inspections),
         sampling_plans=tuple(SamplingPlan.model_validate(row.payload) for row in plans),
     )
+
+
+def read_precedents(
+    db: Database, params: AnnotationPrecedentsParams
+) -> tuple[AnnotationPrecedents, tuple[str, ...]]:
+    """Read the most recent revisions on one pinned version without opening source files."""
+    dataset = params.dataset_id
+    with db.session() as session:
+        begin_file_read(session)
+        require_dataset(session, dataset)
+        version = resolve_version_id(session, dataset, params.version_id)
+        batch = AnnotationBatchRow
+        rows = list(
+            session.scalars(
+                select(batch)
+                .where(batch.dataset_id == dataset, batch.version_id == version)
+                .order_by(batch.created_at.desc(), batch.id)
+                .limit(HISTORY_BATCHES + 1)
+            )
+        )
+        selected = rows[:HISTORY_BATCHES]
+        overview = _overview(session, dataset, version, selected)
+        inputs: dict[str, AnnotationBatch] = {}
+        for row, report in zip(selected, overview.batches, strict=True):
+            identity = (report.dataset_id, report.version_id, report.id)
+            if (
+                identity != (dataset, version, row.id)
+                or content_digest(row.batch) != report.batch_digest
+            ):
+                message = "Annotation history does not match its frozen source"
+                raise ConflictError(message)
+            if row.coordinate_frame == DISPLAY_FRAME:
+                inputs[row.id] = AnnotationBatch.model_validate(row.batch)
+        window = ReviewWindow(overview=overview, inputs=inputs, truncated=len(rows) > len(inputs))
+    result = annotation_precedents(window.overview, window.inputs, params)
+    if window.truncated:
+        result = result.model_copy(update={"history_truncated": True})
+    return result, window.source_files()

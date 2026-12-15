@@ -9,6 +9,7 @@ from pydantic import JsonValue
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from datakeel.core import production_precedents as precedent
 from datakeel.core.errors import NotFoundError, ValidationError
 from datakeel.core.models import BoundaryModel, JsonDocument
 from datakeel.core.production_models import (
@@ -22,13 +23,15 @@ from datakeel.core.production_models import (
     StateCount,
     TaskPackage,
 )
+from datakeel.core.production_precedents_policy import find_precedents
 from datakeel.dataset_store.display_order import (
     TaskKey,
     ordered_packages,
     ordered_task_rows,
     task_key,
 )
-from datakeel.storage.annotation_frames import revision_view
+from datakeel.dataset_store.file_discovery import begin_file_read
+from datakeel.storage.annotation_frames import DISPLAY_FRAME, revision_view, stored_revision
 from datakeel.storage.database import Database
 from datakeel.storage.production_rows import (
     ProductionAssignmentRow,
@@ -90,37 +93,24 @@ def get_project(db: Database, project_id: str) -> Project:
 def list_projects(db: Database) -> tuple[Project, ...]:
     """List projects in stable identity order."""
     with db.session() as session:
-        return tuple(
-            Project.model_validate(row.payload)
-            for row in session.scalars(
-                select(ProductionProjectRow).order_by(ProductionProjectRow.id)
-            )
-        )
+        query = select(ProductionProjectRow.payload).order_by(ProductionProjectRow.id)
+        return tuple(Project.model_validate(payload) for payload in session.scalars(query))
 
 
 def list_packages(db: Database, project_id: str) -> tuple[TaskPackage, ...]:
     """Read partition metadata in display order; package state stays in summary reads."""
     with db.session() as session:
         require_project(session, project_id)
-        return tuple(
-            ordered_packages(
-                TaskPackage.model_validate(row.payload)
-                for row in session.scalars(
-                    select(ProductionPackageRow).where(
-                        ProductionPackageRow.project_id == project_id
-                    )
-                )
-            )
-        )
+        query = select(ProductionPackageRow.payload).filter_by(project_id=project_id)
+        packages = (TaskPackage.model_validate(payload) for payload in session.scalars(query))
+        return tuple(ordered_packages(packages))
 
 
 def list_tasks(db: Database, project_id: str, limit: int = 10000) -> tuple[ProductionTask, ...]:
     """Return a bounded task listing in the task list's display order."""
     with db.session() as session:
         require_project(session, project_id)
-        rows = session.scalars(
-            select(ProductionTaskRow).where(ProductionTaskRow.project_id == project_id)
-        )
+        rows = session.scalars(select(ProductionTaskRow).filter_by(project_id=project_id))
         ordered = ordered_task_rows(session, project_id, rows)
         return tuple(task_view(row) for row in ordered[: min(max(limit, 1), 10000)])
 
@@ -138,34 +128,55 @@ def get_task(db: Database, task_id: str) -> ProductionTask:
 def list_revisions(db: Database, task_id: str) -> tuple[AnnotationRevision, ...]:
     """Return the complete immutable revision history for one task."""
     with db.session() as session:
-        return tuple(
-            revision_view(session, row)
-            for row in session.scalars(
-                select(ProductionRevisionRow).where(ProductionRevisionRow.task_id == task_id)
-            )
-        )
+        query = select(ProductionRevisionRow).filter_by(task_id=task_id)
+        return tuple(revision_view(session, row) for row in session.scalars(query))
 
 
 def list_assignments(db: Database, task_id: str) -> tuple[Assignment, ...]:
     """Read effective and historical assignments without expiring leases in this phase."""
     with db.session() as session:
-        return tuple(
-            Assignment.model_validate(row.payload)
-            for row in session.scalars(
-                select(ProductionAssignmentRow).where(ProductionAssignmentRow.task_id == task_id)
-            )
-        )
+        query = select(ProductionAssignmentRow.payload).filter_by(task_id=task_id)
+        return tuple(Assignment.model_validate(payload) for payload in session.scalars(query))
 
 
 def list_reviews(db: Database, task_id: str) -> tuple[Review, ...]:
     """Read exact-revision review evidence, with no synthetic personal reviews."""
     with db.session() as session:
-        return tuple(
-            Review.model_validate(row.payload)
-            for row in session.scalars(
-                select(ProductionReviewRow).where(ProductionReviewRow.task_id == task_id)
-            )
+        query = select(ProductionReviewRow.payload).filter_by(task_id=task_id)
+        return tuple(Review.model_validate(payload) for payload in session.scalars(query))
+
+
+def production_precedents(
+    db: Database, query: precedent.ProductionPrecedentsParams
+) -> precedent.PrecedentRead:
+    """Load current and approved tasks together, without decoding legacy source pixels."""
+    task, revision = ProductionTaskRow, ProductionRevisionRow
+    review, holder = ProductionReviewRow, ProductionAssignmentRow
+    with db.session() as session:
+        begin_file_read(session)
+        target = session.get(task, query.task_id)
+        if target is None or target.project_id != query.project_id:
+            message = "Task not found in the selected project"
+            raise NotFoundError(message)
+        project = require_project(session, query.project_id)
+        scope = (task.project_id == project.id) & (
+            task.state.in_(("approved", "finalized")) | (task.id == query.task_id)
         )
+        tasks = session.scalars(select(task).where(scope))
+        revisions = select(revision).join(task).where(scope, revision.project_id == project.id)
+        approvals = select(review.payload).filter_by(project_id=project.id, decision="approve")
+        holders = select(holder.task_id, holder.actor).join(task)
+        holders = holders.where(scope, holder.stage == "annotation")
+        history = precedent.PrecedentHistory(
+            tasks=tuple(task_view(row) for row in tasks),
+            revisions=tuple(
+                (stored_revision(row), row.coordinate_frame == DISPLAY_FRAME)
+                for row in session.scalars(revisions)
+            ),
+            approvals=tuple(Review.model_validate(value) for value in session.scalars(approvals)),
+            holders=tuple((key, actor) for key, actor in session.execute(holders)),
+        )
+        return find_precedents(project, query, history)
 
 
 def project_progress(

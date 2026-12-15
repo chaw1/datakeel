@@ -3,7 +3,9 @@
 
 """Framework-free annotation agreement, review and repair algorithms."""
 
+from datakeel.annotation_qa.batches import compare_inspected, validate_batch
 from datakeel.annotation_qa.confidence_tiers import calibrate, task_tier
+from datakeel.annotation_qa.precedents import annotation_precedents
 from datakeel.annotation_qa.prelabel_crosscheck import agreements, object_confidence
 from datakeel.annotation_qa.prelabel_match import (
     comparable_records,
@@ -39,9 +41,11 @@ __all__ = [
     "Neighbour",
     "agreements",
     "agrees_with_draft",
+    "annotation_precedents",
     "calibrate",
     "changed_samples",
     "comparable_records",
+    "compare_inspected",
     "compare_records",
     "compare_rework",
     "disagreement_reason",
@@ -58,4 +62,5 @@ __all__ = [
     "risk_score",
     "sample_draw",
     "task_tier",
+    "validate_batch",
 ]

@@ -5,6 +5,7 @@
 
 from pydantic import BaseModel, JsonValue
 
+from datakeel.core.annotation_precedents import AnnotationPrecedentsParams
 from datakeel.core.ask_models import AskRequest
 from datakeel.core.data_asset_models import AccessContext
 from datakeel.core.errors import NotFoundError
@@ -22,7 +23,10 @@ from datakeel.dataset_store.lineage_service import get_graph
 from datakeel.dataset_store.object_queries import evaluate
 from datakeel.evidence.query_models import EvidenceQuery
 from datakeel.lineage.models import GraphNode, GraphView
-from datakeel.ontology.annotation_functions import invoke_annotation_quality
+from datakeel.ontology.annotation_functions import (
+    invoke_annotation_precedents,
+    invoke_annotation_quality,
+)
 from datakeel.ontology.annotation_parameters import AnnotationQualityParams
 from datakeel.ontology.catalog_functions import invoke_catalog
 from datakeel.ontology.catalog_parameters import ImpactParams, MetricListParams, MetricParams
@@ -77,6 +81,7 @@ PARAMETER_MODELS: dict[str, type[BaseModel]] = {
     "list_quality_rules": QualityRulesParams,
     "get_table_quality": TableQualityParams,
     "annotation_quality": AnnotationQualityParams,
+    "annotation_precedents": AnnotationPrecedentsParams,
     "training_distribution": TrainingDistributionParams,
     "training_leakage": TrainingLeakageParams,
     "get_training_quality": TrainingQualityQuery,
@@ -312,6 +317,8 @@ def _caller_result(
 def _invoke_function(db: Database, name: str, arguments: JsonDocument) -> FunctionResult:
     if name == "search_files":
         return _search_files(db, arguments)
+    if name == "annotation_precedents":
+        return invoke_annotation_precedents(db, arguments)
     if name == "annotation_quality":
         return invoke_annotation_quality(db, arguments)
     if name in {

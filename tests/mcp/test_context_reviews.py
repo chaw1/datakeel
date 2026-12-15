@@ -54,7 +54,7 @@ def test_rework_does_not_inherit_the_original_rejection(db: Database, tmp_path: 
             unassessed=0,
         ),
     )
-    assert context.next_reads[0] == "annotation_quality"
+    assert context.next_reads[:2] == ("annotation_quality", "annotation_precedents")
     assert "inspection_missing" in context.gaps
     assert {"inspection_rejected", "unassessed_findings"}.isdisjoint(context.gaps)
     assert old.id not in context.model_dump_json()
