@@ -15,6 +15,7 @@ from typing import cast
 import yaml
 
 from datakeel.cli import parser as build_cli_parser
+from datakeel.ontology.functions import PARAMETER_MODELS
 from scripts.docs_site.catalog import discover_docs
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -139,7 +140,7 @@ def test_skill_cli_examples_parse_cleanly_against_live_cli_parser() -> None:
     """Every documented datakeel command and flag in the skill parses cleanly with live argparse."""
     docs = [SKILL_DIR / "SKILL.md", *sorted((SKILL_DIR / "references").glob("*.md"))]
     invocations = _extract_cli_invocations(docs)
-    assert len(invocations) >= 15
+    assert len(invocations) >= 34
 
     cli_parser = build_cli_parser()
     seen_commands: set[str] = set()
@@ -154,6 +155,7 @@ def test_skill_cli_examples_parse_cleanly_against_live_cli_parser() -> None:
         "corpus-shift",
         "context",
         "mcp",
+        "precedents",
         "demo",
         "eval-intents",
         "audit-labels",
@@ -166,6 +168,38 @@ def test_skill_cli_examples_parse_cleanly_against_live_cli_parser() -> None:
         "export-traces",
     }
     assert expected_commands <= seen_commands
+
+
+def test_precedent_examples_use_the_right_ids_and_live_tool_parameters() -> None:
+    """Keep both guides aligned with the two distinct read contracts."""
+    parser = build_cli_parser()
+    guides = (SKILL_DIR / "references" / "mcp-and-approvals.md", ROOT / "docs" / "MCP.md")
+    for guide in guides:
+        sources: set[str] = set()
+        for _, argv in _extract_cli_invocations([guide]):
+            if argv[0] != "precedents":
+                continue
+            args = parser.parse_args(argv)
+            assert args.json
+            sources.add(args.source)
+            model = PARAMETER_MODELS[f"{args.source}_precedents"]
+            params = model.model_validate(
+                {field: getattr(args, field) for field in model.model_fields}
+            )
+            if args.source == "annotation":
+                assert params.model_dump() == {
+                    "dataset_id": "DATASET_ID",
+                    "version_id": "VERSION_ID",
+                    "code": "invalid_span",
+                    "limit": 3,
+                }
+            else:
+                assert params.model_dump() == {
+                    "project_id": "PROJECT_ID",
+                    "task_id": "TASK_ID",
+                    "limit": 3,
+                }
+        assert sources == {"annotation", "production"}
 
 
 def test_skill_eval_corpus_structure_and_balance() -> None:

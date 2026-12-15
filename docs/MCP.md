@@ -72,10 +72,10 @@ a newly configured server after changing scope. No protocol argument can widen i
 | `governance` | Quality, evidence, KG, metrics, standards and selected remediation preparations |
 | `production` | Production reads and preparation tools for labeling/project operations |
 
-Every profile includes dataset discovery, memory search, `tool_search` and all four
-observation tools. `tools/list` keeps full model-generated schemas and uses pages of
-32. `tool_search` ranks only the selected catalog; a hidden tool cannot be invoked
-by name, and the refusal is audited.
+The unscoped `all` profile exposes 116 tools. Every local profile includes dataset
+discovery, memory search, `tool_search` and all four observation tools. `tools/list`
+keeps full model-generated schemas and uses pages of 32. `tool_search` ranks only the
+selected catalog. The gateway rejects and audits direct calls to hidden tools.
 
 `--dataset ID` intersects that profile with tools whose targets can be reliably bound
 to one dataset. Missing dataset arguments, including `selection.dataset_id`, are
@@ -163,6 +163,64 @@ datakeel context DATASET_ID --json
 每次读取重新校验授权，按本地 `mcp` 查询记账。摘要指纹只比较返回的事实，不能代替
 清单验真或人工签批。数据集名称作为不可信数据处理。受保护证据网关保持独立。
 
+## Review precedents / 复核先例
+
+Use `tool_search` with the exact read name when a reviewer asks how similar
+cases were handled. Both reads accept an integer `limit` from 1 to 5 (default 3).
+The CLI prints the same data as a successful MCP `ToolOutcome.content.data` with
+`--json`. Omit that flag for a summary in English or add `--lang zh` for Chinese.
+
+| Question | Tool and inputs | Local profiles |
+| --- | --- | --- |
+| Has this rule flagged other samples that people later edited? | `annotation_precedents` requires `dataset_id`. Pass `version_id` from the handoff and optionally a finding `code`. | `readonly`, `delivery`, `governance`, `all`, including dataset-bound sessions |
+| How did independently reviewed edits change similar model drafts? | `production_precedents` requires `project_id` and the current production `task_id`. | `readonly`, `production`, `all`, only without `--dataset` |
+
+```bash
+datakeel precedents annotation DATASET_ID --version-id VERSION_ID --code invalid_span --limit 3 --json
+datakeel precedents production PROJECT_ID TASK_ID --limit 3 --json
+```
+
+**Annotation QA.** Use the harbor handoff above to try the first command. Omit
+`--version-id` to use the current scored version. The read compares the latest
+batch with up to 20 batches on that version, including the current one. It pairs
+a current finding with another sample where the same rule stopped firing after
+the affected field changed. Cite `finding_id`, `previous_batch_id` and
+`reworked_batch_id`. An inspection verdict applies only to the previous sample.
+Check `counterexample_codes`, `conflicting_codes` and `history_truncated`. If the
+batch changed or the evidence is unclear, refresh the handoff and check
+`annotation_quality` on that version before drawing a conclusion.
+
+**Production.** Use an editable model draft. The read compares other samples in
+the project with the same model name and version, object kind and category.
+It considers independently approved human revisions. Cite the target
+`revision_id` and each example's `review_id`. Read `changed_tasks`,
+`unchanged_tasks` and `conflicting` even when `truncated` is true. Reviews
+available now may postdate the draft. These examples cannot measure model gains.
+If counts moved in both directions, inspect the current sample and check the
+cited revisions in the workbench.
+
+Both reads check source grants and record the query. Neither applies changes
+or approves a task. A missing match leaves the question open. Protected evidence
+sessions do not expose these tools, and `DATAKEEL_MCP_PROTECTED_CONFIG` disables
+the local CLI reads.
+
+**标注质检。** 交接单的 `next_reads` 出现 `annotation_precedents` 时，可传入数据集和
+版本 ID，再用 `code` 筛选疑点。港口样例可试 `invalid_span`。省略版本时默认取当前
+评分版本。查询最多查看同版本最近 20 个批次，包含当前批次。匹配依据是另一个样本修改
+相应字段后，同一条规则的疑点消失。请引用当前疑点和返工前后的批次 ID。旧样本的抽检
+结论只适用于该样本。遇到抽检合格的反例、结论冲突或历史不全，应刷新交接单，按版本
+用 `annotation_quality` 回查批次和抽检记录，再独立复核当前疑点。
+
+**生产标注。** 新任务已有可编辑的模型草稿时，用 `production_precedents` 传入项目和
+任务 ID。它只比较同项目、同模型及版本、同类型和类别的其他样本，引用独立审核通过的
+人工修订。核对当前草稿 ID 和参考审核 ID，留意未改动的对照及数量增减相反的记录。
+有分歧时回到工作台核对原样本和修订。查询时可见的审核可能晚于当前草稿，不能据此
+宣称模型精度提升。绑定数据集的网关不开放这项项目查询。
+
+两项查询的 `limit` 均为 1 至 5，默认 3。即使只展示一条，也要查看汇总和截断标记。
+找不到可比记录时说明证据不足。两者都只读，不能直接套用历史修改或代替人工验收。
+受保护证据会话不能切换到本地命令绕过授权。
+
 ## Governance prompts / 治理指引
 
 `prompts/list` offers these reusable playbooks:
@@ -211,33 +269,15 @@ approval. Pending lists omit inaccessible plans; individual reads refuse them.
 观察只读，不消费签批，不触发执行。`APPROVED` 不等于已执行；异步任务还要看执行记录状态。
 `PAUSED` 工作流仍须人在 MCP 之外显式恢复。状态轮询会写工具审计，请按需调用。
 
-## Track handoff / 本轮交付
+## Verify the local gateway / 本地验证
 
-Wave 1 / Track 1 changes are confined to MCP, its CLI wiring, targeted tests and this
-guide. No storage schema/settings, dependencies, migration checksums, `CHANGELOG.md`
-or `web_dist` changes are included. The wave integrator owns the combined changelog
-and frontend artifact update after merging all tracks.
-
-Validation commands for this track (full `make check` intentionally excluded):
+From a checkout, run the discovery, grant and CLI checks against isolated fixtures.
+The transport suite starts a stdio subprocess and uses loopback SSE and Streamable HTTP.
 
 ```bash
-uv run ruff check datakeel/mcp datakeel/cli tests/mcp tests/cli
-uv run ruff format --check datakeel/mcp datakeel/cli tests/mcp tests/cli
-uv run pyright datakeel/mcp datakeel/cli
-uv run python scripts/check_size.py
-uv run python scripts/check_boundaries.py
-uv run python -m scripts.check_schema
-uv run lint-imports
-uv run pytest tests/mcp tests/cli -q
+uv run pytest -q tests/agent/test_precedent_discovery.py tests/cli/test_precedents.py tests/cli/test_agent_skill.py
+uv run pytest -q tests/mcp/test_gateway_scopes.py tests/mcp/test_gateway_prompts.py tests/mcp/test_transports.py
 ```
 
-Tests cover real stdio subprocess and loopback SSE/Streamable HTTP handshakes,
-resource/template and prompt retrieval, human approval/execution observation, expired
-and rejected plans, ownership/current-grant refusals and profile/dataset bypass attempts.
-Remaining validation boundary: live editor clients, remote authentication and a
-PostgreSQL run are outside this local fixture suite. The next step is integration of
-all wave tracks and the integrator's combined repository gate.
-
-Recorded local result (2026-11-28, isolated SQLite fixtures): all eight commands above
-passed; pytest reported **258 passed**, pyright reported **0 errors / 0 warnings**,
-and import-linter kept **5/5 contracts**. Full `make check` was not run, as instructed.
+以上用例使用独立测试库，检查中英文工具发现、授权撤销、命令行输出和本机协议握手。
+完整仓库检查见[代码规范](CODE_STANDARDS.md)。

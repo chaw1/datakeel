@@ -18,6 +18,7 @@ from mcp_types import TextResourceContents
 from pydantic import Field, HttpUrl
 from rich.console import Console
 
+from datakeel.core.annotation_precedents import AnnotationPrecedents
 from datakeel.core.ask_models import AskAnswer
 from datakeel.core.catalog_models import ImpactResult
 from datakeel.core.data_asset_models import SkippedEntries
@@ -173,6 +174,35 @@ async def verify_enterprise_stdio[T: ClientTransport](client: Client[T]) -> None
         raise RuntimeError(msg)
 
 
+async def verify_review_stdio[T: ClientTransport](
+    client: Client[T], context: DatasetContext
+) -> None:
+    """Read the demonstration's earlier inspection through the version selected in the handoff."""
+    params = JsonDocument(
+        {
+            "dataset_id": context.dataset_id,
+            "version_id": context.version_id,
+            "code": "invalid_span",
+            "limit": 1,
+        }
+    )
+    raw = await verified_read(client, "annotation_precedents", params)
+    result = AnnotationPrecedents.model_validate(raw.data)
+    if (
+        result.dataset_id != context.dataset_id
+        or result.version_id != context.version_id
+        or result.batch_id != context.review.batch_id
+        or context.review.rework is None
+        or len(result.matches) != 1
+        or result.matches[0].previous_batch_id != context.review.rework.previous_batch_id
+        or result.matches[0].inspection_status != "defective"
+        or not result.matches[0].inspection_ids
+        or result.matches[0].code != "invalid_span"
+    ):
+        msg = "The harbor finding lost its previous inspection or changed version"
+        raise RuntimeError(msg)
+
+
 async def verify_stdio(
     config: CommandServer, environment: dict[str, str], context: DatasetContext
 ) -> None:
@@ -194,6 +224,8 @@ async def verify_stdio(
         names = {tool.name for tool in await client.list_tools()}
         required = {
             "list_datasets",
+            "annotation_precedents",
+            "production_precedents",
             "search_files",
             "query_evidence",
             "get_evidence",
@@ -221,6 +253,7 @@ async def verify_stdio(
         ):
             msg = "MCP and CLI returned different dataset context for the same demo"
             raise RuntimeError(msg)
+        await verify_review_stdio(client, context)
     Console().print(f"README stdio handshake and audited read passed: {len(names)} tools.")
 
 

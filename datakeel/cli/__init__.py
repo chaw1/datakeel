@@ -32,6 +32,7 @@ from datakeel.cli import (
     memory,
     metadata_imports,
     metric_verify,
+    precedents,
     production,
     quality,
     release_plans,
@@ -76,6 +77,7 @@ _PARSER_MODULES = (
     agent,
     audit,
     context,
+    precedents,
     memory,
     workflow,
     routing,
@@ -196,6 +198,7 @@ def main() -> None:
     offline = {
         "audit": audit.dispatch,
         "context": context.dispatch,
+        "precedents": precedents.dispatch,
         "corpus-shift": corpus_shift.dispatch,
         "hard-examples": hard_examples.dispatch,
         "reconcile": delivery.offline_command,

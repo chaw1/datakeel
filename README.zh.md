@@ -147,6 +147,8 @@ Datakeel 运行 API 与带租约保护的 worker，使用 SQLite 或 PostgreSQL 
 
 用 `datakeel context DATASET_ID --lang zh` 或 `datakeel://datasets/{dataset_id}/context` 查看[数据集交接单](docs/MCP.md)。试试 `datakeel demo --once` 返回的 `annotation_quality.dataset_id`。港口样例返工后修正了 19 个疑点，当前批次仍需独立抽检。脚本可用 `--json` 读取同一份证据。
 
+接着运行 `datakeel precedents annotation DATASET_ID --code invalid_span --lang zh`，查看哪条旧样本出现过同类问题、改了什么、抽检依据在哪。复核模型草稿时，用 `datakeel precedents production PROJECT_ID TASK_ID --lang zh` 对照[经独立审核的人工修改和原样通过的样本](docs/PRODUCTION.zh.md)。两项查询都不会改动当前标注。
+
 MCP 2.0 网关提供可审计查询和动作计划准备，可通过本机 stdio、回环 Streamable HTTP（`/mcp`）或兼容 SSE 接入。将 `DATAKEEL_HOME` 设置为 Web 界面使用的目录，即可查看同一批数据。 [受控动作](docs/ACTIONS.md)
 
 <details>

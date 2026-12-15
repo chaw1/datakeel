@@ -171,6 +171,12 @@ MCP 和 Agent 可调只读函数、可准备生产写计划，不能代人签批
 
 `production_prelabel_accuracy` 把每个已通过或已定稿的人工修订和它最近的前序模型修订比较。除了原有的完全一致字段，还返回 `iou_50` 和 `iou_75`：模型对象数、人工对象数、命中数、精确率、召回率、F1，以及所有对象都命中的任务数和占比；另有 `attribute_agreement`，只统计已匹配对象的属性一致度。同一标签内一对一匹配，按 IoU 从高到低贪心，与 COCO 一致；IoU ≥ 0.5（或 0.75）算命中。框用框 IoU，多边形用精确面积 IoU，文本片段用字符区间 IoU，分类的标签集合完全相同才算命中。属性不同不影响几何命中。驾驶舱主数字是 IoU 0.5 的 F1；悬停显示规则、精确率、召回率和 0.75 的数字。本期不做 OKS 或关键点 IoU：纯关键点对比不参与，自动准确率/一致性明确为 `null`，驾驶舱显示「关键点自动指标：暂不支持」，不伪造 100% 或 0 对象。
 
+### 对照以前的审核记录复核草稿
+
+运行 `datakeel precedents production PROJECT_ID TASK_ID --lang zh` 或调用 [`production_precedents`](MCP.md)。离线对话可输入“预标注的历史人工纠错 project_id=项目ID task_id=任务ID”，替换成实际 ID。当前任务须为待处理或进行中，最新修订须为模型草稿。查询只比较同项目的其他样本，要求模型名称、版本、对象类型和类别可比。参考任务需在本轮由独立审核人通过最新人工修订。已重开或自行审核的任务不会成为先例。项目升级模板可能保留旧审核，仍需核对类别含义。
+
+每条例子可回查任务、模型草稿、人工修订和审核记录。对照框、多边形、文本片段或分类标签，留意数量、边界或属性的变化。明确记录的空集合才能按零个对象处理。若同一类框既有人补标，也有人删除，即使 `--limit 1` 也会提示分歧。实际判断要回到当前样本。查询时可见的审核可能晚于草稿，不能用这些统计衡量模型准确率提升。
+
 ### 置信度分档
 
 每个模型对象的置信度按 `confidence_source` 取：`self`（模型自报的概率）、`cross_check`（它在镜像回复里同标签匹配的 IoU）或 `combined`（两者均值，默认；在下面的实测里最能区分对错）。任务的档位取最低对象的档位；没有对象的草稿算低档。`configure_project` 可以设 `confidence_high` 和 `confidence_low`（低 ≤ 高；`clear: ["confidence_thresholds"]` 改回实测）。没设时按已通过的数据反推：每个审过的模型对象，和通过的人工对象同标签且 IoU ≥ 0.5 算命中；再用保序回归（pool adjacent violators，自己实现，见[置信度分档](../datakeel/annotation_qa/confidence_tiers.py)）拟合一条单调不减的「置信度 → 命中率」校准曲线：相邻两组置信度如果命中率倒挂，就合并成一段。高档阈值是校准命中率 ≥ 95% 的最低置信度；低档阈值是校准命中率 ≥ 50% 的最低置信度，低于它的对象进低档。没有哪段到 50% 时，低档阈值取 1.0，注明 `no_low_threshold`。实测对象不到 30 个时用默认 0.85 和 0.5，注明 `insufficient_samples`，并且 `pass_through` 为 false。工作台项目读取返回 `confidence_thresholds`，带来源、对象数、各档实测命中情况，以及校准曲线的 `segments`（每段的置信度区间、对象数、命中数和命中率）。
@@ -214,7 +220,7 @@ uv run datakeel production read project_progress project.json --actor local
 
 工作台还用几个 HTTP 只读接口读同一套事实，权限与项目、任务一致：`GET /api/production/workbench`；`GET /api/production/projects/{id}/workbench`（分页、`view` 取 `all`/`mine`/`review`、`package_id`，以及 `search`：按相对路径或文件名做不区分大小写的子串匹配，先过滤再分页；本页每条任务和每条返工多轮的任务都在 `task_samples` 里带文件名和相对路径，没记相对路径时相对路径就是文件名）；`GET /api/production/projects/{id}/task-samples?task_id=…`（一次最多 500 条，只返回属于该项目的任务，别的项目的 ID 忽略）；`GET /api/production/tasks/{id}/workbench`；`GET /api/production/tasks/{id}/status`——轻量轮询，返回任务、指派、每个计时中租约的实际生效 `expires_at`、`seconds_remaining`、`enforced`，以及最近 10 条租约释放记录，不读源文件。样本名取自钉住版本 manifest 的文件名，从不返回服务器路径或对象存储 key。团队档的 `review` 视图不列调用者标过的任务，口径与领取审核相同。`POST /api/production/projects/{id}/dispatch-preview` 不加锁、不写库，算出此刻 `assign_tasks`（`strategy: "skill"`）会怎么派：合格人员、每条任务派给谁、每人当前负载和新增条数、没派出去的任务及原因（`task_state_not_dispatchable`、`already_assigned`、`load_limit_reached`、`no_qualified_person`）。它和执行共用匹配代码；预览到执行之间负载变了，执行结果以回执为准。
 
-REST 使用 `POST /api/actions/{action_type}/prepare`、`GET /api/actions/plans/{id}`、`POST /api/approvals/{id}`、`POST /api/actions/{id}/execute`，决定时带回计划摘要。只读函数统一使用 `POST /api/production/functions/{name}`，也注册给 Agent/MCP：项目进度 `project_progress`、包状态 `package_status`、工作量 `annotator_workload`、返工率 `rework_rate`、一致性 `annotation_consistency`、置信度分布 `prelabel_confidence`、标签集差异 `label_set_diff`、下一条任务 `next_task`、对象投影 `production_objects`、预标注完全一致率 `production_prelabel_accuracy`，团队档另有租约状态 `lease_status`、按技能工作量 `skill_workload`、任务包验收 `package_acceptance`，以及可派人名单 `assignees`（参数 `project_id`、`stage`：能按名字派这一阶段任务的人和他们手上的任务数，和 `GET /api/production/projects/{id}/assignees` 返回一致，调用方不能派单时同样被拒）。
+REST 使用 `POST /api/actions/{action_type}/prepare`、`GET /api/actions/plans/{id}`、`POST /api/approvals/{id}`、`POST /api/actions/{id}/execute`，决定时带回计划摘要。只读函数统一使用 `POST /api/production/functions/{name}`，也注册给 Agent/MCP：项目进度 `project_progress`、包状态 `package_status`、工作量 `annotator_workload`、返工率 `rework_rate`、一致性 `annotation_consistency`、置信度分布 `prelabel_confidence`、标签集差异 `label_set_diff`、下一条任务 `next_task`、对象投影 `production_objects`、预标注完全一致率 `production_prelabel_accuracy`、审核先例 `production_precedents`，团队档另有租约状态 `lease_status`、按技能工作量 `skill_workload`、任务包验收 `package_acceptance`，以及可派人名单 `assignees`（参数 `project_id`、`stage`：能按名字派这一阶段任务的人和他们手上的任务数，和 `GET /api/production/projects/{id}/assignees` 返回一致，调用方不能派单时同样被拒）。
 
 一致性复用现有标注质检；置信度分布统计所有有置信度的模型修订。返工率为每个原标注员收到的返工决定数除以其全部审核决定数（`rework_rate` 可选传入 `window`、`days` 或 `since`/`until` 按 UTC 时间窗口筛选审核记录，缺省统计项目全量审核）。`production_prelabel_accuracy` 对已通过/定稿的人工修订与其最近前序模型修订比较，返回参考任务数、完全一致数和比率（无参考时为 null），以及[预标注准确率](#预标注准确率)里说的 IoU 精确率、召回率和 F1；属性、重复形状及已审核空值区别均纳入比较。
 

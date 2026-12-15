@@ -148,6 +148,8 @@ Install the official **Agent Skill** in any Agent Skills client (`npx skills add
 
 Read a [dataset handoff](docs/MCP.md) with `datakeel context DATASET_ID` or `datakeel://datasets/{dataset_id}/context`. Try `annotation_quality.dataset_id` from `datakeel demo --once`. The reworked harbor batch still needs its own inspection. Use `--json` for the same version, review evidence and gaps in a script.
 
+Try `datakeel precedents annotation DATASET_ID --code invalid_span` to see which earlier sample was edited and where its inspection was recorded. For an editable draft, `datakeel precedents production PROJECT_ID TASK_ID` shows [independently reviewed edits and unchanged examples](docs/PRODUCTION.md). Both reads leave the current task untouched.
+
 The MCP 2.0 gateway exposes audited reads and action-plan preparation over local stdio, loopback Streamable HTTP (`/mcp`) or legacy SSE. Use the same `DATAKEEL_HOME` as the Web UI to work on the same datasets. [Controlled actions](docs/ACTIONS.md)
 
 <details>

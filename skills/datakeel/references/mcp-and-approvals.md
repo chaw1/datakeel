@@ -83,7 +83,42 @@ Do not retry a write tool to poll progress; use `get_plan_status` instead.
 Remember that `APPROVED` does not mean `EXECUTED`, and an `EXECUTED` plan may
 still have queued worker tasks.
 
-## 4. Credentials and local models
+## 4. Review precedents / 参考历史复核记录
+
+When a user asks how reviewers handled a similar problem, use `tool_search`
+with the exact name below. Read only the applicable source. If the tool is
+unavailable or access is denied, report the missing evidence and stay within
+the selected scope. In an authorized local workspace, use the following
+commands with a release that includes `precedents`.
+
+```bash
+uvx datakeel precedents annotation DATASET_ID --version-id VERSION_ID --code invalid_span --limit 3 --json
+uvx datakeel precedents production PROJECT_ID TASK_ID --limit 3 --json
+```
+
+- **A current rule finding.** Call `annotation_precedents` with `dataset_id`
+  and the handoff's `version_id`. Optionally filter by `code`. Check `batch_id`
+  against `review.batch_id`. Cite the current finding and both rework batch IDs.
+  An inspection covers the previous sample only. If the batch changed, or
+  `counterexample_codes`, `conflicting_codes` or `history_truncated` indicate
+  uncertainty, refresh the handoff and check `annotation_quality` for that version.
+- **An editable model draft.** Call `production_precedents` with `project_id`
+  and `task_id` only on an authorized gateway without a dataset binding. Cite
+  the current `revision_id` and source `review_id`. Compare changed and unchanged
+  tasks. If `conflicting` is true, check the sample and revisions in the workbench
+  before recommending any change.
+
+Both tools default to three examples (`limit` 1–5). Check `truncated` and report
+missing matches. Never copy a prior edit, mark a finding confirmed or approve
+the new case on the strength of precedent alone.
+
+遇到“上次这个疑点怎么改的”，按交接单版本调用 `annotation_precedents`。抽检只针对
+旧样本。有反例、分歧或历史缺失时，回查 `annotation_quality` 并核对当前批次。
+遇到“这个项目以前怎么改模型草稿”，用项目和任务 ID 调用 `production_precedents`。
+数量有增有减时，回到工作台核对当前样本和审核记录。工具不可用或缺少授权时说明缺口，
+不得改用其他入口绕过限制。没有匹配时说明证据不足，不能直接套用旧修改或代替验收。
+
+## 5. Credentials and local models
 
 - Never accept, echo, or embed raw API keys or bearer credentials pasted in chat.
 - Real cloud providers read secrets solely from environment variables

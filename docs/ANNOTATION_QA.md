@@ -108,15 +108,29 @@ Export rework lists as CSV or JSON. Import the repaired panel with `rework_of` p
 
 返工清单可导出 CSV/JSON。导入返工批次时，`rework_of` 指向同版本的原批次。对比分别统计已修正、新增、遗留和未重新评估的复核项；删掉标注不会被算成修正。框和片段的复核项按序号定身份，增删同一记录里无关的框或片段会让序号变化，此时同一样本、同一标注员、同一规则下一旧一新的复核项按一条遗留处理，不算一次修正加一次新增。另统计改动、未改、新增、删除的标注记录数，以及原批次抽检判为不合格的样本中有多少在返工中被改动。摘要进入质量评分、分析报告与数据集版本页。
 
+## Review a recurring finding / 复核重复出现的疑点
+
+```bash
+datakeel precedents annotation DATASET_ID --version-id VERSION_ID --code invalid_span --lang zh
+```
+
+The [read-only tool](MCP.md) `annotation_precedents` checks the latest batch against the most recent 20 batches on one version, including the current batch. It looks for another sample with the same rule and annotation field under the same review settings. The original batch and its explicit rework must both be available. The relevant field must have changed and the finding must have disappeared. Dropping the sample or changing the text length cannot establish a corrected span.
+
+For example, a reviewer may have rejected one sample containing a span that ran past the end of the note. Check the new note's own length and half-open offsets. Use `inspection_ids` to trace the old verdict. Only inspections between the original import and its rework qualify. A verdict covers the whole old sample, and cannot identify the cause or decide the new sample. Check `counterexample_codes`, `conflicting_codes` and `history_truncated` before summarizing. A missing inspection is reported explicitly. The advice is a rule-specific check, with no copied reviewer comments.
+
+离线演示中选中港口数据集，试着问“这批标注有什么历史人工纠错经验？” 也可通过 [MCP](MCP.md) 查询 `annotation_precedents`。查询范围是同一版本最近 20 个批次，含当前批次。原批和明确关联的返工批需同时存在，质检设置相同，旧样本的对应字段发生变化且同类疑点已消失。删除样本、改变文字长度都不能证明片段已修好。
+
+结果用 `same_rework` 标记本轮返工中其他样本的修改，用 `prior_rework` 标记更早的返工。只有在原批导入之后、返工之前完成的抽检才作为旧样本的依据。抽检判的是整条旧样本，无法据此推断具体错因。请核对合格反例、矛盾记录和历史截断提示。没有抽检时会明确标出。遇到 `invalid_span`，按当前文本重新检查起点、终点和长度。复核建议来自规则，不含审核人原话。
+
 ## Offline demonstration / 离线演示
 
 Run `uv run datakeel demo` and open **Aster harbor · aerial annotation quality demo**. The 24 samples come from [one marina photograph by Enrapture Media](https://commons.wikimedia.org/wiki/File:Aerial_view_of_a_marina_%28Unsplash%29.jpg) ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)). Each 320 × 240 tile focuses on one boat. The 23 distinct views overlap. The demo repeats `harbor-06.png` as `harbor-07.png` with a conflicting bow direction.
 
-Three simulated reviewers classify the central boat’s bow as pointing up or down, draw a box around that boat and mark the fictional marina name in `attributes.note`. Add `attributes.crop_x` and `attributes.crop_y` to the box coordinates to locate the boat in the bundled 1920 × 1253 photograph. The planted errors produce ten finding types (19 findings). An AQL 6.5 plan (lot 24, letter C, arrow to D: n=8, Ac=1, Re=2) samples two flagged units, which the generated reviewer confirms, so the approved inspection rejects the batch. Because file identities are generated at import, the demo uses the first seed from 26 whose sample shows exactly two flagged units that the rework revision changes (a near-duplicate conflict flags both samples, but the rework edits only one). The rework revision corrects all 19 findings, changes both rejected units and deliberately introduces one new invalid span. No model is initialized.
+Three simulated reviewers classify the central boat’s bow as pointing up or down, draw a box around that boat and mark the fictional marina name in `attributes.note`. Add `attributes.crop_x` and `attributes.crop_y` to the box coordinates to locate the boat in the bundled 1920 × 1253 photograph. The planted errors produce ten finding types (19 findings). An AQL 6.5 plan (lot 24, letter C, arrow to D: n=8, Ac=1, Re=2) samples two flagged units, which the generated reviewer confirms, so the approved inspection rejects the batch. Because file identities are generated at import, the demo uses the first seed from 26 whose sample shows exactly two flagged units that the rework revision changes, including the invalid span (a near-duplicate conflict flags both samples, but the rework edits only one). The rework revision corrects all 19 findings, changes both rejected units and deliberately introduces one new invalid span. No model is initialized.
 
 启动 `uv run datakeel demo` 后打开 **Aster harbor · aerial annotation quality demo**。24 个样本均来自 [Enrapture Media 拍摄的一张码头航拍照片](https://commons.wikimedia.org/wiki/File:Aerial_view_of_a_marina_%28Unsplash%29.jpg)（[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)）。23 张不同的 320 × 240 切片可以重叠，每张以一艘船为中心。演示把 `harbor-06.png` 复制为 `harbor-07.png` 并故意标上相反的船头朝向。
 
-三名模拟标注员判断中央船只的船头朝上还是朝下，框出这艘船，并在 `attributes.note` 的文字中标记虚构的码头名称。把 `attributes.crop_x` 和 `attributes.crop_y` 分别加到框的横纵坐标上，即可定位到随包附带的 1920 × 1253 航拍图。预置的错误产生十类共 19 条疑似。按 AQL 6.5 抽检（批量 24，字码 C 按箭头取 D：n=8，Ac=1，Re=2），抽中两件有疑似的样本并确认不合格，签批后判定拒收。文件身份在导入时生成，演示取从 26 起第一个恰好抽中两件疑似样本、且这两件都在返工中被改动的种子（近重复冲突会标出两边样本，返工只改其中一边）。返工修正全部 19 条疑似、改动了两件不合格样本，并故意引入一条新的片段错误，全程不初始化模型。
+三名模拟标注员判断中央船只的船头朝上还是朝下，框出这艘船，并在 `attributes.note` 的文字中标记虚构的码头名称。把 `attributes.crop_x` 和 `attributes.crop_y` 分别加到框的横纵坐标上，即可定位到随包附带的 1920 × 1253 航拍图。预置的错误产生十类共 19 条疑似。按 AQL 6.5 抽检（批量 24，字码 C 按箭头取 D：n=8，Ac=1，Re=2），抽中两件有疑似的样本并确认不合格，签批后判定拒收。文件身份在导入时生成，演示取从 26 起第一个恰好抽中两件疑似样本、包含原来的片段越界样本且这两件都在返工中被改动的种子（近重复冲突会标出两边样本，返工只改其中一边）。返工修正全部 19 条疑似、改动了两件不合格样本，并故意引入一条新的片段错误，全程不初始化模型。
 
 Generate portable panels only:
 
