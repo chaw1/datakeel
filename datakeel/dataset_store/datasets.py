@@ -164,21 +164,22 @@ def dataset_dict(dataset: DatasetRow | PublishedDataset) -> dict[str, Any]:
     }
 
 
-def latest_files(session: Session, dataset: DatasetRow) -> list[FileItem]:
-    """Read the newest immutable manifest in the current transaction."""
-    version = session.scalars(
+def latest_manifest(session: Session, dataset: DatasetRow) -> tuple[str | None, list[FileItem]]:
+    """Pin file overlays and their version together using the governance tie-break."""
+    version = session.scalar(
         select(VersionRow)
         .where(VersionRow.dataset_id == dataset.id)
-        .order_by(VersionRow.created_at.desc())
-    ).first()
-    return overlay_files(
-        session,
-        dataset.id,
-        [
-            FileItem.model_validate(value)
-            for value in (version.manifest if version else dataset.files)
-        ],
+        .order_by(VersionRow.created_at.desc(), VersionRow.id)
+        .limit(1)
     )
+    manifest = version.manifest if version else dataset.files
+    files = overlay_files(session, dataset.id, [FileItem.model_validate(item) for item in manifest])
+    return (version.id if version else None), files
+
+
+def latest_files(session: Session, dataset: DatasetRow) -> list[FileItem]:
+    """Read the newest immutable manifest in the current transaction."""
+    return latest_manifest(session, dataset)[1]
 
 
 def _store_file(

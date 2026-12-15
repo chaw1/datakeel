@@ -12,12 +12,12 @@ from sqlalchemy.orm import Session
 from datakeel.core.data_asset_models import AccessContext
 from datakeel.core.errors import AuthorizationError
 from datakeel.core.llm_data_governance import TrainingProjection
-from datakeel.core.models import FileItem, JsonDocument
+from datakeel.core.models import JsonDocument
 from datakeel.core.settings import get_settings
 from datakeel.dataset_store.dataset_service import list_datasets, require_dataset
-from datakeel.dataset_store.datasets import dataset_dict, latest_files
-from datakeel.dataset_store.file_state import overlay_files
-from datakeel.dataset_store.rows import DatasetRow, MetadataChangeRow, VersionRow
+from datakeel.dataset_store.datasets import dataset_dict, latest_files, latest_manifest
+from datakeel.dataset_store.file_discovery import begin_file_read
+from datakeel.dataset_store.rows import DatasetRow, MetadataChangeRow
 from datakeel.datasets.views import (
     DatasetQualityView,
     MetadataChangeView,
@@ -30,9 +30,10 @@ from datakeel.governance import compliance_score, validate_metadata
 from datakeel.governance.models import ComplianceView
 from datakeel.quality import build_report, score_quality
 from datakeel.quality.annotation import apply_annotation_quality
-from datakeel.quality.models import GovernanceRead, QualityView, ReportView
+from datakeel.quality.models import DatasheetReference, GovernanceRead, QualityView, ReportView
 from datakeel.storage.annotation_store import read_annotation_quality
 from datakeel.storage.database import Database
+from datakeel.storage.datasheet_rows import DatasheetRow
 from datakeel.storage.dq_views import attach_rule_quality
 from datakeel.storage.llm_data_store import training_overlay, training_projection
 
@@ -61,21 +62,21 @@ class QualityInput(View):
 
 
 def _measured_quality(
-    session: Session, row: DatasetRow, files: list[FileItem], access: AccessContext | None = None
+    session: Session,
+    row: DatasetRow,
+    access: AccessContext | None = None,
+    *,
+    quarantined: bool | None = None,
 ) -> QualityView:
-    version = session.scalar(
-        select(VersionRow)
-        .where(VersionRow.dataset_id == row.id)
-        .order_by(VersionRow.created_at.desc())
-        .limit(1)
-    )
-    measured = (
-        training_overlay(session, row.id, version.id, files, access=access) if version else files
-    )
-    result = score_quality(measured, row.quality_config)
-    if version is None:
+    version_id, files = latest_manifest(session, row)
+    if quarantined is not None:
+        files = [item for item in files if bool(item.metadata.get("quarantined")) == quarantined]
+    if version_id is not None:
+        files = training_overlay(session, row.id, version_id, files, access=access)
+    result = score_quality(files, row.quality_config)
+    if version_id is None or quarantined is not None:
         return result
-    return apply_annotation_quality(result, read_annotation_quality(session, row.id, version.id))
+    return apply_annotation_quality(result, read_annotation_quality(session, row.id, version_id))
 
 
 def get_quality(
@@ -88,24 +89,7 @@ def get_quality(
     """Evaluate quality using the latest published manifest."""
     with db.session() as session:
         row = require_dataset(session, identifier)
-        files = latest_files(session, row)
-        if quarantined is not None:
-            files = [
-                item for item in files if bool(item.metadata.get("quarantined")) == quarantined
-            ]
-            version = session.scalar(
-                select(VersionRow)
-                .where(VersionRow.dataset_id == identifier)
-                .order_by(VersionRow.created_at.desc(), VersionRow.id)
-                .limit(1)
-            )
-            if version:
-                files = training_overlay(session, identifier, version.id, files, access=access)
-        quality = (
-            score_quality(files, row.quality_config)
-            if quarantined is not None
-            else _measured_quality(session, row, files, access)
-        )
+        quality = _measured_quality(session, row, access, quarantined=quarantined)
         return attach_rule_quality(session, identifier, quality)
 
 
@@ -142,9 +126,7 @@ def save_quality(db: Database, identifier: str, body: QualityInput) -> QualityVi
         config = body.model_dump(exclude_unset=True)
         score_quality(latest_files(session, row), config)
         row.quality_config = config
-        result = attach_rule_quality(
-            session, identifier, _measured_quality(session, row, latest_files(session, row))
-        )
+        result = attach_rule_quality(session, identifier, _measured_quality(session, row))
         session.commit()
         return result
 
@@ -153,12 +135,22 @@ def get_report(db: Database, identifier: str, *, access: AccessContext | None = 
     """Build an evidence-based report from the current dataset snapshot."""
     with db.session() as session:
         row = require_dataset(session, identifier)
-        result = attach_rule_quality(
-            session, identifier, _measured_quality(session, row, latest_files(session, row), access)
-        )
+        result = attach_rule_quality(session, identifier, _measured_quality(session, row, access))
         return ReportView.model_validate(
             build_report(dataset_dict(row), result, get_settings().llm_url)
         )
+
+
+def _document(session: Session, dataset_id: str, version_id: str) -> DatasheetReference | None:
+    row = session.execute(
+        select(DatasheetRow.id, DatasheetRow.published)
+        .where(DatasheetRow.dataset_id == dataset_id, DatasheetRow.version_id == version_id)
+        .order_by(
+            DatasheetRow.published.desc(), DatasheetRow.created_at.desc(), DatasheetRow.id.desc()
+        )
+        .limit(1)
+    ).one_or_none()
+    return DatasheetReference(id=row.id, published=row.published) if row else None
 
 
 def read_governance(
@@ -166,35 +158,26 @@ def read_governance(
     identifier: str,
     *,
     report: bool = False,
+    include_document: bool = False,
     access: AccessContext | None = None,
 ) -> GovernanceRead:
     """Pin scored files, selected training report and replay grants in one source snapshot."""
     with db.session() as session:
+        if include_document:
+            begin_file_read(session)
         row = require_dataset(session, identifier)
-        version = session.scalar(
-            select(VersionRow)
-            .where(VersionRow.dataset_id == identifier)
-            .order_by(VersionRow.created_at.desc(), VersionRow.id)
-            .limit(1)
-        )
-        files = overlay_files(
-            session,
-            identifier,
-            [
-                FileItem.model_validate(item)
-                for item in (version.manifest if version else row.files)
-            ],
-        )
+        version_id, files = latest_manifest(session, row)
         projection = (
-            training_projection(session, identifier, version.id, files, access=access)
-            if version
+            training_projection(session, identifier, version_id, files, access=access)
+            if version_id is not None
             else TrainingProjection(files=tuple(files))
         )
         quality = score_quality(list(projection.files), row.quality_config)
-        if version:
-            quality = apply_annotation_quality(
-                quality, read_annotation_quality(session, identifier, version.id)
-            )
+        annotation = (
+            read_annotation_quality(session, identifier, version_id) if version_id else None
+        )
+        if annotation is not None:
+            quality = apply_annotation_quality(quality, annotation)
         quality = attach_rule_quality(session, identifier, quality)
         data = (
             ReportView.model_validate(
@@ -203,7 +186,16 @@ def read_governance(
             if report
             else quality
         )
-        return GovernanceRead(data=data, asset_refs=projection.asset_refs)
+        return GovernanceRead(
+            data=data,
+            asset_refs=projection.asset_refs,
+            dataset_name=row.name,
+            version_id=version_id,
+            annotation=annotation,
+            document=_document(session, identifier, version_id)
+            if include_document and version_id
+            else None,
+        )
 
 
 def save_template(db: Database, identifier: str, body: JsonDocument) -> TemplateView:

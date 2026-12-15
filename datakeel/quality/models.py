@@ -5,6 +5,7 @@
 
 from pydantic import Field, JsonValue
 
+from datakeel.core.annotation_sampling import AnnotationQualityOverview
 from datakeel.core.dq_views import DqSummary
 from datakeel.core.media_models import MediaSummary
 from datakeel.core.models import AssetRef, Record
@@ -77,8 +78,19 @@ class ReportView(Record):
     fallback_reason: str | None = None
 
 
+class DatasheetReference(Record):
+    """Expose just the selected document identity and publication flag."""
+
+    id: str
+    published: bool
+
+
 class GovernanceRead(Record):
     """Bind a quality/report view to the exact training provenance used to compute it."""
 
     data: QualityView | ReportView
     asset_refs: tuple[AssetRef, ...] = ()
+    dataset_name: str = Field(exclude=True)
+    version_id: str | None = Field(exclude=True)
+    annotation: AnnotationQualityOverview | None = Field(exclude=True, repr=False)
+    document: DatasheetReference | None = Field(default=None, exclude=True)

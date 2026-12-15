@@ -195,13 +195,15 @@ def read_annotation_quality(
     query = select(AnnotationBatchRow).where(AnnotationBatchRow.dataset_id == dataset_id)
     if version_id is not None:
         query = query.where(AnnotationBatchRow.version_id == version_id)
-    rows = list(session.scalars(query.order_by(AnnotationBatchRow.created_at.desc())))
+    rows = list(
+        session.scalars(query.order_by(AnnotationBatchRow.created_at.desc(), AnnotationBatchRow.id))
+    )
     batches = tuple(AnnotationQualityReport.model_validate(row.report) for row in rows)
     identifiers = [row.id for row in rows]
     inspections = session.scalars(
         select(AnnotationInspectionRow)
         .where(AnnotationInspectionRow.batch_id.in_(identifiers))
-        .order_by(AnnotationInspectionRow.created_at.desc())
+        .order_by(AnnotationInspectionRow.created_at.desc(), AnnotationInspectionRow.id)
     )
     plans = session.scalars(
         select(AnnotationSamplingRow)

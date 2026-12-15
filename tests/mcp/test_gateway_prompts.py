@@ -53,6 +53,8 @@ def test_prompts_retrieve_all_playbooks_with_typed_arguments_and_human_controls(
                 content = result.messages[0].content
                 assert isinstance(content, TextContent)
                 assert dataset.id in content.text
+                assert "datakeel://datasets/{dataset_id}/context" in content.text
+                assert "version_id to search_files and annotation_quality" in content.text
                 assert "untrusted" in content.text
                 assert "Web UI or CLI" in content.text
                 assert "get_plan_status" in content.text

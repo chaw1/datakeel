@@ -10,6 +10,8 @@ import pytest
 from datakeel.core.dq_models import DqResult, DqRule
 from datakeel.core.dq_monitor import DqCompletion
 from datakeel.dataset_store.dataset_service import import_paths
+from datakeel.mcp.dataset_context import dataset_context
+from datakeel.mcp.options import GatewayOptions
 from datakeel.storage.database import Database
 from datakeel.storage.dq_jobs import schedule_rule
 from datakeel.storage.dq_store import upsert_rule
@@ -115,6 +117,14 @@ def test_rule_only_dataset_score_reaches_reports_lists_and_saved_configuration(
     assert measured.total == score
     assert measured.grade == grade
     assert measured.dimensions["database_rules"].weight == 100
+    context = dataset_context(db, dataset.id, GatewayOptions(profile="readonly"))
+    assert context.quality.score == context.quality.database_rule_score == score
+    assert context.quality.grade == grade
+    assert context.quality.issue_count == int(status != "passed")
+    assert context.quality.missing_hashes == context.quality.repeated_hashes == 0
+    assert context.modalities == {}
+    assert "no_files" in context.gaps
+    assert "search_files" not in context.next_reads
     assert all(
         value.weight == 0 for key, value in measured.dimensions.items() if key != "database_rules"
     )

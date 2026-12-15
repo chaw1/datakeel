@@ -12,6 +12,7 @@ from datakeel.core.errors import AuthorizationError
 from datakeel.core.models import AssetRef, JsonDocument
 from datakeel.dataset_store.dataset_service import get_dataset, list_datasets, list_versions
 from datakeel.delegation.loader import list_agents
+from datakeel.mcp.dataset_context import dataset_context
 from datakeel.mcp.evidence_resource import register_evidence_resource
 from datakeel.mcp.observation_models import PendingPlansParams
 from datakeel.mcp.observations import pending_plans, workflow_listing
@@ -136,6 +137,11 @@ def register_resources(server: FastMCP, db: Database, options: GatewayOptions) -
     def datasets_resource() -> str:
         """Navigate a bounded directory of authorized datasets."""
         return dataset_listing(db, options.dataset_id).model_dump_json()
+
+    @server.resource("datakeel://datasets/{dataset_id}/context", mime_type="application/json")
+    def context_resource(dataset_id: str) -> str:
+        """Read compact version-bound facts, review gaps and available follow-up reads."""
+        return dataset_context(db, dataset_id, options).model_dump_json()
 
     @server.resource("datakeel://datasets/{dataset_id}/summary", mime_type="application/json")
     def summary_resource(dataset_id: str) -> str:
