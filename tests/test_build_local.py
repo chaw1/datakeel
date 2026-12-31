@@ -90,6 +90,10 @@ def test_dockerfile_when_read_uses_reviewed_base_nonroot_and_locked_two_step_ins
     sandbox = (ROOT / "sandbox/Dockerfile").read_text()
     base = next(line for line in sandbox.splitlines() if line.startswith("FROM "))
     assert base in dockerfile
+    runner = sandbox.index("WORKDIR /runner")
+    for name in ("entry", "worker"):
+        copy = f"COPY --chmod=0644 datakeel/sandbox_{name}.py /runner/{name}.py"
+        assert runner < sandbox.index(copy) < sandbox.index("USER 65532:65532")
     requirements = dockerfile.index("--require-hashes")
     wheel_install = dockerfile.index("--no-deps")
     user = dockerfile.index("USER 65532:65532")
