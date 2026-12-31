@@ -16,7 +16,8 @@ from urllib.parse import urlsplit
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-type JsonItem = bool | int | float | str | list[JsonItem] | dict[str, JsonItem] | None
+    # Annotation-only: the Action's python3 may predate the 3.12 ``type`` statement.
+    JsonItem = bool | int | float | str | list["JsonItem"] | dict[str, "JsonItem"] | None
 
 MARKER = "<!-- datakeel-ci-report -->"
 _REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
@@ -96,17 +97,24 @@ def post_pr_comment(env: Mapping[str, str], markdown: str) -> bool:
     status, comments = github_request(
         api_url, "GET", f"/repos/{repository}/issues/{pr_number}/comments?per_page=100", auth_secret
     )
-    existing_id = _find_sticky_comment(comments) if status == HTTPStatus.OK else None
+    if status != HTTPStatus.OK:
+        message = f"GitHub comment lookup returned HTTP {status}"
+        raise http.client.HTTPException(message)
+    existing_id = _find_sticky_comment(comments)
     if existing_id is not None:
-        patch_status, _ = github_request(
+        status, _ = github_request(
             api_url,
             "PATCH",
             f"/repos/{repository}/issues/comments/{existing_id}",
             auth_secret,
             body,
         )
-        return patch_status == HTTPStatus.OK
-    post_status, _ = github_request(
-        api_url, "POST", f"/repos/{repository}/issues/{pr_number}/comments", auth_secret, body
-    )
-    return post_status == HTTPStatus.CREATED
+    else:
+        status, _ = github_request(
+            api_url, "POST", f"/repos/{repository}/issues/{pr_number}/comments", auth_secret, body
+        )
+    expected = HTTPStatus.OK if existing_id is not None else HTTPStatus.CREATED
+    if status != expected:
+        message = f"GitHub comment update returned HTTP {status}"
+        raise http.client.HTTPException(message)
+    return True

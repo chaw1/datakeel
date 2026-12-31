@@ -29,10 +29,28 @@ inputs:
     description: 'Minimum quality score threshold 0-100 (audit mode; unsupported for lerobot)'
     required: false
     default: ''
+  leakage-only:
+    description: >-
+      Check cross-split leakage only and skip image quality scoring (audit mode; incompatible
+      with fail-under and lerobot)
+    required: false
+    default: 'false'
   episode-sidecar:
     description: 'Root-relative SHA-256-bound episode index path (--format lerobot)'
     required: false
     default: ''
+  baseline:
+    description: >-
+      Earlier audit --json receipt to compare with by content (audit mode; not lerobot). Keep
+      it as confidential as the dataset.
+    required: false
+    default: ''
+  fail-on-new:
+    description: >-
+      With baseline, fail on findings absent from the baseline or when the receipts are not
+      comparable. Does not relax fail-on-leakage.
+    required: false
+    default: 'false'
   install-pyarrow:
     description: 'Install optional pyarrow alongside datakeel when source=pypi (for parquet/lerobot)'
     required: false
@@ -62,11 +80,15 @@ inputs:
     required: false
     default: ''
   version:
-    description: 'Datakeel PyPI version when source=pypi (e.g. 0.28.0 or latest)'
+    description: >-
+      Published Datakeel release from PyPI when source=pypi (e.g. 0.29.0). latest is the newest
+      release at run time and is not pinned. Ignored when source=local.
     required: false
     default: 'latest'
   source:
-    description: 'Execution source: pypi (via uvx) or local (pre-installed datakeel)'
+    description: >-
+      Execution source: pypi (a published release via uvx) or local (the datakeel already
+      installed in the job, which may be an unreleased build)
     required: false
     default: 'pypi'
   write-summary:
@@ -78,11 +100,15 @@ inputs:
     required: false
     default: 'false'
   report-path:
-    description: 'Output path for the Markdown report'
+    description: >-
+      Markdown report file. Use a separate output location outside the dataset and choose
+      a different name from json-path, even when ignoring case.
     required: false
     default: 'datakeel-report.md'
   json-path:
-    description: 'Output path for the JSON report'
+    description: >-
+      JSON receipt file. Use a separate output location outside the dataset. Do not point
+      either output at a symlink or an input file.
     required: false
     default: 'datakeel-report.json'
   github-token:
@@ -92,11 +118,20 @@ inputs:
 
 outputs:
   passed:
-    description: 'true when the Datakeel gate exited 0, otherwise false'
+    description: >-
+      true when the Datakeel gate exited 0, otherwise false. With baseline, also read recheck:
+      a not-comparable recheck can exit 0 but is not a pass.
     value: ${{ steps.run.outputs.passed }}
   exit-code:
-    description: 'Numeric Datakeel CLI exit code (0=pass, 1=gate violation, 2=input error)'
+    description: >-
+      Datakeel exit code: 0=gate passed, 1=gate violation, 2=input, setup or unsupported-input
+      error or missing receipt
     value: ${{ steps.run.outputs.exit-code }}
+  recheck:
+    description: >-
+      With baseline: comparable or not-comparable. Empty when no baseline was given or the
+      audit did not finish.
+    value: ${{ steps.run.outputs.recheck }}
   report-path:
     description: 'Path to the generated Markdown report'
     value: ${{ steps.run.outputs.report-path }}
@@ -123,7 +158,10 @@ runs:
         INPUT_FORMAT: ${{ inputs.format }}
         INPUT_FAIL_ON_LEAKAGE: ${{ inputs.fail-on-leakage }}
         INPUT_FAIL_UNDER: ${{ inputs.fail-under }}
+        INPUT_LEAKAGE_ONLY: ${{ inputs.leakage-only }}
         INPUT_EPISODE_SIDECAR: ${{ inputs.episode-sidecar }}
+        INPUT_BASELINE: ${{ inputs.baseline }}
+        INPUT_FAIL_ON_NEW: ${{ inputs.fail-on-new }}
         INPUT_INSTALL_PYARROW: ${{ inputs.install-pyarrow }}
         INPUT_MANIFEST: ${{ inputs.manifest }}
         INPUT_ATTESTATION: ${{ inputs.attestation }}
@@ -138,4 +176,6 @@ runs:
         INPUT_REPORT_PATH: ${{ inputs.report-path }}
         INPUT_JSON_PATH: ${{ inputs.json-path }}
         GH_API_AUTH: ${{ inputs.github-token }}
-      run: PYTHONPATH="${GITHUB_ACTION_PATH}" python3 -m scripts.ci_action_runner
+      # Run by file path, not -m: the caller's workspace (and any scripts/ package in it) stays
+      # off the import path, and no PYTHONPATH leaks the Action's source into the Datakeel run.
+      run: python3 "${GITHUB_ACTION_PATH}/scripts/ci_action_runner.py"

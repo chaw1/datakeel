@@ -1,16 +1,21 @@
 # Copyright 2026 Datakeel contributors
 # SPDX-License-Identifier: Apache-2.0
 
-"""Stdlib runner invoked by the root composite GitHub Action (action.yml)."""
+"""Stdlib runner invoked by the root composite GitHub Action (action.yml).
+
+action.yml runs this file by path with the job's ``python3``, so it must run on Python 3.9+.
+"""
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -18,11 +23,31 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-from scripts.ci_action_github import JsonItem, post_pr_comment
+    from scripts.ci_action_github import JsonItem
+
+if __name__ == "__main__":
+    # Started by path from the caller's workspace, Python put this file's folder first on
+    # sys.path. Use this Action checkout instead, so the helpers below never resolve to the
+    # caller's own ``scripts`` package.
+    sys.path[0] = str(Path(__file__).resolve().parents[1])
+
+from scripts.ci_action_github import post_pr_comment
+from scripts.ci_action_paths import check_destinations, publish_reports
+from scripts.ci_action_summary import (
+    NOT_COMPARABLE_WARNING,
+    exit_status,
+    parse_receipt,
+    recheck_state,
+    unsupported_note,
+    with_cli_note,
+)
 
 _VERSION_RE = re.compile(r"^[A-Za-z0-9._+-]+$")
 _VALID_MODES = frozenset({"audit", "reconcile"})
 _VALID_SOURCES = frozenset({"pypi", "local"})
+# Exit statuses for which the CLI has finished the audit and written its own report.
+_COMPLETED_AUDIT = frozenset({0, 1})
+_REVIEW_SOURCE = "declared by the sender at publication; version and split counts checked"
 _VALID_FORMATS = frozenset(
     (
         "auto",
@@ -48,7 +73,10 @@ class ActionConfig:
     fmt: str
     fail_on_leakage: bool
     fail_under: str
+    leakage_only: bool
     episode_sidecar: str
+    baseline: str
+    fail_on_new: bool
     install_pyarrow: bool
     manifest: str
     attestation: str
@@ -108,7 +136,10 @@ def parse_config(env: Mapping[str, str]) -> ActionConfig:
         fmt=fmt,
         fail_on_leakage=_flag(env, "INPUT_FAIL_ON_LEAKAGE", default=True),
         fail_under=_text(env, "INPUT_FAIL_UNDER"),
+        leakage_only=_flag(env, "INPUT_LEAKAGE_ONLY", default=False),
         episode_sidecar=_text(env, "INPUT_EPISODE_SIDECAR"),
+        baseline=_text(env, "INPUT_BASELINE"),
+        fail_on_new=_flag(env, "INPUT_FAIL_ON_NEW", default=False),
         install_pyarrow=_flag(env, "INPUT_INSTALL_PYARROW", default=False),
         manifest=_text(env, "INPUT_MANIFEST", "MANIFEST.json"),
         attestation=_text(env, "INPUT_ATTESTATION"),
@@ -145,28 +176,35 @@ def _cli_prefix(config: ActionConfig) -> list[str]:
     return [*prefix, "datakeel"]
 
 
-def build_command(config: ActionConfig) -> list[str]:
-    """Construct the exact datakeel CLI argv without shell interpolation."""
+def _audit_args(config: ActionConfig, report: Path) -> list[str]:
+    argv = ["audit", config.path, "--format", config.fmt, "--json", "--report", str(report)]
+    for flag, enabled in (
+        ("--fail-on-leakage", config.fail_on_leakage),
+        ("--leakage-only", config.leakage_only),
+    ):
+        if enabled:
+            argv.append(flag)
+    for flag, value in (
+        ("--fail-under", config.fail_under),
+        ("--episode-sidecar", config.episode_sidecar),
+        ("--baseline", config.baseline),
+    ):
+        if value:
+            argv.extend([flag, value])
+    if config.fail_on_new:
+        argv.append("--fail-on-new")
+    return argv
+
+
+def build_command(config: ActionConfig, report: Path | None = None) -> list[str]:
+    """Construct the exact datakeel CLI argv without shell interpolation.
+
+    ``report`` redirects the CLI's Markdown to a run-private location so that a report left
+    at ``report-path`` by an earlier run can never be mistaken for this run's result.
+    """
     argv = _cli_prefix(config)
     if config.mode == "audit":
-        argv.extend(
-            [
-                "audit",
-                config.path,
-                "--format",
-                config.fmt,
-                "--json",
-                "--report",
-                str(config.report_path),
-            ]
-        )
-        if config.fail_on_leakage:
-            argv.append("--fail-on-leakage")
-        if config.fail_under:
-            argv.extend(["--fail-under", config.fail_under])
-        if config.episode_sidecar:
-            argv.extend(["--episode-sidecar", config.episode_sidecar])
-        return argv
+        return [*argv, *_audit_args(config, report or config.report_path)]
     argv.extend(["reconcile", config.path, "--json"])
     if config.manifest and config.manifest != "MANIFEST.json":
         argv.extend(["--manifest", config.manifest])
@@ -180,11 +218,6 @@ def build_command(config: ActionConfig) -> list[str]:
         if value:
             argv.extend([flag, value])
     return argv
-
-
-def _parse_json(text: str) -> JsonItem:
-    loaded: JsonItem = json.loads(text)
-    return loaded
 
 
 def render_reconcile_markdown(payload: dict[str, JsonItem], exit_code: int) -> str:
@@ -211,9 +244,16 @@ def render_reconcile_markdown(payload: dict[str, JsonItem], exit_code: int) -> s
         diffs = len(raw_diffs) if isinstance(raw_diffs, list) else 0
         lines.append(f"| `{category.get('name', 'unknown')}` | {cat_status} | {diffs} |")
     review = reconciliation.get("delivery_review")
-    if isinstance(review, dict):
+    # Defense in depth for older CLIs: a failed reconciliation never shows a review proof.
+    if exit_code == 0 and isinstance(review, dict):
         lines.extend(
-            ["", f"- Delivery review: `{review.get('rule', 'delivery-review')}` (leakage=0)"]
+            [
+                "",
+                (
+                    f"- Delivery review: `{review.get('rule', 'delivery-review')}` (leakage=0; "
+                    f"{_REVIEW_SOURCE}, leakage not recomputed)"
+                ),
+            ]
         )
     attestation = payload.get("attestation")
     if isinstance(attestation, dict):
@@ -232,29 +272,44 @@ def render_reconcile_markdown(payload: dict[str, JsonItem], exit_code: int) -> s
     return "\n".join(lines) + "\n"
 
 
-def _fallback_error_markdown(mode: str, raw_stdout: str, raw_stderr: str, exit_code: int) -> str:
+def _error_block(detail: str) -> str:
+    if "\n" not in detail:
+        return f"- Error: `{detail}`\n"
+    return "- Error:\n\n```text\n" + detail.replace("```", "'''") + "\n```\n"
+
+
+def _fallback_error_markdown(
+    mode: str,
+    completed: subprocess.CompletedProcess[str],
+    exit_code: int,
+    parsed: dict[str, JsonItem] | None,
+) -> str:
+    raw_stdout, raw_stderr = completed.stdout, completed.stderr
+    if exit_code == 0:
+        return (
+            f"# Datakeel {mode} (PASS)\n\n- No Markdown report was produced; see the JSON report.\n"
+        )
+    heading = f"# Datakeel {mode} failed (exit {exit_code})\n\n"
+    if hint := unsupported_note(raw_stdout, raw_stderr):
+        return heading + hint
     detail = raw_stdout.strip() or raw_stderr.strip() or f"Exited with status {exit_code}"
-    try:
-        parsed: JsonItem = _parse_json(raw_stdout)
-    except json.JSONDecodeError:
-        parsed = None
     if isinstance(parsed, dict):
         raw_err = parsed.get("error")
         if isinstance(raw_err, dict):
             detail = f"{raw_err.get('code', 'error')}: {raw_err.get('message', detail)}"
         elif raw_err is not None:
             detail = f"{raw_err}: {parsed.get('reason', '')}".strip(": ")
-    return f"# Datakeel {mode} failed (exit {exit_code})\n\n- Error: `{detail}`\n"
+    return heading + _error_block(detail)
 
 
 def _write_action_files(
-    env: Mapping[str, str], config: ActionConfig, exit_code: int, md: str
+    env: Mapping[str, str], config: ActionConfig, exit_code: int, md: str, recheck: str
 ) -> None:
     if out := _text(env, "GITHUB_OUTPUT"):
         passed = "true" if exit_code == 0 else "false"
         with Path(out).open("a", encoding="utf-8") as handle:
             handle.write(
-                f"passed={passed}\nexit-code={exit_code}\n"
+                f"recheck={recheck}\npassed={passed}\nexit-code={exit_code}\n"
                 f"report-path={config.report_path}\njson-path={config.json_path}\n"
             )
     if config.write_summary and (summary := _text(env, "GITHUB_STEP_SUMMARY")):
@@ -263,47 +318,60 @@ def _write_action_files(
 
 
 def _resolve_markdown(
-    config: ActionConfig, raw_stdout: str, raw_stderr: str, exit_code: int
+    config: ActionConfig,
+    completed: subprocess.CompletedProcess[str],
+    staged: Path,
+    exit_code: int,
+    parsed: dict[str, JsonItem] | None,
 ) -> str:
-    if config.mode == "reconcile":
-        try:
-            parsed: JsonItem = _parse_json(raw_stdout) if raw_stdout.strip() else {}
-        except json.JSONDecodeError:
-            markdown = _fallback_error_markdown(config.mode, raw_stdout, raw_stderr, exit_code)
-        else:
-            markdown = (
-                render_reconcile_markdown(parsed, exit_code)
-                if isinstance(parsed, dict)
-                else _fallback_error_markdown(config.mode, raw_stdout, raw_stderr, exit_code)
-            )
-        config.report_path.write_text(markdown, encoding="utf-8")
-        return markdown
-    if config.report_path.is_file():
-        return config.report_path.read_text(encoding="utf-8")
-    markdown = _fallback_error_markdown(config.mode, raw_stdout, raw_stderr, exit_code)
-    config.report_path.write_text(markdown, encoding="utf-8")
-    return markdown
+    """Return this run's report only: a staged CLI report if the audit finished, else an error."""
+    if config.mode == "reconcile" and parsed is not None:
+        markdown = render_reconcile_markdown(parsed, exit_code)
+    elif exit_code in _COMPLETED_AUDIT and staged.is_file():
+        markdown = staged.read_text(encoding="utf-8")
+    else:
+        markdown = _fallback_error_markdown(config.mode, completed, exit_code, parsed)
+    return with_cli_note(markdown, config.source, config.version)
+
+
+def _comment(env: Mapping[str, str], markdown: str) -> None:
+    """Treat the sticky comment as a side channel that can never change the gate result."""
+    try:
+        post_pr_comment(env, markdown)
+    except (OSError, ValueError, http.client.HTTPException) as error:
+        sys.stderr.write(
+            f"::warning::Datakeel pull request comment was not updated ({type(error).__name__}); "
+            "the gate result is unchanged.\n"
+        )
 
 
 def run_action(env: Mapping[str, str]) -> int:
     """Execute the configured Datakeel gate, publish reports/outputs, and return its exit code."""
     config = parse_config(env)
-    config.report_path.parent.mkdir(parents=True, exist_ok=True)
-    config.json_path.parent.mkdir(parents=True, exist_ok=True)
-    completed = subprocess.run(  # noqa: S603  # Fixed validated CLI argv; no shell.
-        build_command(config), capture_output=True, text=True, check=False
-    )
-    if completed.stdout.strip():
-        config.json_path.write_text(completed.stdout, encoding="utf-8")
-    else:
-        fallback = {"error": completed.stderr.strip() or f"exit_code_{completed.returncode}"}
-        config.json_path.write_text(json.dumps(fallback, indent=2) + "\n", encoding="utf-8")
-    markdown = _resolve_markdown(config, completed.stdout, completed.stderr, completed.returncode)
-    _write_action_files(env, config, completed.returncode, markdown)
+    check_destinations(config)
+    with tempfile.TemporaryDirectory(prefix="datakeel-action-") as temporary:
+        # Resolve platform temp aliases (macOS /var) so confined report writers accept the path.
+        staged = Path(temporary).resolve() / "report.md"
+        completed = subprocess.run(  # noqa: S603  # Fixed validated CLI argv; no shell.
+            build_command(config, staged), capture_output=True, text=True, check=False
+        )
+        parsed = parse_receipt(completed.stdout)
+        exit_code = exit_status(completed.returncode, parsed)
+        markdown = _resolve_markdown(config, completed, staged, exit_code, parsed)
+    receipt = completed.stdout
+    if parsed is None:
+        detail = completed.stderr.strip() or receipt.strip() or f"exit_code_{completed.returncode}"
+        fallback = {"error": {"code": "action_error", "message": detail}}
+        receipt = json.dumps(fallback, indent=2) + "\n"
+    publish_reports(config, markdown, receipt)
+    recheck = recheck_state(parsed)
+    _write_action_files(env, config, exit_code, markdown, recheck)
+    if exit_code == 0 and recheck == "not-comparable":
+        sys.stderr.write(NOT_COMPARABLE_WARNING)
     if config.comment_on_pr:
-        post_pr_comment(env, markdown)
+        _comment(env, markdown)
     sys.stdout.write(markdown)
-    return completed.returncode
+    return exit_code
 
 
 def main() -> None:
