@@ -38,6 +38,9 @@ def test_showcase_build_has_current_bilingual_features_and_valid_internal_links(
         delivery = config.href(f"{prefix}docs/dataset-delivery/")
         assert f'<a class="btn-primary" href="{delivery}' in landing
         assert '<code id="quickstart-code">uvx datakeel demo</code>' in landing
+        assert f'href="{config.repo_url}/releases/tag/v{config.version}"' in landing
+        assert f">GitHub v{config.version}</a>" in landing
+        assert '<a href="https://pypi.org/project/datakeel/">PyPI</a>' in landing
         article = (local / "docs/dataset-delivery/index.html").read_text(encoding="utf-8")
         assert f'aria-current="page">{title}</a>' in article
         assert 'aria-controls="docs-nav"' in article

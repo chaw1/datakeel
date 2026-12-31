@@ -104,7 +104,9 @@ def _render_hero_section(copy: LocalizedLanding, config: SiteConfig) -> str:
         </details>
       </div>
       <div class="hero-meta">
-        <a href="https://pypi.org/project/datakeel/">PyPI v{_esc(config.version)}</a>
+        <a href="{_esc(config.repo_url)}/releases/tag/v{_esc(config.version)}"
+           >GitHub v{_esc(config.version)}</a>
+        <a href="https://pypi.org/project/datakeel/">PyPI</a>
         <span>Apache-2.0</span><span>Python 3.12+</span>
       </div>
     </div>
