@@ -24,7 +24,7 @@ def test_probe_generated_av_streams_have_expected_properties(
     make_video: VideoFactory, output_dir: Path
 ) -> None:
     """Read actual container properties, preserving the source identity."""
-    source = make_video(audio=True)
+    source = make_video(audio_duration=2)
     result = OPERATOR.run([source], output_dir)
     probe = result.files[0].metadata["media_probe"]
     assert result.files[0].id == source.id

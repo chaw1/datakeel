@@ -23,7 +23,7 @@ def test_normalize_reencodes_geometry_fps_and_preserves_original(
     make_video: VideoFactory, output_dir: Path
 ) -> None:
     """Aspect ratio is retained inside the declared output canvas."""
-    source = make_video(audio=True)
+    source = make_video(audio_duration=2)
     before = Path(source.path).read_bytes()
     result = OPERATOR.run([source], output_dir, {"width": 128, "height": 128, "frame_rate": 15.0})
     normalized = result.files[0]

@@ -19,7 +19,7 @@ def test_segment_real_windows_are_decodable_and_deterministic(
     make_video: VideoFactory, output_dir: Path
 ) -> None:
     """Re-running an identical slice yields identical content and attribution."""
-    source = make_video("testsrc2=size=160x96:rate=10:duration=2.5", audio=True)
+    source = make_video("testsrc2=size=160x96:rate=10:duration=2.5", audio_duration=2.5)
     first = OPERATOR.run([source], output_dir, {"window_ms": 1000})
     second = OPERATOR.run([source], output_dir, {"window_ms": 1000})
     assert [file.id for file in first.files] == [file.id for file in second.files]

@@ -21,7 +21,10 @@ class VideoFactory(Protocol):
     """Generate a local lavfi video, with an optional synthesized audio track."""
 
     def __call__(
-        self, expression: str = "testsrc2=size=160x96:rate=10:duration=2", *, audio: bool = False
+        self,
+        expression: str = "testsrc2=size=160x96:rate=10:duration=2",
+        *,
+        audio_duration: float | None = None,
     ) -> FileItem:
         """Materialize generated signal content as a video file."""
         ...
@@ -33,14 +36,18 @@ def make_video(tmp_path: Path) -> VideoFactory:
     generated = 0
 
     def make(
-        expression: str = "testsrc2=size=160x96:rate=10:duration=2", *, audio: bool = False
+        expression: str = "testsrc2=size=160x96:rate=10:duration=2",
+        *,
+        audio_duration: float | None = None,
     ) -> FileItem:
         nonlocal generated
         generated += 1
         path = tmp_path / f"source-{generated}.mkv"
         arguments = ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", expression]
-        if audio:
-            arguments.extend(["-f", "lavfi", "-i", "sine=frequency=347:sample_rate=16000"])
+        if audio_duration is not None:
+            # An unbounded PCM source can overrun the final video frame by one audio packet.
+            tone = f"sine=frequency=347:sample_rate=16000:duration={audio_duration}"
+            arguments.extend(["-f", "lavfi", "-i", tone])
         arguments.extend(
             ["-c:v", "mpeg4", "-q:v", "2", "-c:a", "pcm_s16le", "-shortest", str(path)]
         )
