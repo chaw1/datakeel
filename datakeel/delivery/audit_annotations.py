@@ -8,8 +8,9 @@ from pathlib import Path
 
 import yaml
 
-from datakeel.core.errors import LocatedValidationError, ValidationError
+from datakeel.core.errors import ValidationError
 from datakeel.core.evidence_inputs import IMAGE_SUFFIXES
+from datakeel.core.import_errors import LocatedValidationError
 from datakeel.core.models import FileItem, JsonDocument
 from datakeel.core.training_export_models import CocoDataset, YoloDataset, YoloImage
 from datakeel.core.training_models import SplitName

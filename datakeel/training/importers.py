@@ -6,7 +6,8 @@
 import math
 
 from datakeel.core.annotation_models import AnnotationBox, AnnotationRecord
-from datakeel.core.errors import LocatedValidationError, ValidationError
+from datakeel.core.errors import ValidationError
+from datakeel.core.import_errors import LocatedValidationError
 from datakeel.core.training_export_models import CocoDataset, CocoImage, YoloDataset, YoloImage
 
 _YOLO_COLUMNS = 5

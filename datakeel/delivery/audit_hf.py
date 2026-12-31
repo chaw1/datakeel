@@ -11,7 +11,8 @@ from typing import TYPE_CHECKING
 from pydantic import ConfigDict, Field, JsonValue
 
 from datakeel.core.annotation_models import AnnotationBox, AnnotationRecord
-from datakeel.core.errors import LocatedValidationError, ValidationError
+from datakeel.core.errors import ValidationError
+from datakeel.core.import_errors import LocatedValidationError
 from datakeel.core.models import BoundaryModel
 from datakeel.delivery.audit_fiftyone import (
     ImageSizeReader,
