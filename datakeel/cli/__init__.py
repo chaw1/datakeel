@@ -35,6 +35,8 @@ from datakeel.cli import (
     precedents,
     production,
     quality,
+    recheck_case,
+    recheck_summary,
     release_plans,
     research_tools,
     routing,
@@ -76,6 +78,8 @@ __all__ = ["main", "seed_demo"]
 _PARSER_MODULES = (
     agent,
     audit,
+    recheck_case,
+    recheck_summary,
     context,
     precedents,
     memory,
@@ -197,6 +201,8 @@ def main() -> None:
         database.dispatch(args)
     offline = {
         "audit": audit.dispatch,
+        "recheck-case": recheck_case.dispatch,
+        "recheck-summary": recheck_summary.dispatch,
         "context": context.dispatch,
         "precedents": precedents.dispatch,
         "corpus-shift": corpus_shift.dispatch,
