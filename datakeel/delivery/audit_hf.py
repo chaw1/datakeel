@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 from pydantic import ConfigDict, Field, JsonValue
 
 from datakeel.core.annotation_models import AnnotationBox, AnnotationRecord
-from datakeel.core.errors import ValidationError
+from datakeel.core.errors import LocatedValidationError, ValidationError
 from datakeel.core.models import BoundaryModel
 from datakeel.delivery.audit_fiftyone import (
     ImageSizeReader,
@@ -158,10 +158,17 @@ def import_hf_imagefolder_files(
         message = "Hugging Face imagefolder audit requires metadata.jsonl"
         raise ValidationError(message)
     entries: list[AuditEntry] = []
+    problems: list[str] = []
     for manifest in manifests:
-        for line in source_text(root, manifest).splitlines():
+        for number, line in enumerate(source_text(root, manifest).splitlines(), 1):
             if not line.strip():
                 continue
             row = _HfFolderRow.model_validate_json(line)
-            entries.append(_hf_row_entry(root, manifest, row, workspace, image_size))
+            try:
+                entries.append(_hf_row_entry(root, manifest, row, workspace, image_size))
+            except ValidationError as error:
+                problems.append(f"{manifest} line {number} ({row.file_name}): {error}")
+    if problems:
+        subject = "invalid Hugging Face imagefolder rows"
+        raise LocatedValidationError(subject, problems)
     return AuditImport(format="hf-imagefolder", entries=tuple(entries))

@@ -11,12 +11,16 @@ from pydantic import Field, ValidationInfo, field_validator, model_validator
 
 from datakeel.core.annotation_models import AnnotationRecord
 from datakeel.core.models import BoundaryModel, FileItem
-from datakeel.core.training_models import LeakageReport, SplitName
+from datakeel.core.training_models import LeakageKind, LeakageReport, SplitName
 from datakeel.quality.models import QualityView
 
 AuditFormat = Literal[
     "auto", "images", "coco", "yolo", "jsonl", "csv", "parquet", "fiftyone", "hf-imagefolder"
 ]
+LeakageCoverage = Literal["checked", "insufficient_splits", "incomplete_splits"]
+FindingRule = Literal["leakage.exact", "leakage.image", "leakage.text", "leakage.group"]
+RecheckStatus = Literal["still_present", "no_longer_present", "new", "not_comparable"]
+AbsenceReason = Literal["single_split", "content_absent", "not_matched"]
 
 
 def validate_local_parquet_path(value: str) -> None:
@@ -96,7 +100,10 @@ class AuditRequest(BoundaryModel):
     path: Path
     fail_under: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
     fail_on_leakage: bool = False
+    leakage_only: bool = False
     parquet: ParquetAuditOptions | None = None
+    baseline: Path | None = None
+    fail_on_new: bool = False
 
     @field_validator("path", mode="before")
     @classmethod
@@ -108,21 +115,116 @@ class AuditRequest(BoundaryModel):
 
     @model_validator(mode="after")
     def validate_options(self) -> Self:
-        """Reject options that would be silently ignored by another format."""
+        """Reject options that would be silently ignored by another format or mode."""
         if self.parquet is not None and self.format != "parquet":
             message = "Parquet column and limit options require --format parquet"
+            raise ValueError(message)
+        if self.leakage_only and self.fail_under is not None:
+            message = "--fail-under needs the quality score; remove it or --leakage-only"
+            raise ValueError(message)
+        if self.fail_on_new and self.baseline is None:
+            message = "--fail-on-new needs an earlier receipt: add --baseline RECEIPT.json"
             raise ValueError(message)
         return self
 
 
+class FindingLocation(BoundaryModel):
+    """Point a reader at one sample copy; locations are shown but never compared."""
+
+    id: str
+    split: SplitName
+
+
+class AuditFinding(BoundaryModel):
+    """One leakage finding whose key depends only on content, never on names or line numbers.
+
+    Exact copies of one content form one finding however many copies exist.
+    """
+
+    key: str
+    rule: FindingRule
+    content: tuple[str, ...]
+    splits: tuple[SplitName, ...]
+    locations: tuple[FindingLocation, ...]
+
+
+class AuditInventory(BoundaryModel):
+    """Count samples and digest the sorted ``split<TAB>sha256`` lines of the whole batch."""
+
+    sample_count: int = Field(ge=0)
+    digest: str
+
+
+class AuditChecks(BoundaryModel):
+    """Record the checked scope so receipts are compared only under identical checks."""
+
+    fingerprint_version: int = Field(ge=1)
+    signals: tuple[LeakageKind, ...]
+    image_threshold: int = Field(ge=0, le=64)
+    text_threshold: int = Field(ge=0, le=64)
+    coverage: LeakageCoverage
+
+
+class RecheckReason(BoundaryModel):
+    """Explain why two receipts cannot be compared."""
+
+    code: str
+    detail: str
+
+
+class RecheckItem(BoundaryModel):
+    """State what became of one finding, where it was and is, and what to do next."""
+
+    status: RecheckStatus
+    key: str
+    rule: str
+    reason: AbsenceReason | None = None
+    splits_before: tuple[SplitName, ...] = ()
+    splits_now: tuple[SplitName, ...] = ()
+    locations_before: tuple[FindingLocation, ...] = ()
+    locations_now: tuple[FindingLocation, ...] = ()
+    related_keys: tuple[str, ...] = ()
+    note: str
+    next_step: str
+
+
+class RecheckSummary(BoundaryModel):
+    """Count findings per recheck status."""
+
+    still_present: int = Field(default=0, ge=0)
+    no_longer_present: int = Field(default=0, ge=0)
+    new: int = Field(default=0, ge=0)
+    not_comparable: int = Field(default=0, ge=0)
+
+
+class RecheckReport(BoundaryModel):
+    """Compare this batch's findings with a baseline receipt by content key only."""
+
+    comparable: bool
+    reasons: tuple[RecheckReason, ...] = ()
+    inventory: Literal["same", "different", "unknown"]
+    baseline_sample_count: int | None = None
+    summary: RecheckSummary
+    items: tuple[RecheckItem, ...]
+    next_step: str
+
+
 class AuditResult(BoundaryModel):
-    """Expose stable identities, measured scores and explicit split coverage to CI."""
+    """Expose stable identities, measured scores and explicit split coverage to CI.
+
+    ``quality`` is null only when the request asked for a leakage-only audit. ``recheck``
+    appears only when a baseline receipt was given.
+    """
 
     schema_version: Literal[1] = 1
     format: AuditFormat
-    quality: QualityView
+    quality: QualityView | None
     leakage: LeakageReport
     splits: dict[str, int]
     unassigned_count: int
-    leakage_status: Literal["checked", "insufficient_splits", "incomplete_splits"]
+    leakage_status: LeakageCoverage
+    findings: tuple[AuditFinding, ...]
+    inventory: AuditInventory
+    checks: AuditChecks
     gate_failures: tuple[str, ...] = ()
+    recheck: RecheckReport | None = Field(default=None, exclude_if=lambda value: value is None)

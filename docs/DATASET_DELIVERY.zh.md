@@ -115,6 +115,8 @@ uvx datakeel reconcile v1.0.0.tar.gz
 元数据 / Metadata: 通过 / PASS
 血缘引用 / Lineage: 通过 / PASS
 交付审查证明 / Delivery review: directory-leakage-v1 (train=1, test=1; signals=exact, image, text, group; leakage=0)
+  发送方发布时冻结的声明；本机核对了版本与划分计数，未重算泄漏 / Declared by the sender at publication; version and split counts checked here, leakage not recomputed
+对账结果 / Result: 通过 / PASS
 ```
 
 如果接收方要接入自动化验收脚本或 CI，加上 `--json`：
@@ -159,10 +161,15 @@ uvx datakeel reconcile v1.0.0.tar.gz --manifest MANIFEST.json --json
 
 - 仅当六类校验全部通过时退出码为 `0`；出现任意文件增删、字节改动或清单不一致时退出码为 `1`；归档或清单损坏无法读取时退出码为 `2`。
 - `datakeel reconcile` 会逐文件重算 SHA-256、校验规范化后的 `manifest_sha256`，并独立核对 `delivery_review.version_id`、来源版本与各划分总文件数是否一致。
-- 只要改动某张图片的任意 1 个字节，或篡改 `MANIFEST.json` / `RECORDS.json` 中的审查记录，对账就会以退出码 `1` 失败，并在 `hashes` 或 `metadata` 中点名差异文件，不再输出通过的 `delivery_review` 证明。
+- 只要改动某张图片的任意 1 个字节，或篡改 `MANIFEST.json` / `RECORDS.json` 中的审查记录，对账就会以退出码 `1` 失败，并在 `hashes` 或 `metadata` 中点名差异文件。只有六类全部通过时才输出 `delivery_review`，失败的回执在终端、JSON 和 GitHub Action 报告里都不带这项证明。
+- `delivery_review` 是发送方发布时冻结的声明。接收方核对它的版本与各划分计数，但无法从交付包重算泄漏。`manifest_sha256` 能发现意外或局部改动，但它不是签名：能改写交付包的人也能重算它。需要确认发送方身份时，请加用 [Ed25519 发布验签](RELEASE_EVIDENCE.md)。
 
 ## 用在你自己的标注图片目录上
 
 - 将图片按至少两个非空划分目录组织（如 `train/`、`test/`，或 `train/`、`val/`、`test/`）。没有划分目录的图片也可以导入，但交付审查要求至少两个非空划分。
 - 跨划分检查同时覆盖**精确 SHA-256**、**64 位感知哈希 dHash**（默认汉明距离阈值 `8`，可抓出缩放或重新压缩后的近似重复图）、**文本 SimHash** 与**组键泄漏**。
+- 请把 `audit --report` 的输出放在输入目录之外，指向普通文件。命令拒绝覆盖输入文件、基线回执、符号链接以及数据目录内无法识别为旧审计报告的文件。
+- 用 `datakeel audit` 检查自己的目录时，Markdown 报告按问题代码分组，每类给出数量和 3 个例子，泄漏对最多列 20 条，完整明细保留在 JSON。审计无法运行（退出码 `2`）时不写报告，读取已有报告文件前请先看退出码。
+- COCO、YOLO、FiftyOne 与 Hugging Face `metadata.jsonl` 中的坏标注会在一条退出码 `2` 的信息里逐行列出，带清单或标签文件、标注 ID 或行号。
+- 只关心跨划分泄漏时加 `--leakage-only`：不跑图片质量算子、不计算质量分，泄漏对与门禁结论和完整审计一致；JSON 中 `quality` 为 `null`，不能与 `--fail-under` 同用，无法解码的图片会带路径以退出码 `2` 停止。LeRobot 审计不接受此选项。请使用 v0.30.0 源码或 GitHub Release 中的 wheel。
 - 更多交付包格式与单字节篡改演练参见[导出与离线对账](RELEASES.zh.md#导出与离线对账)，泄漏检测信号细节参见[泄漏检查](TRAINING.zh.md#泄漏检查)。

@@ -2,7 +2,7 @@
 
 [简体中文](DATASET_DELIVERY.zh.md)
 
-Find duplicate images leaked between train and test folders locally, create a corrected version, and let recipients verify the signed archive offline.
+Find duplicate images leaked between train and test folders locally, create a corrected version, and let recipients verify the approved archive offline.
 
 This 5-minute walkthrough uses three image files. A photo of a forklift at Dover deliberately appears in both `train/` and `test/`. A second photo of a warehouse rack appears only in `test/`. Everything runs locally on SQLite with zero cloud API keys, no external database, and no uploads to third-party servers.
 
@@ -19,7 +19,18 @@ and checks native SHA-256, image dHash, normalized-text SimHash and group leakag
 The workspace is removed after the report; your configured database, object store, model
 credentials and routing configuration are not used. No model or network request is made.
 JSON uses stable source-relative sample identities and sorted keys, without source text or
-absolute paths. `--report` writes concise Markdown even when stdout is JSON.
+absolute paths. `--report` writes concise Markdown even when stdout is JSON. The Markdown
+groups quality issues by code, with a count and three examples per code, and lists at most 20
+leakage pairs; the JSON keeps every issue and pair. When the audit cannot run (exit `2`), no
+report is written, so check the exit status before reading an existing report file.
+
+Write `audit --report` to a regular file outside the input directory. The CLI rejects symbolic links, the input, the baseline receipt and existing files inside the dataset that it cannot recognize as previous reports.
+
+Add `--leakage-only` to check cross-split leakage without running the image quality operator or
+computing a score. Leakage pairs and gates match the full audit; `quality` is `null` in the JSON,
+`--fail-under` is rejected, and an image that cannot be decoded stops the audit with its path
+(exit `2`) instead of becoming a quality issue. LeRobot audits do not take this option.
+Use the v0.30.0 checkout or GitHub release wheel for `--leakage-only`.
 
 Supported inputs (`--format auto|images|coco|yolo|jsonl|csv`):
 
@@ -41,7 +52,10 @@ Supported inputs (`--format auto|images|coco|yolo|jsonl|csv`):
   ```
 
 A directory audits all manifests of the selected format; mixed detected formats require an
-explicit `--format`. A selected manifest scopes file references to its parent directory;
+explicit `--format`. Invalid annotations are all reported in one exit-`2` message, one line
+each: COCO boxes and references with manifest, annotation ID and image; YOLO rows with label file
+and line number; FiftyOne samples and Hugging Face `metadata.jsonl` rows with manifest and file.
+A selected manifest scopes file references to its parent directory;
 references cannot escape that root. Directory and file symlinks are rejected; file opens
 recheck every path component before copying. Use a directory containing both annotations
 and images when their relative paths need a common parent.
@@ -164,6 +178,8 @@ Verified terminal output for the 2-file release (exit status `0`):
 元数据 / Metadata: 通过 / PASS
 血缘引用 / Lineage: 通过 / PASS
 交付审查证明 / Delivery review: directory-leakage-v1 (train=1, test=1; signals=exact, image, text, group; leakage=0)
+  发送方发布时冻结的声明；本机核对了版本与划分计数，未重算泄漏 / Declared by the sender at publication; version and split counts checked here, leakage not recomputed
+对账结果 / Result: 通过 / PASS
 ```
 
 For CI pipelines or automated acceptance gates, pass `--json`:
@@ -208,7 +224,8 @@ Selected fields from the verified `--json` output. Version identifiers and `spli
 
 - Exit status is `0` only when all six categories pass, `1` on any mismatch or tampered manifest/payload, and `2` when the archive or manifest cannot be parsed.
 - `datakeel reconcile` hashes every payload file against `MANIFEST.json`, checks the canonical `manifest_sha256` checksum, and independently verifies that `delivery_review.version_id` matches `MANIFEST.json`'s `source_version` and total partitioned file count.
-- Flipping even one byte of an image or editing a field inside `MANIFEST.json` or `RECORDS.json` causes `reconcile` to exit `1`, fail `hashes` or `metadata`, and omit `delivery_review` from the passing receipt.
+- Flipping even one byte of an image or editing a field inside `MANIFEST.json` or `RECORDS.json` causes `reconcile` to exit `1` and fail `hashes` or `metadata`. `delivery_review` appears only when all six categories pass, so a failed receipt never carries it in the terminal, JSON or GitHub Action report.
+- `delivery_review` is the sender's declaration, frozen at publication. The recipient checks its version and split totals but cannot recompute leakage from the package. `manifest_sha256` detects accidental or partial changes; it is not a signature, so someone who can rewrite the package can also rewrite the checksum. To authenticate the sender, add an [Ed25519 release attestation](RELEASE_EVIDENCE.md).
 
 ## Using your own annotated image folder
 

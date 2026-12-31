@@ -6,7 +6,9 @@
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 
+from datakeel.core.errors import ValidationError
 from datakeel.core.models import FileItem
 from datakeel.core.training_models import TrainingSample
 from datakeel.delivery.audit_models import AuditEntry
@@ -48,17 +50,22 @@ def inspect_entries(entries: tuple[AuditEntry, ...], workspace: Path) -> tuple[A
 def _image_sample(file: FileItem) -> TrainingSample:
     if file.metadata.get("image_error"):
         return TrainingSample(file=file)
-    with open_image(file) as image:
-        fingerprint = int(dhash(image), 16)
-        pixels = np.asarray(image.convert("RGB").resize((32, 32)), dtype=np.float64)
-        mean = np.mean(pixels, axis=(0, 1))
-        color = (round(float(mean[0])), round(float(mean[1])), round(float(mean[2])))
-        return TrainingSample(
-            file=file,
-            image_hash=fingerprint,
-            image_uniform=float(np.max(np.std(pixels, axis=(0, 1)))) < UNIFORM_STD_THRESHOLD,
-            image_color=color,
-        )
+    try:
+        with open_image(file) as image:
+            fingerprint = int(dhash(image), 16)
+            pixels = np.asarray(image.convert("RGB").resize((32, 32)), dtype=np.float64)
+    except (OSError, ValueError, Image.DecompressionBombError) as error:
+        # Only reachable without the quality operator, which records decode failures itself.
+        message = f"{file.id}: image could not be decoded ({type(error).__name__})"
+        raise ValidationError(message) from error
+    mean = np.mean(pixels, axis=(0, 1))
+    color = (round(float(mean[0])), round(float(mean[1])), round(float(mean[2])))
+    return TrainingSample(
+        file=file,
+        image_hash=fingerprint,
+        image_uniform=float(np.max(np.std(pixels, axis=(0, 1)))) < UNIFORM_STD_THRESHOLD,
+        image_color=color,
+    )
 
 
 def training_sample(entry: AuditEntry) -> TrainingSample:

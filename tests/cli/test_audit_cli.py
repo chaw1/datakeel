@@ -158,7 +158,7 @@ def test_coco_import_validates_real_boxes_and_counts_annotations(
     """COCO categories, geometry and file references go through Datakeel's actual importer."""
     _image(tmp_path, "train/a.png")
     manifest = tmp_path / "coco.json"
-    document = {
+    document: dict[str, list[dict[str, object]]] = {
         "images": [{"id": 1, "file_name": "train/a.png", "width": 48, "height": 48}],
         "categories": [{"id": 1, "name": "box"}],
         "annotations": [{"id": 1, "image_id": 1, "category_id": 1, "bbox": [1, 2, 10, 20]}],
@@ -294,6 +294,7 @@ def test_audit_import_publishes_actual_dataset_and_version_in_private_store(tmp_
             assert version is not None
             assert version.manifest[0]["id"] == "train/a.png"
             assert "image_quality" in version.manifest[0]["metadata"]
+        assert result.quality is not None
         assert result.quality.file_count == 1
     finally:
         db.engine.dispose()
@@ -429,6 +430,9 @@ def test_real_parquet_shards_match_jsonl_native_audit(
     for pair in report["leakage"]["pairs"]:
         for key in ("left_id", "right_id"):
             pair[key] = coordinates.get(pair[key], pair[key])
+    for finding in report["findings"]:
+        for location in finding["locations"]:
+            location["id"] = coordinates.get(location["id"], location["id"])
     expected = _document(ref_output)
     for result in (report, expected):
         del result["format"], result["leakage"]["version_id"]

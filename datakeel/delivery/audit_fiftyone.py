@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 from pydantic import ConfigDict, JsonValue
 
 from datakeel.core.annotation_models import AnnotationBox, AnnotationRecord
-from datakeel.core.errors import ValidationError
+from datakeel.core.errors import LocatedValidationError, ValidationError
 from datakeel.core.models import BoundaryModel, FileItem
 from datakeel.delivery.audit_import import stage_image
 from datakeel.delivery.audit_models import AuditEntry, AuditImport
@@ -271,6 +271,7 @@ def import_fiftyone_files(
         message = "FiftyOne audit requires samples.json"
         raise ValidationError(message)
     entries: list[AuditEntry] = []
+    problems: list[str] = []
     for manifest in manifests:
         _check_fiftyone_metadata(root, manifest)
         document = _FiftyOneExportDocument.model_validate_json(source_text(root, manifest))
@@ -282,14 +283,23 @@ def import_fiftyone_files(
             name = manifest_reference(root, manifest, filepath)
             entry = stage_image(root, name, workspace)
             size_provider = cached_size(entry.file, image_size)
-            _check_declared_size(sample, size_provider)
+            try:
+                _check_declared_size(sample, size_provider)
+                annotations = _fiftyone_annotations(sample, name, size_provider)
+                split = _fiftyone_split(sample, name)
+            except ValidationError as error:
+                problems.append(f"{manifest}: {name}: {error}")
+                continue
             entries.append(
                 entry.model_copy(
                     update={
-                        "split": _fiftyone_split(sample, name),
-                        "annotations": _fiftyone_annotations(sample, name, size_provider),
+                        "split": split,
+                        "annotations": annotations,
                         "group": _fiftyone_group(sample),
                     }
                 )
             )
+    if problems:
+        subject = "invalid FiftyOne samples"
+        raise LocatedValidationError(subject, problems)
     return AuditImport(format="fiftyone", entries=tuple(entries))

@@ -6,8 +6,8 @@
 import math
 
 from datakeel.core.annotation_models import AnnotationBox, AnnotationRecord
-from datakeel.core.errors import ValidationError
-from datakeel.core.training_export_models import CocoDataset, YoloDataset, YoloImage
+from datakeel.core.errors import LocatedValidationError, ValidationError
+from datakeel.core.training_export_models import CocoDataset, CocoImage, YoloDataset, YoloImage
 
 _YOLO_COLUMNS = 5
 _RESTORATION_ULPS = 4
@@ -42,6 +42,7 @@ def import_coco(
 
     An explicit filename-to-source-identity map takes precedence over the optional
     Datakeel extension. External COCO can instead use filenames as sample identities.
+    Every invalid annotation is reported with its identity before any record is returned.
     """
     if any(
         category.keypoints is not None or category.skeleton is not None
@@ -56,24 +57,7 @@ def import_coco(
     _unique([category.id for category in document.categories], "COCO category")
     _unique([box.id for box in document.annotations], "COCO annotation")
     images = {image.id: image for image in document.images}
-    categories = {category.id: category.name for category in document.categories}
-    boxes: dict[int, list[AnnotationBox]] = {identifier: [] for identifier in images}
-    for item in document.annotations:
-        if item.image_id not in images or item.category_id not in categories:
-            message = "COCO annotation references an unknown image or category"
-            raise ValidationError(message)
-        x, y, width, height = item.bbox
-        image = images[item.image_id]
-        box = AnnotationBox(
-            category=categories[item.category_id],
-            x1=x,
-            y1=y,
-            x2=_restored_coordinate(x + width, image.width),
-            y2=_restored_coordinate(y + height, image.height),
-            attributes=item.attributes,
-        )
-        validate_box(box, image.width, image.height)
-        boxes[item.image_id].append(box)
+    boxes = _coco_boxes(document, images)
     records = tuple(
         AnnotationRecord(
             sample_id=(sample_ids or {}).get(
@@ -91,45 +75,96 @@ def import_coco(
     return records
 
 
-def _yolo_boxes(image: YoloImage, names: tuple[str, ...]) -> tuple[AnnotationBox, ...]:
+def _coco_boxes(
+    document: CocoDataset, images: dict[int, CocoImage]
+) -> dict[int, list[AnnotationBox]]:
+    categories = {category.id: category.name for category in document.categories}
+    boxes: dict[int, list[AnnotationBox]] = {identifier: [] for identifier in images}
+    problems: list[str] = []
+    for item in document.annotations:
+        if item.image_id not in images or item.category_id not in categories:
+            problems.append(
+                f"annotation {item.id} references an unknown image or category "
+                f"(image_id={item.image_id}, category_id={item.category_id})"
+            )
+            continue
+        x, y, width, height = item.bbox
+        image = images[item.image_id]
+        box = AnnotationBox(
+            category=categories[item.category_id],
+            x1=x,
+            y1=y,
+            x2=_restored_coordinate(x + width, image.width),
+            y2=_restored_coordinate(y + height, image.height),
+            attributes=item.attributes,
+        )
+        try:
+            validate_box(box, image.width, image.height)
+        except ValidationError as error:
+            extent = ", ".join(f"{value:g}" for value in item.bbox)
+            problems.append(
+                f"annotation {item.id} on {image.file_name}: bbox [{extent}] in a "
+                f"{image.width}x{image.height} image; {error}"
+            )
+            continue
+        boxes[item.image_id].append(box)
+    if problems:
+        subject = "invalid COCO annotations"
+        raise LocatedValidationError(subject, problems)
+    return boxes
+
+
+def _yolo_box(fields: list[str], image: YoloImage, names: tuple[str, ...]) -> AnnotationBox:
+    if len(fields) != _YOLO_COLUMNS:
+        message = "YOLO detection rows require class and four normalized coordinates"
+        raise ValidationError(message)
+    try:
+        category = int(fields[0])
+        x, y, width, height = (float(value) for value in fields[1:])
+    except ValueError as error:
+        message = "Invalid YOLO class or coordinate"
+        raise ValidationError(message) from error
+    if not 0 <= category < len(names) or not all(
+        math.isfinite(value) and 0 <= value <= 1 for value in (x, y, width, height)
+    ):
+        message = "YOLO class or normalized coordinates are outside their valid range"
+        raise ValidationError(message)
+    box = AnnotationBox(
+        category=names[category],
+        x1=_restored_coordinate((x - width / 2) * image.width, image.width),
+        y1=_restored_coordinate((y - height / 2) * image.height, image.height),
+        x2=_restored_coordinate((x + width / 2) * image.width, image.width),
+        y2=_restored_coordinate((y + height / 2) * image.height, image.height),
+    )
+    validate_box(box, image.width, image.height)
+    return box
+
+
+def _yolo_boxes(
+    image: YoloImage, names: tuple[str, ...], problems: list[str]
+) -> tuple[AnnotationBox, ...]:
     boxes: list[AnnotationBox] = []
-    for line in image.labels.splitlines():
+    for number, line in enumerate(image.labels.splitlines(), 1):
         if not line.strip():
             continue
-        fields = line.split()
-        if len(fields) != _YOLO_COLUMNS:
-            message = "YOLO detection rows require class and four normalized coordinates"
-            raise ValidationError(message)
         try:
-            category = int(fields[0])
-            x, y, width, height = (float(value) for value in fields[1:])
-        except ValueError as error:
-            message = "Invalid YOLO class or coordinate"
-            raise ValidationError(message) from error
-        if not 0 <= category < len(names) or not all(
-            math.isfinite(value) and 0 <= value <= 1 for value in (x, y, width, height)
-        ):
-            message = "YOLO class or normalized coordinates are outside their valid range"
-            raise ValidationError(message)
-        box = AnnotationBox(
-            category=names[category],
-            x1=_restored_coordinate((x - width / 2) * image.width, image.width),
-            y1=_restored_coordinate((y - height / 2) * image.height, image.height),
-            x2=_restored_coordinate((x + width / 2) * image.width, image.width),
-            y2=_restored_coordinate((y + height / 2) * image.height, image.height),
-        )
-        validate_box(box, image.width, image.height)
-        boxes.append(box)
+            boxes.append(_yolo_box(line.split(), image, names))
+        except ValidationError as error:
+            problems.append(f"labels for {image.sample_id}, line {number}: {error}")
     return tuple(boxes)
 
 
 def import_yolo(document: YoloDataset, annotator_id: str) -> tuple[AnnotationRecord, ...]:
-    """Restore source-pixel boxes from normalized zero-indexed YOLO text labels."""
+    """Restore source-pixel boxes from normalized zero-indexed YOLO text labels.
+
+    Every invalid row is reported with its image and line number before any record is returned.
+    """
     _unique([image.sample_id for image in document.images], "YOLO image")
     _unique(list(document.names), "YOLO category")
     records: list[AnnotationRecord] = []
+    problems: list[str] = []
     for image in document.images:
-        boxes = _yolo_boxes(image, document.names)
+        boxes = _yolo_boxes(image, document.names, problems)
         records.append(
             AnnotationRecord(
                 sample_id=image.sample_id,
@@ -140,4 +175,7 @@ def import_yolo(document: YoloDataset, annotator_id: str) -> tuple[AnnotationRec
                 image_height=image.height,
             )
         )
+    if problems:
+        subject = "invalid YOLO label rows"
+        raise LocatedValidationError(subject, problems)
     return tuple(records)

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import yaml
 
-from datakeel.core.errors import ValidationError
+from datakeel.core.errors import LocatedValidationError, ValidationError
 from datakeel.core.evidence_inputs import IMAGE_SUFFIXES
 from datakeel.core.models import FileItem, JsonDocument
 from datakeel.core.training_export_models import CocoDataset, YoloDataset, YoloImage
@@ -22,19 +22,36 @@ from datakeel.operators.image.helpers import open_image
 from datakeel.training.importers import import_coco, import_yolo
 
 
+def _prefixed(manifest: str, error: LocatedValidationError) -> list[str]:
+    return [f"{manifest}: {problem}" for problem in error.problems]
+
+
 def import_coco_files(root: Path, manifests: tuple[str, ...], workspace: Path) -> AuditImport:
-    """Validate COCO boxes/categories and verify declared geometry against decoded images."""
+    """Validate COCO boxes/categories and verify declared geometry against decoded images.
+
+    Every invalid annotation and size mismatch across all manifests is reported at once.
+    """
     entries: list[AuditEntry] = []
+    problems: list[str] = []
     for manifest in manifests:
         document = CocoDataset.model_validate_json(source_text(root, manifest))
-        records = import_coco(document, "audit")
+        try:
+            records = import_coco(document, "audit")
+        except LocatedValidationError as error:
+            problems.extend(_prefixed(manifest, error))
+            continue
         for image, record in zip(document.images, records, strict=True):
             name = manifest_reference(root, manifest, image.file_name)
             entry = stage_image(root, name, workspace)
             with open_image(entry.file) as decoded:
                 if decoded.size != (image.width, image.height):
-                    message = "COCO dimensions do not match the source image"
-                    raise ValidationError(message)
+                    problems.append(
+                        f"{manifest}: image {image.id} ({name}) declares "
+                        f"{image.width}x{image.height} but decodes as "
+                        f"{decoded.size[0]}x{decoded.size[1]}; COCO dimensions do not match "
+                        "the source image"
+                    )
+                    continue
             entries.append(
                 entry.model_copy(
                     update={
@@ -42,6 +59,9 @@ def import_coco_files(root: Path, manifests: tuple[str, ...], workspace: Path) -
                     }
                 )
             )
+    if problems:
+        subject = "invalid COCO annotations"
+        raise LocatedValidationError(subject, problems)
     return AuditImport(format="coco", entries=tuple(entries))
 
 
@@ -67,8 +87,13 @@ def _label_path(image: str) -> str:
 
 
 def _yolo_entry(
-    root: Path, name: str, workspace: Path, names: tuple[str, ...], files: tuple[str, ...]
+    root: Path,
+    name: str,
+    workspace: Path,
+    names: tuple[str, ...],
+    context: tuple[tuple[str, ...], list[str]],
 ) -> AuditEntry:
+    files, problems = context
     entry = stage_image(root, name, workspace)
     label = _label_path(name)
     if label not in files:
@@ -85,14 +110,24 @@ def _yolo_entry(
                 ),
             ),
         )
-    return entry.model_copy(update={"annotations": import_yolo(document, "audit")})
+    try:
+        annotations = import_yolo(document, "audit")
+    except LocatedValidationError as error:
+        prefix = f"labels for {name}, "
+        problems.extend(f"{label}, {item.removeprefix(prefix)}" for item in error.problems)
+        return entry
+    return entry.model_copy(update={"annotations": annotations})
 
 
 def import_yolo_files(
     root: Path, manifests: tuple[str, ...], files: tuple[str, ...], workspace: Path
 ) -> AuditImport:
-    """Read standard dataset YAML and images/labels split folders without external paths."""
+    """Read standard dataset YAML and images/labels split folders without external paths.
+
+    Every invalid label row across all splits is reported with its label file and line number.
+    """
     entries: list[AuditEntry] = []
+    problems: list[str] = []
     for manifest in manifests:
         raw: object = yaml.safe_load(source_text(root, manifest))
         # YAML allows integer class keys; JSON vocabulary normalizes them before validation.
@@ -108,8 +143,18 @@ def import_yolo_files(
             if value is None:
                 continue
             entries.extend(
-                _yolo_split(root, (base, value), split, names, files=files, workspace=workspace)
+                _yolo_split(
+                    root,
+                    (base, value),
+                    split,
+                    names,
+                    context=(files, problems),
+                    workspace=workspace,
+                )
             )
+    if problems:
+        subject = "invalid YOLO label rows"
+        raise LocatedValidationError(subject, problems)
     return AuditImport(format="yolo", entries=tuple(entries))
 
 
@@ -119,10 +164,11 @@ def _yolo_split(
     split: SplitName,
     names: tuple[str, ...],
     *,
-    files: tuple[str, ...],
+    context: tuple[tuple[str, ...], list[str]],
     workspace: Path,
 ) -> tuple[AuditEntry, ...]:
     base, value = location_spec
+    files = context[0]
     if not isinstance(value, str):
         message = "YOLO split must name one relative image directory or image-list file"
         raise ValidationError(message)
@@ -143,7 +189,7 @@ def _yolo_split(
         message = f"YOLO {split} has no images"
         raise ValidationError(message)
     return tuple(
-        _yolo_entry(root, name, workspace, names, files).model_copy(update={"split": split})
+        _yolo_entry(root, name, workspace, names, context).model_copy(update={"split": split})
         for name in selected
     )
 
