@@ -14,6 +14,7 @@ from datakeel.core.delivery_models import DeliveryManifest, DeliveryRecords
 from datakeel.core.release_models import DeliveryReviewProof
 from datakeel.core.training_models import SplitDistribution
 from datakeel.delivery.manifest import manifest_hash
+from scripts.ci_action_runner import render_reconcile_markdown
 
 
 def test_offline_cli_ignores_invalid_service_settings_and_database(
@@ -116,3 +117,33 @@ def test_reconcile_verifies_and_renders_delivery_review_proof_and_tamper(
     rejected = json.loads(capsys.readouterr().out)
     assert rejected["passed"] is False
     assert "delivery_review" not in rejected
+
+
+def test_reconcile_withholds_review_proof_from_every_surface_after_same_size_tamper(
+    package: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A proof appears only with a full pass; one flipped payload byte removes it everywhere."""
+    _attach_review(package)
+    monkeypatch.setattr(sys, "argv", ["datakeel", "reconcile", str(package)])
+    cli.main()
+    assert "未重算泄漏 / Declared by the sender" in capsys.readouterr().out
+    payload = package / "files/0.txt"
+    original = payload.read_bytes()
+    payload.write_bytes(bytes([original[0] ^ 1]) + original[1:])
+    outputs: list[str] = []
+    for extra in ((), ("--json",)):
+        monkeypatch.setattr(sys, "argv", ["datakeel", "reconcile", str(package), *extra])
+        with pytest.raises(SystemExit) as failed:
+            cli.main()
+        assert failed.value.code == 1
+        outputs.append(capsys.readouterr().out)
+    human, machine = outputs
+    assert "Delivery review" not in human
+    assert human.rstrip().endswith("对账结果 / Result: 失败 / FAIL")
+    parsed = json.loads(machine)
+    assert parsed["passed"] is False
+    assert "delivery_review" not in parsed
+    markdown = render_reconcile_markdown(parsed, 1)
+    assert markdown.startswith("# Datakeel delivery reconcile (FAIL)")
+    assert "| `hashes` | FAIL | 1 |" in markdown
+    assert "Delivery review" not in markdown

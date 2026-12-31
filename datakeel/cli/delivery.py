@@ -27,6 +27,11 @@ _LABELS = {
     "metadata": "元数据 / Metadata",
     "lineage": "血缘引用 / Lineage",
 }
+REVIEW_SOURCE = (
+    "发送方发布时冻结的声明；本机核对了版本与划分计数，未重算泄漏 / "  # noqa: RUF001  # Chinese punctuation is intended.
+    "Declared by the sender at publication; version and split counts checked here, "
+    "leakage not recomputed"
+)
 
 
 def register_parser(commands: CommandGroup) -> None:
@@ -110,7 +115,11 @@ def render_report(report: ReconcileReport, *, json_output: bool = False) -> None
             f"交付审查证明 / Delivery review: {review.rule} "
             f"({splits}; signals={signals}; leakage=0)",
             markup=False,
+            soft_wrap=True,
         )
+        console.print(f"  {REVIEW_SOURCE}", markup=False, soft_wrap=True)
+    verdict = "通过 / PASS" if report.passed else "失败 / FAIL"
+    console.print(f"对账结果 / Result: {verdict}", markup=False)
 
 
 def database_command(db: Database, args: argparse.Namespace) -> None:

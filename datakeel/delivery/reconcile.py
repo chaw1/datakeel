@@ -130,11 +130,13 @@ def reconcile_facts(
         metadata_result,
         lineage_checks(manifest, by_path),
     )
+    passed = all(check.passed for check in categories)
+    # The proof is the sender's frozen declaration; only a fully reconciled delivery carries it.
     return ReconcileReport(
         release_id=manifest.release_id,
-        passed=all(check.passed for check in categories),
+        passed=passed,
         categories=categories,
-        delivery_review=proof if metadata_result.passed else None,
+        delivery_review=proof if passed else None,
     )
 
 
