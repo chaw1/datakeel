@@ -12,11 +12,15 @@ Datakeel 将**可核验数据与受控动作平面**放在同一工作台。侧�
 | **指标与知识图谱** | 解释一个指标，或核对图谱断言的来源 | [问数](ASK.zh.md) · [知识图谱](KG.md) |
 | **智能体与评测运维** | 规划任务、签批动作、查轨迹并对比评测 | [智能体](AGENT.md) · [工作流](WORKFLOWS.md) · [评测](EVALUATION.md) |
 
-## v0.29.0 重点能力
+## v0.30.0 · 复验供应方重新交付的数据
 
-以下能力已随 Datakeel **0.29.0** 正式发布（PyPI `uvx datakeel`、GitHub Releases、GHCR 与官方 MCP 注册表同步）：
+用 `audit --baseline` 区分仍在、新增和不再出现的问题。`recheck-case` 把退回单和内部记录分开，`recheck-summary` 汇总多轮结果并标出复核意见冲突。
 
-- **官方 GitHub Action 与零依赖 FiftyOne / HF `imagefolder` 审计：** 在 CI 一行接入 `uses: chaw1/datakeel@v0.29.0` 运行离线 `audit` 与 Ed25519 `reconcile` 门禁并自动更新 PR 评论，新增零依赖 `--format fiftyone` 与 `--format hf-imagefolder`、多架构 GHCR 容器镜像与公开 CV/LeRobot 复现报告。 [GitHub Action](GITHUB_ACTION.zh.md) · [公开数据集实测](PUBLIC_AUDIT_BENCHMARK.zh.md) · [GHCR 与在线演示](LIVE_DEMO.zh.md)
+[用样例走完两轮复验](RECHECK_RECEIVER.zh.md) · [下载 GitHub Release](https://github.com/chaw1/datakeel/releases/tag/v0.30.0)
+
+## 其他能力
+
+- **官方 GitHub Action 与零依赖 FiftyOne / HF `imagefolder` 审计：** 在 CI 一行接入 `uses: chaw1/datakeel@v0.30.0` 运行离线 `audit` 与 Ed25519 `reconcile` 门禁并自动更新 PR 评论，新增零依赖 `--format fiftyone` 与 `--format hf-imagefolder`、多架构 GHCR 容器镜像与公开 CV/LeRobot 复现报告。 [GitHub Action](GITHUB_ACTION.zh.md) · [公开数据集实测](PUBLIC_AUDIT_BENCHMARK.zh.md) · [GHCR 与在线演示](LIVE_DEMO.zh.md)
 
 - **MCP 2.0 与受保护证据网关：** `streamable-http`、`--profile` 范围、`find_evidence_refs`（`resource_link`）、`get_trace_tree`、领域资源、治理 Prompts 与可选逐用户 RS256 JWT / RFC 9728 授权；动作工具只准备计划，人工在 MCP 之外签批并执行。 [MCP 指南](MCP.md) · [受保护 MCP](MCP_PROTECTED_EVIDENCE.md)
 - **本机与 CI 一键离线审计：** Ollama 兼容回环模型无需 API Key。`uvx datakeel audit ./my-dataset --fail-on-leakage --fail-under 80` 支持普通目录、Parquet 与 LeRobot v2.1/v3.0 多相机分集泄漏检查，并支持 `datakeel corpus-shift` 分层语料代际漂移审计，门禁不通过返回非零。 [本机模型](AGENT.md#local-openai-compatible-models) · [LeRobot 审计](EPISODE_AUDIT.md) · [语料漂移](CORPUS_SHIFT.md)
@@ -67,6 +71,8 @@ Datakeel 将**可核验数据与受控动作平面**放在同一工作台。侧�
 | [分层语料代际漂移审计](CORPUS_SHIFT.md) | 离线 `datakeel corpus-shift` 全局/分源 JSD、有效类别数与消失少数类见证审计 | EN / ZH |
 | [离线发布取证验签与透明摘要草案](RELEASE_EVIDENCE.md) | Ed25519 DSSE / in-toto v1 离线签发、流式 `reconcile --attestation` 验签与 EU AI Act Article 53 摘要草案 | EN / ZH |
 | [GitHub Action CI 门禁](GITHUB_ACTION.zh.md) | 根目录组合式 `action.yml`，支持 CV、FiftyOne、HF `imagefolder`、Parquet、LeRobot 审计与 Ed25519 交付验签，并自动输出 PR 摘要评论 | [ZH](GITHUB_ACTION.zh.md) · [EN](GITHUB_ACTION.md) |
+| [重交复验](RECHECK.zh.md) | `datakeel audit --baseline` 按内容把重交批次与上一份回执比对：仍在、这次不再出现、新出现或无法比较。`datakeel recheck-case` 把一次比对留成给供应方的退回单、内部复核清单和人工判断从未知开始的案例记录。`datakeel recheck-summary` 按数据集、版本和问题合并已复核的案例，机器观测、人工记录和无法比较的修订对分开计 | [ZH](RECHECK.zh.md) · [EN](RECHECK.md) |
+| [接收方第一次复验](RECHECK_RECEIVER.zh.md) | 用虚构样例走完两轮重交：哪个文件能发出团队、为什么退出码 `0` 不是验收、如何记录判断和原因、如何接着留下的回执比、如何把汇总的未完项追回到文件和行号 | [ZH](RECHECK_RECEIVER.zh.md) · [EN](RECHECK_RECEIVER.md) |
 | [公开数据集可复现审计实测](PUBLIC_AUDIT_BENCHMARK.zh.md) | `lerobot/pusht`（v3.0 共享 MP4 边界）与 `AI-Lab-Makerere/beans`（1,295 图双格式一致性与重编码 JPEG dHash 捕获）完整复现报告 | [ZH](PUBLIC_AUDIT_BENCHMARK.zh.md) · [EN](PUBLIC_AUDIT_BENCHMARK.md) |
 | [版本差异与双轨证据时间轴审阅](VERSION_EVIDENCE_REVIEW.md) | 窗口化 `episode-witness-v1` 双轨时间轴审阅、原行焦点返回与安全签批导航 | EN / ZH |
 

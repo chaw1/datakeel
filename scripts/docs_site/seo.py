@@ -101,9 +101,13 @@ def _llms_featured_links(config: SiteConfig) -> list[str]:
 
 def _llms_showcase_section(config: SiteConfig) -> list[str]:
     return [
-        "## v0.29.0 Release Highlights",
+        "## v0.30.0 Release Highlights",
         "",
-        "Verifiable Data & Controlled Action Plane (Datakeel 0.29.0).",
+        (
+            f"- [Recheck supplier deliveries]({config.absolute_url('docs/recheck-receiver/')}): "
+            "compare batches with datakeel audit --baseline, prepare a supplier note with "
+            "recheck-case and summarize internal judgments with recheck-summary."
+        ),
         (
             "- Navigation: Focused view starts with 11 core modules in Data Delivery & QA, "
             "Metrics & Knowledge, and Agents, Workflows & Ops. All modules reveals advanced "
@@ -124,7 +128,7 @@ def _llms_showcase_section(config: SiteConfig) -> list[str]:
         (
             "- [Official GitHub Action & CI auditing]"
             f"({config.absolute_url('docs/github-action/')}): "
-            "`uses: chaw1/datakeel@v0.29.0` and `datakeel audit ./my-dataset "
+            "`uses: chaw1/datakeel@v0.30.0` and `datakeel audit ./my-dataset "
             "--fail-on-leakage --fail-under 80` support folders, COCO, YOLO, zero-dep "
             "FiftyOne (`--format fiftyone`), Hugging Face `imagefolder` "
             "(`--format hf-imagefolder`), Parquet, and LeRobot v2.1/v3.0 multi-camera "
@@ -228,7 +232,8 @@ def _llms_walkthrough_section(config: SiteConfig) -> list[str]:
         (
             "- Recipients run `uvx datakeel reconcile v1.0.0.tar.gz` (or `--json`) offline "
             "to verify all 6 categories (file count, bytes, SHA-256 hashes, annotations, "
-            "metadata, lineage) plus `delivery_review` (`directory-leakage-v1`, `leakage=0`)."
+            "metadata, lineage) and, only when all six pass, the sender-declared "
+            "`delivery_review` (`directory-leakage-v1`, `leakage=0`)."
         ),
         f"- Guide (EN): {config.absolute_url('docs/dataset-delivery/')}",
         f"- Guide (ZH): {config.absolute_url('zh/docs/dataset-delivery/')}",

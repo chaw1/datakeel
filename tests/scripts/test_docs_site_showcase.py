@@ -25,11 +25,11 @@ def test_showcase_build_has_current_bilingual_features_and_valid_internal_links(
     assert summary.docs_written >= 64
     for relative in ("index.html", "zh/index.html", "docs/index.html", "zh/docs/index.html"):
         page = (config.output_dir / relative).read_text(encoding="utf-8")
-        for feature in ("v0.29", "streamable-http", "Ollama", "eval-intents", "export-golden"):
+        for feature in ("v0.30", "streamable-http", "Ollama", "eval-intents", "export-golden"):
             assert feature in page
         assert config.href("docs/mcp/") in page
         assert config.href("docs/evaluation/") in page
-        assert "0.29.0" in page
+        assert "0.30.0" in page
     css = (config.output_dir / "assets/site.css").read_text(encoding="utf-8")
     assert (ROOT / "web/src/styles/palette-pencil.css").read_text(encoding="utf-8") in css
     for prefix, title in (("", "Image duplicates and delivery"), ("zh/", "图片查重与交付验收")):

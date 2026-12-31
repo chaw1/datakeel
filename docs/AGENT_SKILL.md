@@ -25,6 +25,7 @@ In Codex clients, [`skills/datakeel/agents/openai.yaml`](../skills/datakeel/agen
 
 - **Zero-DB offline auditing:** `uvx datakeel audit` across image folders, COCO, YOLO, FiftyOne (`--format fiftyone`), Hugging Face `imagefolder` (`--format hf-imagefolder`), Parquet, CSV/JSONL, and LeRobot v2.1/v3.0 multi-camera episodes, plus `corpus-shift` generational drift checks.
 - **Immutable delivery reconciliation:** `uvx datakeel reconcile` including offline Ed25519 DSSE / in-toto Statement v1 `--attestation` verification.
+- **Supplier resubmission recheck (v0.30.0+):** `uv run datakeel audit --leakage-only --baseline`, `recheck-case` and `recheck-summary`, with a path chosen from the user's question, only `return-note.md` leaving the team, human verdicts and causes left `unknown`, and recovery for set-aside case files.
 - **Offline research & eval CLIs:** `audit-labels`, `audit-review-batches`, `training-subdocument-audit`, `metric-verify`, `chunk-document`, `calibrate-routing`, `eval-intents`, `eval`, `agent validate`, `agent export-golden`, and `export-traces`.
 - **Scoped MCP 2.0 & demo:** `uvx datakeel demo` and loopback `uvx datakeel mcp --transport streamable-http --profile readonly|delivery|governance|production`.
 

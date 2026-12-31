@@ -166,6 +166,8 @@ def test_skill_cli_examples_parse_cleanly_against_live_cli_parser() -> None:
         "calibrate-routing",
         "agent",
         "export-traces",
+        "recheck-case",
+        "recheck-summary",
     }
     assert expected_commands <= seen_commands
 

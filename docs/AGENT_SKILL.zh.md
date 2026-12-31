@@ -25,6 +25,7 @@ cp -R skills/datakeel ~/.agents/skills/datakeel
 
 - **零数据库离线审计：** `uvx datakeel audit` 覆盖图片目录、COCO、YOLO、FiftyOne（`--format fiftyone`）、Hugging Face `imagefolder`（`--format hf-imagefolder`）、Parquet、CSV/JSONL 与 LeRobot v2.1/v3.0 多相机分集，以及 `corpus-shift` 分层语料代际漂移检查。
 - **不可变交付包验签：** `uvx datakeel reconcile` 清单对账与离线 Ed25519 DSSE / in-toto Statement v1 `--attestation` 密码学验签。
+- **供应商重交复验（v0.30.0+）：** `uv run datakeel audit --leakage-only --baseline`、`recheck-case` 与 `recheck-summary`；按用户问题选择路径，只有 `return-note.md` 可以离开团队，人工判定与原因保持 `unknown` 直到有人决定，并说明被搁置案例文件的恢复方法。
 - **离线研究与评测 CLI：** `audit-labels`、`audit-review-batches`、`training-subdocument-audit`、`metric-verify`、`chunk-document`、`calibrate-routing`、`eval-intents`、`eval`、`agent validate`、`agent export-golden` 与 `export-traces`。
 - **受限 MCP 2.0 与本机演示：** `uvx datakeel demo` 与回环 `uvx datakeel mcp --transport streamable-http --profile readonly|delivery|governance|production`。
 

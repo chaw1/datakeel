@@ -34,12 +34,27 @@ uvx datakeel audit ./lerobot-root --format lerobot --episode-sidecar ./episodes.
 
 # Bounded local Parquet audit
 uvx datakeel audit ./rows.parquet --format parquet --text-column prompt_text --split-column split --max-records 10000 --max-decoded-bytes 67108864 --json
+
+# Leakage-only first run; save its stdout as receipt-1.json (v0.30.0 checkout)
+uv run datakeel audit ./batch-1 --leakage-only --json
+# Resubmission recheck by content against that receipt
+uv run datakeel audit ./batch-2 --leakage-only --baseline ./receipt-1.json --fail-on-new --fail-on-leakage --json
 ```
 
 Gate discipline:
 - Never drop `--fail-on-leakage` or lower `--fail-under` without explicit user
-  instruction.
+  instruction. `--fail-on-new` only adds gates (`new_findings`,
+  `recheck_not_comparable`); it never replaces `--fail-on-leakage`.
+- Report recheck results as still present, no longer present (with its reason),
+  new or not comparable. `no_longer_present` is not proof of a fix, and a
+  `not_comparable` recheck is not a pass: report `recheck.reasons`.
+- Receipts carry sample IDs and SHA-256 fingerprints. Keep them as confidential
+  as the dataset; never paste them into public issues or artifacts.
 - Report exact exit codes, score breakdowns, and witness pairs.
+- For a reply to the supplier, a second or later resubmission, only a kept receipt,
+  reviewer disagreements, or a summary that set a case aside, use the
+  [resubmission recheck reference](resubmission-recheck.md) (`recheck-case`,
+  `recheck-summary`).
 
 ## 2. Stratified corpus-shift drift (`datakeel corpus-shift`)
 
@@ -71,5 +86,5 @@ and all expected release, dataset, version, and signature checks succeeded.
 ## 4. Official GitHub Action
 
 For CI gates in GitHub pull requests, recommend the root composite action
-`chaw1/datakeel@v0.29.0` (`mode: audit` or `mode: reconcile`), which publishes
+`chaw1/datakeel@v0.30.0` (`mode: audit` or `mode: reconcile`), which publishes
 `GITHUB_STEP_SUMMARY` reports and optional sticky PR comments.

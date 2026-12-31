@@ -5,8 +5,10 @@ description: >-
   and SQL metrics, or connect read/prepare-only Datakeel MCP 2.0 workspaces using
   uvx datakeel. Use when the user wants to detect train/test leakage or quality
   issues across image folders, COCO, YOLO, FiftyOne, Hugging Face imagefolder,
-  Parquet, CSV/JSONL, or LeRobot v2.1/v3.0 episodes; reconcile delivery tarballs
-  and Ed25519 DSSE attestations; run corpus-shift, label-suspicion ranking
+  Parquet, CSV/JSONL, or LeRobot v2.1/v3.0 episodes; recheck supplier
+  resubmissions against kept receipts (audit --baseline, recheck-case,
+  recheck-summary); reconcile delivery tarballs and Ed25519 DSSE attestations;
+  run corpus-shift, label-suspicion ranking
   (audit-labels), multimodal review batches, subdocument overlap, or SQL metric
   verification; set up a local demo or scoped MCP gateway; or evaluate planner
   intents offline. Not for pixel-level image segmentation, model training,
@@ -19,7 +21,7 @@ compatibility: >-
   no external database, and no cloud API keys. Optional local Parquet auditing
   uses a user-installed pyarrow package.
 metadata:
-  version: "0.29.0"
+  version: "0.30.0"
   author: Datakeel Contributors
   repository: https://github.com/chaw1/datakeel
   homepage: https://datakeel.jiawis.com/
@@ -39,7 +41,16 @@ research checks, and scoped read/prepare-only MCP workflows.
    - Delivery tarball & Ed25519 DSSE attestation verification: `uvx datakeel reconcile`
    - Read [audit and delivery reference](references/audit-and-delivery.md) for exact flags and exit codes.
 
-2. **Offline research & verification CLIs** (zero business database):
+2. **Supplier resubmissions** (v0.30.0 or later):
+   - Gate a resubmission against an earlier receipt: `audit --leakage-only --baseline`
+   - Reply to the supplier and keep the round as a case, also from a kept receipt or a
+     previous case: `recheck-case`
+   - Merge reviewed rounds, surface reviewer disagreements and set-aside case files:
+     `recheck-summary`
+   - Read [resubmission recheck reference](references/resubmission-recheck.md) first to pick
+     the path, keep files internal, and leave every human judgement to people.
+
+3. **Offline research & verification CLIs** (zero business database):
    - Label suspicion ranking (`audit-labels`), bounded multimodal review batches
      (`audit-review-batches`), subdocument overlap (`training-subdocument-audit`),
      SQL metric counterexample verifier (`metric-verify`), layout chunking
@@ -47,7 +58,7 @@ research checks, and scoped read/prepare-only MCP workflows.
      and planner intent benchmarks (`eval-intents`).
    - Read [research and evals reference](references/research-and-evals.md).
 
-3. **Interactive workspace & MCP 2.0 governance**:
+4. **Interactive workspace & MCP 2.0 governance**:
    - Local demo workspace: `uvx datakeel demo` (or `uvx datakeel demo --once`)
    - Audited MCP 2.0 gateway: `uvx datakeel mcp --transport streamable-http --profile readonly`
    - Read [MCP and approvals reference](references/mcp-and-approvals.md).
@@ -59,6 +70,15 @@ Use `uvx datakeel` when running from PyPI, or `uv run datakeel` inside a source 
 ```bash
 # Audit local dataset (auto-detects images, COCO, YOLO, FiftyOne, HF imagefolder, Parquet, LeRobot)
 uvx datakeel audit ./my-dataset --fail-on-leakage --fail-under 80 --json
+
+# Recheck a resubmitted batch against the first run's saved --json receipt (v0.30.0 checkout)
+uv run datakeel audit ./batch-2 --baseline ./receipt-1.json --fail-on-new --fail-on-leakage --json
+
+# Keep a resubmission round as a case: supplier note plus internal files (v0.30.0 checkout)
+uv run datakeel recheck-case ./deliveries/v2 --baseline ./receipt-1.json --out ./recheck/case-v1-v2 --dataset vendor-a-captions --before-label v1 --after-label v2
+
+# Summarize reviewed cases into internal open items (v0.30.0 checkout)
+uv run datakeel recheck-summary ./recheck/case-v1-v2 ./recheck/case-v2-v3 --out ./recheck/summary-1
 
 # Verify an immutable delivery package and optional Ed25519 DSSE attestation bundle
 uvx datakeel reconcile ./release.tar.gz --attestation ./attestation-dir --trust ./trust.json --json
@@ -93,14 +113,23 @@ uvx datakeel demo
    `reconcile`, `metric-verify`, or `eval-intents` returns a nonzero exit code,
    report the exact exit code, failing checks, and witness identifiers. Do not
    drop `--fail-on-leakage`, lower `--fail-under`, or omit findings to manufacture
-   a green check.
+   a green check. Never call a `no_longer_present` recheck finding fixed or a
+   `not_comparable` recheck a pass. A `recheck-case` exit `0` means compared, not
+   accepted; a `recheck-summary` exit `0` means written, not passed.
 5. **Use only authorized local paths and verified flags.** Never probe
    unauthorized remote hosts, reuse borrowed credentials, or guess CLI options.
    Check `datakeel <command> --help` or the bundled `references/` guides before
    running unfamiliar subcommands.
+6. **Keep recheck records internal and human-owned.** Only `return-note.md` may
+   leave the team, and a person sends it after reading it; never send, upload, or
+   post any recheck file yourself. Leave `verdict`, `cause`, and `review` fields
+   `unknown` unless the user states what a named person decided. Never overwrite,
+   empty, or reuse an earlier case or summary folder, and never drop a set-aside or
+   disagreeing case from a summary to make it look complete.
 
 ## Bundled references
 
 - [Audit, corpus shift, and delivery reconciliation](references/audit-and-delivery.md)
+- [Supplier resubmission recheck, cases, and summaries](references/resubmission-recheck.md)
 - [MCP 2.0 gateway and human approval boundaries](references/mcp-and-approvals.md)
 - [Offline research CLIs and evaluation flywheel](references/research-and-evals.md)

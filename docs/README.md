@@ -12,11 +12,15 @@ Datakeel is a **Verifiable Data & Controlled Action Plane**. The sidebar starts 
 | **Metrics & Knowledge** | Explain a metric or verify a graph assertion against its source | [Ask data](ASK.md) · [Knowledge graph](KG.md) |
 | **Agents, Workflows & Ops** | Plan work, review approvals, inspect traces and compare evaluations | [Agent](AGENT.md) · [Workflows](WORKFLOWS.md) · [Evaluation](EVALUATION.md) |
 
-## What's new in v0.29.0
+## v0.30.0 · Recheck supplier deliveries
 
-Included in Datakeel **0.29.0** (PyPI `uvx datakeel`, GitHub Releases, GHCR and the Official MCP Registry):
+Compare a batch with a saved receipt using `audit --baseline`. Keep the supplier note separate from internal findings with `recheck-case`, then use `recheck-summary` to review multiple rounds and flag conflicting judgments.
 
-- **Official GitHub Action & zero-dep FiftyOne / HF `imagefolder` auditing:** drop `uses: chaw1/datakeel@v0.29.0` into CI for offline `audit` and Ed25519 `reconcile` gates with sticky PR comments, zero-dep `--format fiftyone` & `--format hf-imagefolder`, multi-arch GHCR containers, and reproducible public CV/LeRobot audit benchmarks. [GitHub Action](GITHUB_ACTION.md) · [Public audit report](PUBLIC_AUDIT_BENCHMARK.md) · [GHCR & Live Demo](LIVE_DEMO.md)
+[Try two rounds with sample data](RECHECK_RECEIVER.md) · [Download the GitHub release](https://github.com/chaw1/datakeel/releases/tag/v0.30.0)
+
+## More features
+
+- **Official GitHub Action & zero-dep FiftyOne / HF `imagefolder` auditing:** drop `uses: chaw1/datakeel@v0.30.0` into CI for offline `audit` and Ed25519 `reconcile` gates with sticky PR comments, zero-dep `--format fiftyone` & `--format hf-imagefolder`, multi-arch GHCR containers, and reproducible public CV/LeRobot audit benchmarks. [GitHub Action](GITHUB_ACTION.md) · [Public audit report](PUBLIC_AUDIT_BENCHMARK.md) · [GHCR & Live Demo](LIVE_DEMO.md)
 
 - **MCP 2.0 & Protected Evidence Gateway:** `streamable-http`, scoped `--profile` catalogs, `find_evidence_refs` (`resource_link`), `get_trace_tree`, domain resources, governance prompts and optional per-user RS256 JWT / RFC 9728 authorization. Action tools prepare plans; human approval and execution remain outside MCP. [MCP guide](MCP.md) · [Protected MCP](MCP_PROTECTED_EVIDENCE.md)
 - **Zero-friction local & CI auditing:** Ollama-compatible loopback models need no API key. Run `uvx datakeel audit ./my-dataset --fail-on-leakage --fail-under 80` across folders, Parquet or LeRobot v2.1/v3.0 multi-camera episodes, and check stratified `datakeel corpus-shift` drift; failed gates return nonzero. [Local models](AGENT.md#local-openai-compatible-models) · [LeRobot audit](EPISODE_AUDIT.md) · [Corpus shift](CORPUS_SHIFT.md)
@@ -67,6 +71,8 @@ Included in Datakeel **0.29.0** (PyPI `uvx datakeel`, GitHub Releases, GHCR and 
 | [Stratified corpus-shift audit](CORPUS_SHIFT.md) | Offline `datakeel corpus-shift` global/per-source JSD, effective category count and vanished minority-class drift witnesses | EN / ZH |
 | [Offline signed release attestation](RELEASE_EVIDENCE.md) | Ed25519 DSSE / in-toto v1 release attestation, streaming `reconcile --attestation` and EU AI Act Article 53 transparency drafts | EN / ZH |
 | [GitHub Action CI gate](GITHUB_ACTION.md) | Composite `action.yml` for offline `audit` (CV, FiftyOne, HF `imagefolder`, Parquet, LeRobot) and Ed25519 `reconcile` gates with PR summary comments | [EN](GITHUB_ACTION.md) · [ZH](GITHUB_ACTION.zh.md) |
+| [Resubmission recheck](RECHECK.md) | `datakeel audit --baseline` compares a resubmitted batch with an earlier receipt by content: still present, no longer present, new or not comparable. `datakeel recheck-case` keeps one such comparison as a supplier return note, an internal checklist and a case record whose human judgements start unknown. `datakeel recheck-summary` merges reviewed cases by dataset, revision and finding, keeping machine observations, human records and not-comparable pairs apart | [EN](RECHECK.md) · [ZH](RECHECK.zh.md) |
+| [First recheck as a receiver](RECHECK_RECEIVER.md) | Two fictional resubmission rounds end to end: which file may leave the team, why exit `0` is not acceptance, recording verdicts and causes, chaining from the kept receipt, and tracing a summary's open item back to a file and line | [EN](RECHECK_RECEIVER.md) · [ZH](RECHECK_RECEIVER.zh.md) |
 | [Public dataset audit benchmark](PUBLIC_AUDIT_BENCHMARK.md) | Reproducible real-world runs on `lerobot/pusht` (v3.0, shared MP4) and `AI-Lab-Makerere/beans` (1,295 photos, HF vs FiftyOne parity & JPEG re-encode dHash catch) | [EN](PUBLIC_AUDIT_BENCHMARK.md) · [ZH](PUBLIC_AUDIT_BENCHMARK.zh.md) |
 | [Version diff & evidence timeline](VERSION_EVIDENCE_REVIEW.md) | Windowed dual-track `episode-witness-v1` timeline review, return-to-row focus and safe approval navigation | EN / ZH |
 

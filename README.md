@@ -29,6 +29,14 @@
 
 Try it yourself in five minutes. [Find the same forklift photo in training and test, then verify the corrected delivery offline](docs/DATASET_DELIVERY.md).
 
+Did the supplier fix the duplicates? Run this example from the v0.30.0 checkout to compare both deliveries and generate a supplier note and an internal checklist.
+
+```bash
+uv run datakeel recheck-case docs/samples/recheck-batch-2.jsonl --before docs/samples/recheck-batch-1.jsonl --out recheck-case
+```
+
+Both fictional revisions report two leakage pairs, yet the note shows one still present, one new and one no longer present. Send only `recheck-case/return-note.md`; human judgements stay `unknown` in `case.json` until you record them, and exit `0` means compared, not accepted. [Review a resubmission as a case](docs/RECHECK.md#review-a-resubmission-as-a-case) · [First recheck as a receiver](docs/RECHECK_RECEIVER.md)
+
 ## Quick start
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/). To reproduce the photos above, run this from the repository root. The demo starts the API, worker and web UI with local SQLite and an offline model provider.
@@ -72,11 +80,15 @@ The workbench lists active queues first. Open a dataset to check its facts, or c
 | **Metrics & Knowledge** | Ask data, Knowledge graph, Ontology | Follow metric answers and graph assertions back to their sources |
 | **Agents, Workflows & Ops** | Agent, Approvals, Workflows, Traces | Run records, Memory |
 
-## What's new in v0.29.0
+## v0.30.0 · Recheck supplier deliveries
 
-Included in **v0.29.0** across PyPI (`uvx datakeel`), GitHub Releases, GHCR (`ghcr.io/chaw1/datakeel`), and the Official MCP Registry.
+Compare a batch with a saved receipt using `audit --baseline`. Keep the supplier note separate from internal findings with `recheck-case`, then use `recheck-summary` to review multiple rounds and flag conflicting judgments.
 
-- **Official GitHub Action & zero-dep ecosystem interop.** Drop `uses: chaw1/datakeel@v0.29.0` into PRs to audit folders, COCO, YOLO, FiftyOne (`--format fiftyone`), Hugging Face `imagefolder` (`--format hf-imagefolder`), Parquet, or LeRobot v2.1/v3.0 episodes, or verify Ed25519 delivery bundles (`mode: reconcile`), with `GITHUB_STEP_SUMMARY` reports and sticky PR comments. [GitHub Action](docs/GITHUB_ACTION.md) · [Public audit report](docs/PUBLIC_AUDIT_BENCHMARK.md) · [GHCR & Live Demo](docs/LIVE_DEMO.md)
+[Try two rounds with sample data](docs/RECHECK_RECEIVER.md) · [Download the GitHub release](https://github.com/chaw1/datakeel/releases/tag/v0.30.0)
+
+## More features
+
+- **Official GitHub Action & zero-dep ecosystem interop.** Drop `uses: chaw1/datakeel@v0.30.0` into PRs to audit folders, COCO, YOLO, FiftyOne (`--format fiftyone`), Hugging Face `imagefolder` (`--format hf-imagefolder`), Parquet, or LeRobot v2.1/v3.0 episodes, or verify Ed25519 delivery bundles (`mode: reconcile`), with `GITHUB_STEP_SUMMARY` reports and sticky PR comments. [GitHub Action](docs/GITHUB_ACTION.md) · [Public audit report](docs/PUBLIC_AUDIT_BENCHMARK.md) · [GHCR & Live Demo](docs/LIVE_DEMO.md)
 
 - **MCP 2.0 & Protected Evidence Gateway.** Connect over `streamable-http` (or stdio / legacy SSE), narrow tools with `--profile` and `--dataset`, discover version-pinned evidence via `find_evidence_refs` (`resource_link`) and `get_trace_tree`, or enforce per-user RS256 JWT / RFC 9728 read-only authorization. MCP prepares action plans; approval and execution stay in the Web UI or CLI. [MCP guide](docs/MCP.md) · [Protected MCP](docs/MCP_PROTECTED_EVIDENCE.md)
 - **Zero-friction local & CI auditing.** Use an Ollama-compatible loopback endpoint without an API key, or run offline CI gates across folders, Parquet, LeRobot v2.1/v3.0 multi-camera episodes, and stratified corpus-shift drift. Failed quality or leakage gates return a nonzero exit code. [Local models](docs/AGENT.md#local-openai-compatible-models) · [LeRobot audit](docs/EPISODE_AUDIT.md) · [Corpus shift](docs/CORPUS_SHIFT.md)
